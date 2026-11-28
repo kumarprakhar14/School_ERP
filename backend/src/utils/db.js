@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
 const connectionString = config.databaseUrl;
 const pool = new Pool({ 
   connectionString,
-  ssl: { rejectUnauthorized: false }
+  ...(config.nodeEnv === 'production' ? { ssl: { rejectUnauthorized: false } } : {})
 });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
