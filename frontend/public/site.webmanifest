@@ -1,6 +1,6 @@
 {
   "name": "SchoolChakra",
-  "short_name": "SC",
+  "short_name": "SchoolChakra",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -15,7 +15,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#001B3D",
+  "theme_color": "#ffffff",
   "background_color": "#001B3D",
   "display": "standalone"
 }
