@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { BookOpen, LogIn, AlertCircle, X } from 'lucide-react';
+import Wordmark from '../components/Wordmark';
 
 export default function Login() {
   const [erpId, setErpId] = useState('');
@@ -36,7 +37,7 @@ export default function Login() {
 
       {/* <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03]"></div> */}
       
-      <div className="w-full max-w-md mx-auto relative z-10">
+      <div className="w-full max-w-2xl mx-auto relative z-10">
         <div className="flex justify-center">
           <div className="w-12 sm:w-16 flex items-center justify-center">
             <img 
@@ -46,16 +47,9 @@ export default function Login() {
             />
           </div>
         </div>
-        <div className="mt-6 flex items-center justify-center gap-2 sm:gap-3 w-full">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap m-0">
-            Welcome to
-          </h2>
-          <img 
-            src="/Logo_primary-removebg.png" 
-            alt="SchoolChakra"
-            className="h-4 sm:h-5 md:h-6 w-auto object-contain shrink min-w-0 translate-y-[1px] sm:translate-y-[2px]"
-          />
-        </div>
+        <h2 className="mt-6 text-center text-xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
+          Welcome to <Wordmark />
+        </h2>
         <p className="mt-3 text-center text-sm text-gray-500">
           Please sign in to your account
         </p>
