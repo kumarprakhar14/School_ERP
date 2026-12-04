@@ -5,8 +5,8 @@ export const getSchoolFeatureDiagnostics = async (req, res) => {
   try {
     const { schoolId } = req.params;
 
-    // Load the complete context from the database
-    const context = await loadFeatureContext(schoolId);
+    // Bypass cache so Super Admin diagnostics always reflect real-time DB state
+    const context = await loadFeatureContext(schoolId, { bypassCache: true });
 
     // Evaluate all system features for this specific context
     const featureEvaluations = resolveAllFeatures(context);
@@ -20,7 +20,8 @@ export const getSchoolFeatureDiagnostics = async (req, res) => {
         planName: context.plan?.name,
         status: context.activeSubscription.status,
         startsAt: context.activeSubscription.startsAt,
-        expiresAt: context.activeSubscription.expiresAt
+        expiresAt: context.activeSubscription.expiresAt,
+        trialEndsAt: context.activeSubscription.trialEndsAt
       } : null,
       globalFlags: context.globalFlags.map(f => ({
         featureId: f.featureId,

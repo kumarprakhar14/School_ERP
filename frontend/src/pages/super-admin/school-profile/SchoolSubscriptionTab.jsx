@@ -80,7 +80,9 @@ export default function SchoolSubscriptionTab({ schoolId }) {
     try {
       await api.post(`/subscriptions/overrides/${schoolId}`, {
         ...overrideForm,
-        limitValue: overrideForm.limitValue ? parseInt(overrideForm.limitValue) : null
+        limitValue: overrideForm.limitValue !== '' && overrideForm.limitValue !== null && overrideForm.limitValue !== undefined
+          ? parseInt(overrideForm.limitValue, 10)
+          : null
       });
       toast.success('Override applied successfully');
       setShowOverrideModal(false);
@@ -103,7 +105,16 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
   if (loading) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>;
 
-  const activeSub = history.find(h => h.status === 'ACTIVE' || h.status === 'SUSPENDED');
+  const now = new Date();
+  const activeSub = history.find(h =>
+    ['ACTIVE', 'TRIAL', 'GRACE_PERIOD', 'SUSPENDED'].includes(h.status) &&
+    new Date(h.startsAt) <= now &&
+    (!h.expiresAt || new Date(h.expiresAt) > now)
+  );
+  const scheduledSub = history.find(h =>
+    ['ACTIVE', 'TRIAL'].includes(h.status) &&
+    new Date(h.startsAt) > now
+  );
 
   return (
     <div className="space-y-6">
@@ -131,6 +142,11 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                   <span className="flex items-center"><Calendar className="w-4 h-4 mr-1 text-gray-400"/> Started: {new Date(activeSub.startsAt).toLocaleDateString()}</span>
                   {activeSub.expiresAt && <span className="flex items-center"><Clock className="w-4 h-4 mr-1 text-gray-400"/> Expires: {new Date(activeSub.expiresAt).toLocaleDateString()}</span>}
                 </div>
+                {scheduledSub && (
+                  <p className="text-xs text-indigo-600 mt-2 font-medium">
+                    Scheduled next plan: {scheduledSub.plan.name} (starts {new Date(scheduledSub.startsAt).toLocaleDateString()})
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {activeSub.status === 'ACTIVE' && (
@@ -201,6 +217,9 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                     <div className={o.isActive ? '' : 'opacity-50'}>
                       <div className="font-semibold text-gray-900">{o.feature.name}</div>
                       <div className="text-xs text-gray-500">{o.reason || 'No reason provided'}</div>
+                      {o.limitValue !== null && o.limitValue !== undefined && (
+                        <div className="text-[10px] font-mono text-indigo-600 mt-0.5">Custom Limit: {o.limitValue}</div>
+                      )}
                       {!o.isActive && <div className="text-[10px] uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">Archived</div>}
                     </div>
                   )

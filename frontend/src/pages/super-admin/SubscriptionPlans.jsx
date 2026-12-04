@@ -58,7 +58,7 @@ export default function SubscriptionPlans() {
       setIsModalOpen(false);
       fetchPlans();
     } catch (error) {
-      toast.error('Failed to save plan');
+      toast.error(error.response?.data?.error || 'Failed to save plan');
     }
   };
 
@@ -81,7 +81,7 @@ export default function SubscriptionPlans() {
       toast.success('Plan deleted');
       fetchPlans();
     } catch (error) {
-      toast.error('Failed to delete plan');
+      toast.error(error.response?.data?.error || 'Failed to delete plan');
     }
   };
 

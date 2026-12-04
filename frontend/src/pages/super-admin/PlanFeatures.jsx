@@ -61,7 +61,9 @@ export default function PlanFeatures() {
         planId,
         featureId: formData.featureId,
         isEnabled: formData.isEnabled,
-        limitValue: formData.limitValue || null,
+        limitValue: formData.limitValue !== '' && formData.limitValue !== null && formData.limitValue !== undefined
+          ? formData.limitValue
+          : null,
         limitUnit: formData.limitUnit || null,
       };
 
@@ -75,7 +77,7 @@ export default function PlanFeatures() {
       setIsModalOpen(false);
       fetchData();
     } catch (error) {
-      toast.error('Failed to save plan feature mapping');
+      toast.error(error.response?.data?.error || 'Failed to save plan feature mapping');
     }
   };
 
@@ -92,7 +94,7 @@ export default function PlanFeatures() {
       fetchData();
       toast.success(pf.isEnabled ? 'Feature disabled' : 'Feature enabled');
     } catch (error) {
-      toast.error('Failed to toggle feature');
+      toast.error(error.response?.data?.error || 'Failed to toggle feature');
     }
   };
 
@@ -103,7 +105,7 @@ export default function PlanFeatures() {
       toast.success('Feature removed from plan');
       fetchData();
     } catch (error) {
-      toast.error('Failed to remove feature');
+      toast.error(error.response?.data?.error || 'Failed to remove feature');
     }
   };
 
@@ -112,7 +114,7 @@ export default function PlanFeatures() {
       setFormData({
         featureId: pf.featureId,
         isEnabled: pf.isEnabled,
-        limitValue: pf.limitValue || '',
+        limitValue: pf.limitValue ?? '',
         limitUnit: pf.limitUnit || ''
       });
     } else {
@@ -191,7 +193,7 @@ export default function PlanFeatures() {
             {
               header: 'Limit',
               render: (pf) => (
-                pf.limitValue ? (
+                pf.limitValue !== null && pf.limitValue !== undefined ? (
                   <div className="flex flex-col">
                     <span className="font-medium text-gray-900">{pf.limitValue}</span>
                     <span className="text-[10px] uppercase text-gray-500 tracking-wider">{pf.limitUnit || 'UNITS'}</span>

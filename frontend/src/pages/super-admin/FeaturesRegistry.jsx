@@ -51,7 +51,7 @@ export default function FeaturesRegistry() {
       setIsModalOpen(false);
       fetchFeatures();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to save feature');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Failed to save feature');
     }
   };
 
@@ -62,7 +62,7 @@ export default function FeaturesRegistry() {
       toast.success('Feature deleted');
       fetchFeatures();
     } catch (error) {
-      toast.error('Failed to delete feature');
+      toast.error(error.response?.data?.error || 'Failed to delete feature');
     }
   };
 
