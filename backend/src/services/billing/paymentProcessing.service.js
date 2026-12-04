@@ -1,4 +1,5 @@
 import prisma from '../../utils/db.js';
+import { ACTIVE_SUBSCRIPTION_STATUSES, invalidateFeatureContext } from '../featureContextLoader.js';
 
 /**
  * Service responsible for processing VerifiedPaymentEvents.
@@ -58,7 +59,11 @@ export class PaymentProcessingService {
 
     if (status === 'SUCCESS') {
       // 5. Execute Business Action (Atomically)
-      return await this._handleSuccessfulPayment(order, event);
+      const result = await this._handleSuccessfulPayment(order, event);
+      if (result?.status === 'SUCCESS') {
+        invalidateFeatureContext(order.schoolId);
+      }
+      return result;
     }
 
     throw new Error(`Unknown VerifiedPaymentEvent status: ${status}`);
@@ -100,25 +105,28 @@ export class PaymentProcessingService {
       }
 
       // Find currently active subscription to expire
+      const now = new Date();
       const activeSub = await tx.schoolSubscription.findFirst({
         where: {
           schoolId: order.schoolId,
-          status: 'ACTIVE',
+          status: { in: ACTIVE_SUBSCRIPTION_STATUSES },
+          startsAt: { lte: now },
           OR: [
             { expiresAt: null },
-            { expiresAt: { gt: new Date() } }
+            { expiresAt: { gt: now } }
           ]
         }
       });
 
-      const now = new Date();
       let expiresAt = null;
 
       // Calculate new expiry based on plan interval if applicable
-      // e.g. Monthly = +1 month, Yearly = +1 year
       if (order.planPricing.interval === 'MONTHLY') {
         expiresAt = new Date(now);
         expiresAt.setMonth(expiresAt.getMonth() + 1);
+      } else if (order.planPricing.interval === 'QUARTERLY') {
+        expiresAt = new Date(now);
+        expiresAt.setMonth(expiresAt.getMonth() + 3);
       } else if (order.planPricing.interval === 'YEARLY') {
         expiresAt = new Date(now);
         expiresAt.setFullYear(expiresAt.getFullYear() + 1);
@@ -129,7 +137,7 @@ export class PaymentProcessingService {
           where: { id: activeSub.id },
           data: {
             expiresAt: now,
-            status: activeSub.startsAt > now ? 'CANCELLED' : 'EXPIRED'
+            status: 'EXPIRED'
           }
         });
       }
@@ -146,6 +154,20 @@ export class PaymentProcessingService {
           notes: `Activated via PaymentOrder ${order.id}`,
         }
       });
+
+      // Keep School.validUntil synced with paid subscription expiry
+      if (expiresAt) {
+        const school = await tx.school.findUnique({
+          where: { id: order.schoolId },
+          select: { validUntil: true }
+        });
+        if (school && school.validUntil < expiresAt) {
+          await tx.school.update({
+            where: { id: order.schoolId },
+            data: { validUntil: expiresAt }
+          });
+        }
+      }
 
       // Mark order as PAID
       await tx.paymentOrder.update({

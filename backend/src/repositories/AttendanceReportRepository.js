@@ -56,8 +56,8 @@ export class AttendanceReportRepository {
 
       const offset = page ? (page - 1) * limit : 0;
 
-      // Deterministic secondary sort u.id ASC
-      const orderBy = `ORDER BY attendance_percentage DESC, present_count DESC, u.id ASC`;
+      // Deterministic secondary sort t.id ASC (outer subquery alias)
+      const orderBy = `ORDER BY attendance_percentage DESC, present_count DESC, t.id ASC`;
 
       if (!page) {
         return await prisma.$queryRaw`
@@ -161,7 +161,7 @@ export class AttendanceReportRepository {
         GROUP BY u.id, u.name, u."erpId"
         HAVING (COUNT(a.id) FILTER (WHERE a.status = 'PRESENT')::FLOAT / NULLIF(COUNT(a.id), 0)) * 100 < $4
       `;
-      const orderBy = `ORDER BY attendance_percentage ASC, u.id ASC`;
+      const orderBy = `ORDER BY attendance_percentage ASC, t.id ASC`;
       const countQ = `SELECT COUNT(*)::int as total FROM (${base}) t`;
       const dataQ = `SELECT * FROM (${base}) t ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
       const [countRows, rows] = await Promise.all([

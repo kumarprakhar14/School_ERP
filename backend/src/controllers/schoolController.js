@@ -74,41 +74,64 @@ const getSchoolById = async (req, res, next) => {
 const createSchool = async (req, res, next) => {
   try {
     const { name, code, validUntil, themeColor, description, adminName, adminEmail, adminPassword } = req.body;
-    
-    // Create school
-    const school = await prisma.school.create({
-      data: {
-        name,
-        code,
-        validUntil: new Date(validUntil),
-        settings: {
-          create: {
-            themeColor: themeColor || '#3b82f6',
-            description: description || ''
-          }
-        }
-      },
-      include: {
-        settings: true
-      }
-    });
+    const parsedValidUntil = new Date(validUntil);
 
-    // Create admin user if details provided
-    if (adminName && adminPassword) {
-      const passwordHash = await bcrypt.hash(adminPassword, 10);
-      const erpId = `${code}001`; // First admin gets {code}001
-      
-      await prisma.user.create({
+    const school = await prisma.$transaction(async (tx) => {
+      const createdSchool = await tx.school.create({
         data: {
-          name: adminName,
-          erpId, 
-          passwordHash,
-          role: 'ADMIN',
-          schoolId: school.id,
-          isPrimary: true
+          name,
+          code,
+          validUntil: parsedValidUntil,
+          settings: {
+            create: {
+              themeColor: themeColor || '#3b82f6',
+              description: description || ''
+            }
+          }
+        },
+        include: {
+          settings: true
         }
       });
-    }
+
+      // Create admin user if details provided
+      if (adminName && adminPassword) {
+        const passwordHash = await bcrypt.hash(adminPassword, 10);
+        const erpId = `${code}001`; // First admin gets {code}001
+
+        await tx.user.create({
+          data: {
+            name: adminName,
+            erpId,
+            passwordHash,
+            role: 'ADMIN',
+            schoolId: createdSchool.id,
+            isPrimary: true
+          }
+        });
+      }
+
+      // Assign default active subscription plan (e.g., Free) if configured
+      const defaultPlan = await tx.subscriptionPlan.findFirst({
+        where: { isDefault: true, isActive: true },
+        orderBy: { displayOrder: 'asc' }
+      });
+
+      if (defaultPlan) {
+        await tx.schoolSubscription.create({
+          data: {
+            schoolId: createdSchool.id,
+            planId: defaultPlan.id,
+            status: 'ACTIVE',
+            startsAt: new Date(),
+            expiresAt: parsedValidUntil,
+            notes: 'Default plan assigned on school creation'
+          }
+        });
+      }
+
+      return createdSchool;
+    });
 
     res.status(201).json(school);
   } catch (error) {

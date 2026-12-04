@@ -1,4 +1,5 @@
 import prisma from '../utils/db.js';
+import { invalidateAllFeatureContexts } from '../services/featureContextLoader.js';
 
 // GET /api/subscriptions/global-flags
 export const getGlobalFlags = async (req, res) => {
@@ -21,25 +22,32 @@ export const getGlobalFlags = async (req, res) => {
 export const createGlobalFlag = async (req, res) => {
   try {
     const { featureId, isEnabled, reason } = req.body;
-    const adminId = req.user.id;
+    const adminId = req.user.userId || req.user.id;
 
-    // Archive any currently active flag for this feature
-    await prisma.globalFeatureFlag.updateMany({
-      where: { featureId, isActive: true },
-      data: { isActive: false }
+    if (!featureId || typeof isEnabled !== 'boolean') {
+      return res.status(400).json({ error: 'featureId and boolean isEnabled are required' });
+    }
+
+    const newFlag = await prisma.$transaction(async (tx) => {
+      // Archive any currently active flag for this feature atomically
+      await tx.globalFeatureFlag.updateMany({
+        where: { featureId, isActive: true },
+        data: { isActive: false }
+      });
+
+      return tx.globalFeatureFlag.create({
+        data: {
+          featureId,
+          isEnabled,
+          reason,
+          updatedById: adminId,
+          isActive: true
+        },
+        include: { feature: true }
+      });
     });
 
-    const newFlag = await prisma.globalFeatureFlag.create({
-      data: {
-        featureId,
-        isEnabled,
-        reason,
-        updatedById: adminId,
-        isActive: true
-      },
-      include: { feature: true }
-    });
-
+    invalidateAllFeatureContexts();
     res.status(201).json(newFlag);
   } catch (error) {
     console.error('Failed to create global flag:', error);
@@ -51,19 +59,23 @@ export const createGlobalFlag = async (req, res) => {
 export const archiveGlobalFlag = async (req, res) => {
   try {
     const { id } = req.params;
-    const adminId = req.user.id;
+    const adminId = req.user.userId || req.user.id;
 
     const updated = await prisma.globalFeatureFlag.update({
       where: { id },
-      data: { 
+      data: {
         isActive: false,
-        updatedById: adminId 
+        updatedById: adminId
       }
     });
 
+    invalidateAllFeatureContexts();
     res.json(updated);
   } catch (error) {
     console.error('Failed to archive global flag:', error);
+    if (error.code === 'P2025') {
+      return res.status(404).json({ error: 'Global flag not found' });
+    }
     res.status(500).json({ error: 'Failed to archive global flag' });
   }
 };

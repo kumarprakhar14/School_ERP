@@ -1,11 +1,17 @@
 import prisma from '../utils/db.js';
+import { invalidateAllFeatureContexts } from '../services/featureContextLoader.js';
+
+const PLAN_INCLUDE = {
+  pricing: true,
+  features: {
+    include: { feature: true }
+  }
+};
 
 export const getPlans = async (req, res) => {
   try {
     const plans = await prisma.subscriptionPlan.findMany({
-      include: {
-        pricing: true,
-      },
+      include: PLAN_INCLUDE,
       orderBy: {
         displayOrder: 'asc',
       },
@@ -20,13 +26,25 @@ export const getPlans = async (req, res) => {
 export const createPlan = async (req, res) => {
   try {
     const { name, description, badge, isDefault, isPublic, isActive, displayOrder } = req.body;
-    const plan = await prisma.subscriptionPlan.create({
-      data: { name, description, badge, isDefault, isPublic, isActive, displayOrder },
-      include: { pricing: true }
+    const plan = await prisma.$transaction(async (tx) => {
+      if (isDefault) {
+        await tx.subscriptionPlan.updateMany({
+          where: { isDefault: true },
+          data: { isDefault: false }
+        });
+      }
+      return tx.subscriptionPlan.create({
+        data: { name, description, badge, isDefault, isPublic, isActive, displayOrder },
+        include: PLAN_INCLUDE
+      });
     });
+    invalidateAllFeatureContexts();
     res.status(201).json(plan);
   } catch (error) {
     console.error(error);
+    if (error.code === 'P2002') {
+      return res.status(409).json({ error: 'A plan with this name already exists' });
+    }
     res.status(500).json({ error: 'Failed to create plan' });
   }
 };
@@ -35,14 +53,29 @@ export const updatePlan = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, badge, isDefault, isPublic, isActive, displayOrder } = req.body;
-    const plan = await prisma.subscriptionPlan.update({
-      where: { id },
-      data: { name, description, badge, isDefault, isPublic, isActive, displayOrder },
-      include: { pricing: true }
+    const plan = await prisma.$transaction(async (tx) => {
+      if (isDefault) {
+        await tx.subscriptionPlan.updateMany({
+          where: { isDefault: true, id: { not: id } },
+          data: { isDefault: false }
+        });
+      }
+      return tx.subscriptionPlan.update({
+        where: { id },
+        data: { name, description, badge, isDefault, isPublic, isActive, displayOrder },
+        include: PLAN_INCLUDE
+      });
     });
+    invalidateAllFeatureContexts();
     res.json(plan);
   } catch (error) {
     console.error(error);
+    if (error.code === 'P2025') {
+      return res.status(404).json({ error: 'Plan not found' });
+    }
+    if (error.code === 'P2002') {
+      return res.status(409).json({ error: 'A plan with this name already exists' });
+    }
     res.status(500).json({ error: 'Failed to update plan' });
   }
 };
@@ -50,10 +83,20 @@ export const updatePlan = async (req, res) => {
 export const deletePlan = async (req, res) => {
   try {
     const { id } = req.params;
+    const subCount = await prisma.schoolSubscription.count({ where: { planId: id } });
+    if (subCount > 0) {
+      return res.status(409).json({
+        error: 'Cannot delete a plan that has associated school subscriptions. Deactivate it instead.'
+      });
+    }
     await prisma.subscriptionPlan.delete({ where: { id } });
+    invalidateAllFeatureContexts();
     res.json({ message: 'Plan deleted successfully' });
   } catch (error) {
     console.error(error);
+    if (error.code === 'P2025') {
+      return res.status(404).json({ error: 'Plan not found' });
+    }
     res.status(500).json({ error: 'Failed to delete plan' });
   }
 };
