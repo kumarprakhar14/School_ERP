@@ -12,10 +12,6 @@
 import { config } from './env.js';
 
 const PROD_ORIGINS = [
-  "https://kumarprakhar.online",
-  "https://www.kumarprakhar.online",
-  "https://erp.kumarprakhar.online",
-  "https://www.erp.kumarprakhar.online",
   "https://app.schoolchakra.com",
   "https://www.app.schoolchakra.com",
   "https://schoolchakra.com",
