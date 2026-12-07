@@ -16,6 +16,10 @@ const PROD_ORIGINS = [
   "https://www.kumarprakhar.online",
   "https://erp.kumarprakhar.online",
   "https://www.erp.kumarprakhar.online",
+  "https://app.schoolchakra.com",
+  "https://www.app.schoolchakra.com",
+  "https://schoolchakra.com",
+  "https://www.schoolchakra.com"
 ];
 
 const DEV_ORIGINS = [
