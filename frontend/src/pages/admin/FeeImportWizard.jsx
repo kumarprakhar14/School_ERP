@@ -51,9 +51,9 @@ export default function FeeImportWizard() {
         const ambRes = await api.get(`/import/fees/${newJobId}/ambiguous-rows`);
         setAmbiguousRows(ambRes.data);
         
-        // Fetch all students for dropdown mapping
-        const stuRes = await api.get('/users?role=STUDENT&limit=5000');
-        setAllStudents(stuRes.data);
+        // Fetch all students for dropdown mapping (unpaginated array)
+        const stuRes = await api.get('/users?role=STUDENT');
+        setAllStudents(Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.data || []));
         
         setCurrentStep(2);
       } else {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../lib/api';
+import { unwrapPaginated } from '../lib/unwrapPaginated';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import { BookOpen, Plus, FileText, Calendar } from 'lucide-react';
@@ -54,7 +55,7 @@ export default function Assignments() {
     setLoading(true);
     try {
       const res = await api.get('/assignments');
-      setAssignments(res.data);
+      setAssignments(unwrapPaginated(res).data || []);
     } catch (error) {
       console.error(error);
     } finally {
@@ -87,7 +88,7 @@ export default function Assignments() {
       setFormData({ title: '', description: '', dueDate: '', classId: '', sectionId: '', file: null });
       fetchAssignments();
     } catch (error) {
-      alert('Failed to post assignment');
+      toast.error(error.response?.data?.message || 'Failed to post assignment');
     } finally {
       setSubmitting(false);
     }
@@ -155,7 +156,7 @@ export default function Assignments() {
               
               <div className="flex justify-between items-center pt-4 border-t border-gray-50">
                 <div className="text-xs text-gray-500 font-medium">
-                  By {assign.teacher?.name} • Class {assign.class?.name} {assign.section ? `(${assign.section.name})` : ''}
+                  {assign.teacher?.name ? `By ${assign.teacher.name} • ` : ''}Class {assign.section?.class?.name || assign.class?.name || 'N/A'} {assign.section ? `(${assign.section.name})` : ''}
                 </div>
                 
                 {assign.fileUrl && (

@@ -6,6 +6,11 @@ import dummyProvider from '../services/billing/providers/dummyProvider.js';
 export const createOrder = async (req, res) => {
   try {
     const { schoolId, planPricingId, purpose } = req.body;
+    const targetSchoolId = req.user.role === 'SUPER_ADMIN' ? schoolId : req.user.schoolId;
+
+    if (req.user.role !== 'SUPER_ADMIN' && schoolId && schoolId !== req.user.schoolId) {
+      return res.status(403).json({ error: 'Unauthorized: cannot create billing orders for another school' });
+    }
 
     // Verify school and pricing exist
     const planPricing = await prisma.planPricing.findUnique({
@@ -16,7 +21,7 @@ export const createOrder = async (req, res) => {
     }
 
     const order = await billingOrderService.createOrder({
-      schoolId,
+      schoolId: targetSchoolId,
       planPricingId,
       purpose: purpose || 'SUBSCRIPTION_PURCHASE',
       amount: planPricing.price,
@@ -40,6 +45,13 @@ export const createOrder = async (req, res) => {
 export const cancelOrder = async (req, res) => {
   try {
     const { id } = req.params;
+    const existing = await billingOrderService.getOrder(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    if (req.user.role !== 'SUPER_ADMIN' && existing.schoolId !== req.user.schoolId) {
+      return res.status(403).json({ error: 'Unauthorized access to school order' });
+    }
     const order = await billingOrderService.cancelOrder(id);
     res.json(order);
   } catch (error) {

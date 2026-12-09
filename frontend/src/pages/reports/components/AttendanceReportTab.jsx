@@ -12,11 +12,18 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
 
   useEffect(() => {
     fetchSummary();
+    if (lowPage !== 1) {
+      setLowPage(1);
+    } else {
+      fetchLowAttendance(1);
+    }
   }, [filters]);
 
   useEffect(() => {
-    fetchLowAttendance(lowPage);
-  }, [filters, lowPage]);
+    if (lowPage > 1) {
+      fetchLowAttendance(lowPage);
+    }
+  }, [lowPage]);
 
   const fetchSummary = async () => {
     try {

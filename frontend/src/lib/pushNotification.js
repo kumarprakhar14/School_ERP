@@ -96,7 +96,7 @@ export async function subscribeToPush() {
     }
 
     // 5. Send Subscription to Backend
-    await api.post('/notifications/subscribe', subscription.toJSON());
+    await api.post('/push/subscribe', subscription.toJSON());
 
     return { success: true };
   } catch (error) {
@@ -127,7 +127,7 @@ export async function unsubscribeFromPush() {
     await subscription.unsubscribe();
 
     // Notify backend
-    await api.post('/notifications/unsubscribe', { endpoint: subscription.endpoint });
+    await api.post('/push/unsubscribe', { endpoint: subscription.endpoint });
 
     return { success: true };
   } catch (error) {

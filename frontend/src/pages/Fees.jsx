@@ -186,7 +186,8 @@ export default function Fees() {
       }
       setShowAddModal(false);
       resetForms();
-      fetchData();
+      fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
+      fetchHistoryData({ historyPage: 1, debouncedSearchHistory });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save invoice');
     }
@@ -204,7 +205,8 @@ export default function Fees() {
       }
       setShowAddModal(false);
       resetForms();
-      fetchData();
+      fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
+      fetchHistoryData({ historyPage: 1, debouncedSearchHistory });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save payment');
     }
@@ -779,7 +781,8 @@ export default function Fees() {
           onClose={() => setSelectedInvoiceForUpi(null)}
           onSuccess={() => {
             setSelectedInvoiceForUpi(null);
-            fetchData();
+            fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
+            fetchHistoryData({ historyPage: 1, debouncedSearchHistory });
           }}
         />
       )}

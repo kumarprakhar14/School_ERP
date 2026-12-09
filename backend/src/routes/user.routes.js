@@ -1,6 +1,6 @@
 import express from 'express';
 const router = express.Router();
-import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser } from '../controllers/userController.js';
+import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser } from '../controllers/userController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
@@ -21,5 +21,6 @@ router.patch('/:userId/disable', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), disab
 router.patch('/:userId/enable', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), enableUser);
 router.patch('/:userId/archive', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), archiveUser);
 router.patch('/:userId/restore', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), restoreUser);
+router.delete('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), deleteUser);
 
 export default router;

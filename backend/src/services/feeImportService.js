@@ -2,6 +2,14 @@ import xlsx from 'xlsx';
 import prisma from '../utils/db.js';
 import { ValidationError, BadRequestError, NotFoundError } from '../errors/index.js';
 
+const findJobForSchool = async (jobId, schoolId) => {
+  const job = await prisma.importJob.findFirst({
+    where: schoolId ? { id: jobId, schoolId } : { id: jobId },
+  });
+  if (!job) throw new NotFoundError('Import job not found');
+  return job;
+};
+
 /**
  * 1. Upload
  * Parses spreadsheet, creates ImportJob, stores parsed rows.
@@ -32,9 +40,8 @@ export const uploadFees = async (schoolId, fileBuffer, fileName) => {
  * 2. Excel Format Audit
  * Validates required columns, data types.
  */
-export const validateFees = async (jobId) => {
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+export const validateFees = async (jobId, schoolId) => {
+  const job = await findJobForSchool(jobId, schoolId);
   if (job.status !== 'UPLOADED') throw new BadRequestError('Invalid state for validation');
 
   const data = job.spreadsheetData || [];
@@ -92,9 +99,8 @@ export const validateFees = async (jobId) => {
 /**
  * 3. Student Matching Engine
  */
-export const matchFees = async (jobId) => {
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+export const matchFees = async (jobId, schoolId) => {
+  const job = await findJobForSchool(jobId, schoolId);
   if (job.status !== 'VALIDATED') throw new BadRequestError('Invalid state for matching');
 
   const data = job.spreadsheetData || [];
@@ -208,9 +214,8 @@ export const matchFees = async (jobId) => {
 /**
  * 4. Matching Reconciliation
  */
-export const reconcileMatching = async (jobId) => {
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+export const reconcileMatching = async (jobId, schoolId) => {
+  const job = await findJobForSchool(jobId, schoolId);
 
   const { ambiguousRows, unmatchedRows } = job;
   
@@ -246,12 +251,22 @@ export const reconcileMatching = async (jobId) => {
 /**
  * 5. Ambiguity Resolution
  */
-export const resolveAmbiguity = async (jobId, resolutions) => {
+export const resolveAmbiguity = async (jobId, resolutions, schoolId) => {
   // resolutions is an array of { rowNumber, resolvedStudentId }
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+  const job = await findJobForSchool(jobId, schoolId);
   if (job.status !== 'MATCHED' && job.status !== 'AWAITING_RESOLUTION') {
     throw new BadRequestError('Invalid state for resolution');
+  }
+
+  const studentIds = [...new Set(resolutions.map(r => r.resolvedStudentId).filter(Boolean))];
+  if (studentIds.length > 0) {
+    const validStudents = await prisma.user.findMany({
+      where: { id: { in: studentIds }, schoolId: job.schoolId, role: 'STUDENT' },
+      select: { id: true },
+    });
+    if (validStudents.length !== studentIds.length) {
+      throw new BadRequestError('One or more resolved students do not belong to this school');
+    }
   }
 
   const currentOverrides = job.resolvedOverrides || {};
@@ -267,12 +282,11 @@ export const resolveAmbiguity = async (jobId, resolutions) => {
     },
   });
 
-  return reconcileMatching(jobId);
+  return reconcileMatching(jobId, job.schoolId);
 };
 
-export const getAmbiguousRows = async (jobId) => {
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+export const getAmbiguousRows = async (jobId, schoolId) => {
+  const job = await findJobForSchool(jobId, schoolId);
 
   const data = job.spreadsheetData || [];
   const matchingData = job.matchingData || [];
@@ -300,9 +314,8 @@ export const getAmbiguousRows = async (jobId) => {
 /**
  * 6. Financial Reconciliation Preview
  */
-export const previewFees = async (jobId) => {
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+export const previewFees = async (jobId, schoolId) => {
+  const job = await findJobForSchool(jobId, schoolId);
   if (job.status !== 'READY_FOR_PREVIEW' && job.status !== 'MATCHED') {
      // If there were no unmatched rows, it might be MATCHED. Let's allow READY_FOR_PREVIEW and MATCHED and AWAITING_RESOLUTION(if resolvedCount == totalIssues)
   }
@@ -384,9 +397,8 @@ export const previewFees = async (jobId) => {
 /**
  * 7. Confirmation (Commit)
  */
-export const confirmFees = async (jobId, adminUserId) => {
-  const job = await prisma.importJob.findUnique({ where: { id: jobId } });
-  if (!job) throw new NotFoundError('Import job not found');
+export const confirmFees = async (jobId, adminUserId, schoolId) => {
+  const job = await findJobForSchool(jobId, schoolId);
   if (job.status !== 'READY_FOR_CONFIRMATION') {
     throw new BadRequestError('Import not ready for confirmation. Please run preview first.');
   }

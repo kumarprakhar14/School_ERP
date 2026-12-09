@@ -28,8 +28,8 @@ router.delete('/payment/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), deletePayme
 
 // UPI Payment Routes
 router.get('/upi/pending', roleMiddleware(['ADMIN', 'ACCOUNTS']), getPendingPayments);
-router.get('/upi/:invoiceId/uri', generateUpiUri);
-router.post('/upi/:invoiceId/submit', upload.single('screenshot'), submitPayment);
+router.get('/upi/:invoiceId/uri', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), generateUpiUri);
+router.post('/upi/:invoiceId/submit', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), upload.single('screenshot'), submitPayment);
 router.post('/upi/:paymentId/verify', roleMiddleware(['ADMIN', 'ACCOUNTS']), verifyPayment);
 
 export default router;

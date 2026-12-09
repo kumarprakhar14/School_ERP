@@ -38,7 +38,7 @@ class ErrorBoundary extends React.Component {
               A critical error occurred while rendering this component. The development team has been notified.
             </p>
             
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <div className="text-left bg-gray-50 p-4 rounded-xl border border-gray-200 overflow-auto mb-6 max-h-48">
                 <p className="text-xs font-mono text-red-600 font-bold mb-2">{this.state.error.toString()}</p>
                 <p className="text-xs font-mono text-gray-500 whitespace-pre-wrap">{this.state.errorInfo?.componentStack}</p>

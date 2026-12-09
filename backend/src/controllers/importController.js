@@ -48,7 +48,7 @@ const uploadFeesV2 = async (req, res, next) => {
 const validateFees = async (req, res, next) => {
   try {
     const { jobId } = req.params;
-    const result = await feeImportService.validateFees(jobId);
+    const result = await feeImportService.validateFees(jobId, req.user.schoolId);
     return res.status(200).json({ message: 'Validation successful', status: result.status });
   } catch (error) {
     next(error);
@@ -58,7 +58,7 @@ const validateFees = async (req, res, next) => {
 const matchFees = async (req, res, next) => {
   try {
     const { jobId } = req.params;
-    const result = await feeImportService.matchFees(jobId);
+    const result = await feeImportService.matchFees(jobId, req.user.schoolId);
     return res.status(200).json({ 
       message: 'Matching complete', 
       status: result.status,
@@ -74,7 +74,7 @@ const matchFees = async (req, res, next) => {
 const reconcileMatching = async (req, res, next) => {
   try {
     const { jobId } = req.params;
-    const result = await feeImportService.reconcileMatching(jobId);
+    const result = await feeImportService.reconcileMatching(jobId, req.user.schoolId);
     return res.status(200).json({ message: 'Reconciliation complete', ...result });
   } catch (error) {
     next(error);
@@ -88,7 +88,7 @@ const resolveAmbiguity = async (req, res, next) => {
     if (!resolutions || !Array.isArray(resolutions)) {
       return res.status(400).json({ message: 'resolutions must be an array' });
     }
-    const result = await feeImportService.resolveAmbiguity(jobId, resolutions);
+    const result = await feeImportService.resolveAmbiguity(jobId, resolutions, req.user.schoolId);
     return res.status(200).json({ message: 'Resolutions applied', ...result });
   } catch (error) {
     next(error);
@@ -98,7 +98,7 @@ const resolveAmbiguity = async (req, res, next) => {
 const getAmbiguousRows = async (req, res, next) => {
   try {
     const { jobId } = req.params;
-    const result = await feeImportService.getAmbiguousRows(jobId);
+    const result = await feeImportService.getAmbiguousRows(jobId, req.user.schoolId);
     return res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -108,7 +108,7 @@ const getAmbiguousRows = async (req, res, next) => {
 const previewFees = async (req, res, next) => {
   try {
     const { jobId } = req.params;
-    const result = await feeImportService.previewFees(jobId);
+    const result = await feeImportService.previewFees(jobId, req.user.schoolId);
     return res.status(200).json({ message: 'Preview generated', ...result });
   } catch (error) {
     next(error);
@@ -118,7 +118,7 @@ const previewFees = async (req, res, next) => {
 const confirmFees = async (req, res, next) => {
   try {
     const { jobId } = req.params;
-    const result = await feeImportService.confirmFees(jobId, req.user.id);
+    const result = await feeImportService.confirmFees(jobId, req.user.userId, req.user.schoolId);
     return res.status(200).json({ message: 'Import confirmed and executed successfully', ...result });
   } catch (error) {
     next(error);

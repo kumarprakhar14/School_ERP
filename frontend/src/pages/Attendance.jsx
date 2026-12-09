@@ -69,25 +69,18 @@ export default function Attendance() {
   const handleFetchStudents = async () => {
     if (!selectedClassId) return;
     
-    // Require section selection ONLY if the class actually has sections
     const cls = classes.find(c => c.id === selectedClassId);
     if (!cls) return;
     
-    if (cls.sections && cls.sections.length > 0 && !selectedSectionId) {
-      toast.error('Please select a section for this class.');
+    if (!selectedSectionId) {
+      toast.error(cls.sections?.length > 0 ? 'Please select a section for this class.' : 'This class has no sections configured.');
       return;
     }
 
     setLoading(true);
     try {
-      let targetStudents = [];
-      if (selectedSectionId) {
-        const studRes = await api.get(`/classes/sections/${selectedSectionId}/students`);
-        targetStudents = studRes.data || [];
-      } else {
-        const studRes = await api.get(`/classes/${selectedClassId}/students`);
-        targetStudents = studRes.data || [];
-      }
+      const studRes = await api.get(`/classes/sections/${selectedSectionId}/students`);
+      const targetStudents = studRes.data || [];
 
       setStudents(targetStudents);
       
@@ -127,6 +120,10 @@ export default function Attendance() {
   };
 
   const handleSave = async (shouldLock = false) => {
+    if (!selectedSectionId) {
+      toast.error('Please select a section first.');
+      return;
+    }
     setSaving(true);
     try {
       const records = Object.keys(attendanceRecords).map(studentId => ({
@@ -157,6 +154,10 @@ export default function Attendance() {
   };
 
   const handleStateUpdate = async (endpoint, successMsg) => {
+    if (!selectedSectionId) {
+      toast.error('Please select a section first.');
+      return;
+    }
     try {
       const payload = { sectionId: selectedSectionId, date };
       await api.put(`/attendance/${endpoint}`, payload);
