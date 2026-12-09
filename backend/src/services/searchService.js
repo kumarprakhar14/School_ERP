@@ -97,7 +97,7 @@ class SearchService {
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
-          users.forEach(u => {
+          sorted.forEach(u => {
             const formatted = formatResult(u.id, u.role.toLowerCase(), u.name, `ERP: ${u.erpId}`);
             if (u.role === 'STUDENT') grouped.students.push(formatted);
             else if (u.role === 'TEACHER') grouped.teachers.push(formatted);
@@ -192,7 +192,7 @@ class SearchService {
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
-          users.forEach(u => {
+          sorted.forEach(u => {
             const formatted = formatResult(u.id, u.role.toLowerCase(), u.name, `ERP: ${u.erpId}`);
             if (u.role === 'STUDENT') grouped.students.push(formatted);
             else if (u.role === 'TEACHER') grouped.teachers.push(formatted);
@@ -214,7 +214,7 @@ class SearchService {
 
       searchQueries.push(
         prisma.assignment.findMany({
-          where: { schoolId, createdBy: user.id, title: containsQ },
+          where: { schoolId, createdBy: user.userId, title: containsQ },
           take: takeAmount,
         }).then(assignments => {
           const sorted = prioritizeResults(assignments, query, 'title');
@@ -240,7 +240,7 @@ class SearchService {
       // We only fetch assignments belonging to sections the student is in
       // To save complex queries, we fetch the student's profile section first, or do a relational lookup
       searchQueries.push(
-        prisma.studentProfile.findUnique({ where: { userId: user.id } })
+        prisma.studentProfile.findUnique({ where: { userId: user.userId } })
           .then(profile => {
             if (profile) {
               return prisma.assignment.findMany({

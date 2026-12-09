@@ -66,7 +66,7 @@ class DashboardService {
     // 4. Compute fee summary totals
     const [totalInvoicesAgg, totalPaymentsAgg] = await Promise.all([
       prisma.feeInvoice.aggregate({ where: { schoolId }, _sum: { totalAmount: true } }),
-      prisma.payment.aggregate({ where: { schoolId }, _sum: { amount: true } })
+      prisma.payment.aggregate({ where: { schoolId, status: 'SUCCESS' }, _sum: { amount: true } })
     ]);
     const totalFees = totalInvoicesAgg._sum.totalAmount || 0;
     const feesCollected = totalPaymentsAgg._sum.amount || 0;
@@ -92,7 +92,7 @@ class DashboardService {
     // (b) Pending student fees records count
     const allInvoicesForDashboard = await prisma.feeInvoice.findMany({
       where: { schoolId },
-      include: { payments: true }
+      include: { payments: { where: { status: 'SUCCESS' } } }
     });
     const pendingFeeRecordsCount = allInvoicesForDashboard.filter(i => {
       const paid = i.payments.reduce((sum, p) => sum + p.amount, 0);
@@ -443,15 +443,15 @@ class DashboardService {
     const [allInvoices, totalPaymentsAgg, paymentsThisMonth, paymentsToday] = await Promise.all([
       prisma.feeInvoice.findMany({
         where: { schoolId },
-        include: { payments: true }
+        include: { payments: { where: { status: 'SUCCESS' } } }
       }),
-      prisma.payment.aggregate({ where: { schoolId }, _sum: { amount: true } }),
+      prisma.payment.aggregate({ where: { schoolId, status: 'SUCCESS' }, _sum: { amount: true } }),
       prisma.payment.findMany({
-        where: { schoolId, paidAt: { gte: monthStart, lte: monthEnd } },
+        where: { schoolId, status: 'SUCCESS', paidAt: { gte: monthStart, lte: monthEnd } },
         select: { amount: true, paidAt: true }
       }),
       prisma.payment.count({
-        where: { schoolId, paidAt: { gte: todayStart, lt: todayEnd } }
+        where: { schoolId, status: 'SUCCESS', paidAt: { gte: todayStart, lt: todayEnd } }
       })
     ]);
 

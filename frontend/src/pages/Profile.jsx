@@ -66,7 +66,7 @@ export default function Profile() {
       setPreviewPicUrl(URL.createObjectURL(file));
       
       const formDataToSend = new FormData();
-      formDataToSend.append('profileImage', file);
+      formDataToSend.append('profilePic', file);
       
       setIsSubmitting(true);
       try {
@@ -269,11 +269,11 @@ export default function Profile() {
                         <div>
                           <p className="text-xs text-gray-500 mb-1">Assigned Sections</p>
                           <div className="font-medium">
-                            {user.teacherProfile?.assignedSections?.length > 0 ? (
+                            {user.teacherProfile?.teacherAssignments?.length > 0 ? (
                               <div className="flex flex-wrap gap-1 mt-1">
-                                {user.teacherProfile.assignedSections.map(s => (
-                                  <span key={s.id} className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs">
-                                    {s.class?.name}-{s.name}
+                                {user.teacherProfile.teacherAssignments.map(ta => (
+                                  <span key={ta.id || ta.section?.id} className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs">
+                                    {ta.section?.class?.name}-{ta.section?.name}
                                   </span>
                                 ))}
                               </div>
@@ -346,12 +346,12 @@ export default function Profile() {
 
       <ConfirmDialog
         isOpen={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
+        onCancel={() => setShowDeleteConfirm(false)}
         onConfirm={handleDeleteAccount}
         title="Delete Account"
         message="Are you absolutely sure you want to permanently delete your admin account? You will be logged out immediately."
         confirmText="Yes, delete my account"
-        confirmColor="red"
+        isDestructive={true}
       />
 
       {showImageModal && previewPicUrl && createPortal(

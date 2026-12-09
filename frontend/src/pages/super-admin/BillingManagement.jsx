@@ -59,7 +59,7 @@ export default function BillingManagement() {
           <h1 className="text-2xl font-bold text-gray-900 flex items-center"><CreditCard className="w-6 h-6 mr-3 text-indigo-600"/> Billing & Payments</h1>
           <p className="text-gray-500 mt-2 max-w-3xl text-sm">Global overview of all payment orders, transactions, and subscription purchases across all schools.</p>
         </div>
-        <button onClick={fetchOrders} className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl flex items-center font-medium transition-colors shadow-sm text-sm">
+        <button onClick={() => { setPage(1); fetchOrders(1); }} className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl flex items-center font-medium transition-colors shadow-sm text-sm">
           <RefreshCw className="w-4 h-4 mr-2" /> Refresh
         </button>
       </div>

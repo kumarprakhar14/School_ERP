@@ -12,11 +12,18 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
 
   useEffect(() => {
     fetchSummary();
+    if (defaultersPage !== 1) {
+      setDefaultersPage(1);
+    } else {
+      fetchDefaulters(1);
+    }
   }, [filters]);
 
   useEffect(() => {
-    fetchDefaulters(defaultersPage);
-  }, [filters, defaultersPage]);
+    if (defaultersPage > 1) {
+      fetchDefaulters(defaultersPage);
+    }
+  }, [defaultersPage]);
 
   const fetchSummary = async () => {
     try {

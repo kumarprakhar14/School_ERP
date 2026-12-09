@@ -369,13 +369,12 @@ export default function AcademicCalendar() {
       {/* Delete Confirmation */}
       <ConfirmDialog 
         isOpen={showDeleteConfirm}
-        onClose={() => !isSubmitting && setShowDeleteConfirm(false)}
+        onCancel={() => !isSubmitting && setShowDeleteConfirm(false)}
         onConfirm={handleConfirmDelete}
         title="Delete Calendar Override"
         message={`Are you sure you want to delete the override for ${selectedToDelete?.reason || 'this date range'}? The affected dates will revert to their default status.`}
         confirmText="Delete Override"
-        isDanger={true}
-        isLoading={isSubmitting}
+        isDestructive={true}
       />
     </div>
   );

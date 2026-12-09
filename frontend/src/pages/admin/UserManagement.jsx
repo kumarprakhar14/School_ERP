@@ -509,6 +509,16 @@ export default function UserManagement() {
         </div>,
         document.body
       )}
+
+      <ConfirmDialog
+        isOpen={showPrimaryConfirm}
+        onCancel={() => { setShowPrimaryConfirm(false); setSelectedAdminForPrimary(null); }}
+        onConfirm={handleMakePrimary}
+        title="Transfer Primary Admin"
+        message={`Are you sure you want to make ${selectedAdminForPrimary?.name} the Primary Admin? You will lose primary admin privileges.`}
+        confirmText="Confirm Transfer"
+        isDestructive={false}
+      />
     </div>
   );
 }

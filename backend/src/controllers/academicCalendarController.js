@@ -34,7 +34,7 @@ class AcademicCalendarController {
 
   async createOverride(req, res, next) {
     try {
-      const { schoolId, id: userId } = req.user;
+      const { schoolId, userId } = req.user;
       const data = req.body;
       
       const override = await academicCalendarService.createOverride(schoolId, data, userId);
@@ -49,7 +49,7 @@ class AcademicCalendarController {
 
   async updateOverride(req, res, next) {
     try {
-      const { schoolId, id: userId } = req.user;
+      const { schoolId, userId } = req.user;
       const { id } = req.params;
       const data = req.body;
 

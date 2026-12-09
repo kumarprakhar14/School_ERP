@@ -140,12 +140,15 @@ export default function SchoolDetail() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await api.put(`/users/${selectedAdmin.id}`, {
+      const payload = {
         name: adminFormData.name,
-        password: adminFormData.password,
         contactDetails: adminFormData.contactDetails,
         role: 'ADMIN'
-      });
+      };
+      if (adminFormData.password?.trim()) {
+        payload.password = adminFormData.password;
+      }
+      await api.put(`/users/${selectedAdmin.id}`, payload);
       toast.success('Admin updated successfully');
       setShowEditAdminModal(false);
       setSelectedAdmin(null);

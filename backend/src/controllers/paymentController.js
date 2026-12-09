@@ -1,5 +1,5 @@
 import prisma from '../utils/db.js';
-import { NotFoundError, BadRequestError } from '../errors/index.js';
+import { NotFoundError, BadRequestError, ForbiddenError } from '../errors/index.js';
 import { notifyUser, notifySchoolByRoles } from '../services/notificationService.js';
 
 export const generateUpiUri = async (req, res, next) => {
@@ -12,6 +12,9 @@ export const generateUpiUri = async (req, res, next) => {
     });
     
     if (!invoice) throw new NotFoundError('Invoice not found');
+    if (req.user.role === 'STUDENT' && invoice.studentId !== req.user.userId) {
+      throw new ForbiddenError('You are not authorized to access this invoice');
+    }
 
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
@@ -70,6 +73,9 @@ export const submitPayment = async (req, res, next) => {
     });
 
     if (!invoice) throw new NotFoundError('Invoice not found');
+    if (req.user.role === 'STUDENT' && invoice.studentId !== req.user.userId) {
+      throw new ForbiddenError('You are not authorized to submit payment for this invoice');
+    }
 
     const payments = await prisma.payment.findMany({
       where: { invoiceId, status: 'SUCCESS' }
