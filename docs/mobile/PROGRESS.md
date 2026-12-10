@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 1 — Foundations
-- **Current Task:** Completed npm workspaces + `@schoolchakra/shared` skeleton (`computeSchoolThemeVars`, deterministic INR/IST formatters, `createApiClient`, `createAuthStore`, `resolveNotificationRoute`, and 16 passing unit tests). Proceeding to Expo SDK 58 bootstrap.
+- **Current Phase:** Phase 1 — Foundations (Completed; awaiting user review + staging credentials before Phase 2)
+- **Current Task:** Completed workspace setup, `@schoolchakra/shared` skeleton & tests, Expo SDK 58 bootstrap, design tokens, `ThemeProvider`, UI primitives, App Shell, and `/login` flow with Chrome Expo Web UI + contract-mock verification.
 - **Last Updated:** 2026-12-10
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -26,13 +26,13 @@
 ### Phase 1: Foundations
 | Item | Status | Notes / Commit |
 |---|---|---|
-| Monorepo workspaces (`package.json`) | DONE | Root `package.json` (`workspaces: ["packages/*", "mobile"]`) + `.gitignore`; `frontend/` & `backend/` untouched |
-| `packages/shared/` TS skeleton & test runner | DONE | Strict TypeScript (no DOM lib) + Vitest (`16/16` unit tests passing) |
-| `mobile/` Expo SDK 58 + `expo-dev-client` + `expo-router` bootstrap | IN PROGRESS | Next unit |
-| Design tokens & `computeSchoolThemeVars` helper + unit tests | IN PROGRESS | `computeSchoolThemeVars` + IST/INR formatters unit-tested in `@schoolchakra/shared`; mobile tokens & `ThemeProvider` next |
-| Primitives layer (`Box`, `Text`, `Button`, `Input`, `Card`, `Modal`, `ConfirmDialog`, `Badge`, `Select`) | TODO | — |
-| App shell (Drawer, Navbar, ErrorBoundary, Protected/Public route gating, Splash) | TODO | — |
-| Login screen (`/login`) with full auth lifecycle against staging | TODO | — |
+| Monorepo workspaces (`package.json`) | DONE | Root `package.json` (`workspaces: ["packages/*", "mobile"]`) + `.gitignore`; `frontend/` & `backend/` untouched (`68369a6`) |
+| `packages/shared/` TS skeleton & test runner | DONE | Strict TypeScript (no DOM lib) + Vitest (`16/16` unit tests passing, `68369a6`) |
+| `mobile/` Expo SDK 58 + `expo-dev-client` + `expo-router` bootstrap | DONE | Pinned Expo `58.1.2`, React `19.3.0`, RN `0.88.2`, `expo-router` `58.0.35`, Metro Android `.hbc` (`3522` modules) + Web (`3160` modules) exports verified (`bbbd4af`) |
+| Design tokens & `computeSchoolThemeVars` helper + unit tests | DONE | `mobile/src/theme/tokens.ts` + `ThemeProvider.tsx` + shared shade math (`4/4` mobile unit tests + `4/4` shared theme tests passing, `68369a6` / `ec4854b`) |
+| Primitives layer (`Box`, `Text`, `Button`, `Input`, `Card`, `Modal`, `ConfirmDialog`, `Badge`, `Select`) | DONE | All 9 primitives + `Wordmark` implemented in `mobile/src/components/primitives/` using design tokens & theme shades (`ec4854b`) |
+| App shell (Drawer, Navbar, ErrorBoundary, Protected/Public route gating, Splash) | DONE | `AppShell.tsx`, `ErrorBoundary.tsx`, `SplashScreenView.tsx`, `NavConfig.ts`, `_layout.tsx`, `(app)/_layout.tsx`, deep-link `pendingRedirect` capture (`bd30f95`) |
+| Login screen (`/login`) with full auth lifecycle against staging | DONE (Local Contract Mock) | `mobile/app/login.tsx` (`bd30f95`) verified end-to-end on Expo Web Chrome (`390x844`) against local contract-faithful mock auth server (`0` console errors, Emerald `#10b981` + Crimson `#dc2626` theme switch screenshots). Real staging backend & Android emulator runs remain unverified pending staging `EXPO_PUBLIC_API_URL` + Android SDK/device. |
 
 ### Phase 2: Shared Core Extraction (by copy)
 | Item | Status | Notes / Commit |
@@ -89,7 +89,7 @@
 
 | Screen | Web File | Mobile File | Status | Visual Diff Result | Known Deviations |
 |---|---|---|---|---|---|
-| Login | `frontend/src/pages/Login.jsx` | TBD | TODO | Not started | — |
+| Login | `frontend/src/pages/Login.jsx` | `mobile/app/login.tsx` | DONE (Expo Web verified; Android/staging unverified) | Chrome `390x844` parity verified (logo, Wordmark, dismissible banner, error box, gradient Sign in, User Guide CTA) | Native uses `expo-secure-store` + RN `KeyboardAvoidingView` + `pendingRedirect` deep-link capture; staging backend & Android device screenshot pending |
 | Admin Dashboard | `frontend/src/pages/dashboard/AdminDashboard.jsx` | TBD | TODO | Not started | — |
 | Accounts Dashboard | `frontend/src/pages/dashboard/AccountsDashboard.jsx` | TBD | TODO | Not started | — |
 | General Dashboard | `frontend/src/pages/dashboard/GeneralDashboard.jsx` | TBD | TODO | Not started | — |
@@ -157,6 +157,8 @@
 | 2026-12-10 | **Proposed Monorepo Workspace Setup:** Root `package.json` using **npm workspaces** scoped to `["packages/*", "mobile"]` during Stage A. | `frontend/` and `backend/` each have standalone `package.json` + `package-lock.json` and deploy independently. Scoping root npm workspaces to `["packages/*", "mobile"]` leaves `frontend/` and `backend/` 100% untouched (Stage A compliance), avoids React 19.2 vs 19.3 hoisting conflicts, and requires no new package manager install (Node 22 + npm 10.9.8 already present). In Stage B, `"frontend"` can join workspaces once web adopts `packages/shared`. | 1) Including `frontend` & `backend` in root workspaces now (violates Stage A untouched rule & risks lockfile/deploy churn); 2) `pnpm` workspaces (extra tool setup, and RN/Metro still typically needs hoisted `node_modules`). |
 | 2026-12-10 | **APPROVED — Dates, Currency & Deep-Link Redirects:** Deterministic pure JS formatters in `packages/shared` (`formatINR`, `formatDateIST`, `toISTDateString`, relative time) with IST boundary unit tests — do **not** rely on device ICU. Also persist unauthenticated notification-tap deep links alongside 401 `redirectAfterLogin` state. | Android OEM ROMs on Hermes can ship stripped ICU data for `en-IN` / `RelativeTimeFormat` / `Asia/Kolkata`, and UTC `.toISOString()` shifts dates before 05:30 IST. Pure JS formatters guarantee identical output across all devices without polyfill bloat. | Relying on Hermes device `Intl` or bundling full FormatJS ICU + timezone tables. |
 | 2026-12-10 | **Use `zustand/vanilla` (`createStore`) in `@schoolchakra/shared`:** Shared auth store exports a framework-agnostic vanilla store, wrapped by React/RN hooks via `useStore(...)`. | Keeps `@schoolchakra/shared` free of `react` / `react-dom` runtime dependencies so shared logic & tests run in pure Node/Vitest while staying 100% reactive in mobile/web. | Re-exporting React `create()` from `packages/shared` (fails in pure Node Vitest without React installed). |
+| 2026-12-10 | **ESLint Node import resolver in `mobile/eslint.config.mjs`:** Strip `typescript` (`unrs-resolver` native `.node` DLL) from `eslint-config-expo`'s `import/resolver` while retaining `node` resolver + strict `tsc --noEmit`. | `unrs-resolver` failed to load its native Win32 binding on this host even when present in `node_modules`. `tsc --noEmit` already validates all TS path aliases (`@/*`, `@schoolchakra/shared`). | Reinstalling/rebuilding Rust native bindings on Windows; disabling ESLint completely (worse). |
+| 2026-12-10 | **Narrow Metro `watchFolders` in `mobile/metro.config.js`:** Watch only `packages/shared` and root `node_modules`. | Watching the entire repo root forces Metro to traverse `frontend/node_modules` and `backend/node_modules`. | Watching entire repo root (causes slow Metro startup/exports). |
 
 ---
 
@@ -171,6 +173,6 @@
 
 ## 8. Next Steps
 
-1. Receive user review & approval on styling choice, workspace setup, staging API URL, and open questions.
-2. Start **Phase 1**: initialize root `package.json` (`workspaces: ["packages/*", "mobile"]`), `packages/shared/` TypeScript + test setup, and `mobile/` Expo SDK 58 app (`expo-dev-client` + `expo-router`).
-3. Implement `computeSchoolThemeVars`, design tokens, core UI primitives, app shell, and `/login` screen verified against staging.
+1. Receive user review of Phase 1 implementation/screenshots plus answers to Open Questions §7 (staging `EXPO_PUBLIC_API_URL` + test accounts, Super Admin scope, BCR-001 table preference).
+2. Smoke-test `/login` + school theme switching against the real staging backend URL (and an Android emulator / `expo-dev-client` device once available).
+3. Begin **Phase 2: Shared Core Extraction (by copy)** — `unwrapPaginated`, remaining domain API modules, and pure business helpers (`money`, `attendance`, `timetable`, `notifications`, `feeImport`) with unit tests.
