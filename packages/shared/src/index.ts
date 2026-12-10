@@ -9,3 +9,8 @@ export * from './api/unwrapPaginated';
 export * from './api/multipart';
 export * from './api/createDomainApis';
 export * from './store/authStore';
+export * from './helpers/attendance';
+export * from './helpers/timetable';
+export * from './helpers/notifications';
+export * from './helpers/feeImport';
+export * from './helpers/fees';
