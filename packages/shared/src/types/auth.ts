@@ -1,0 +1,56 @@
+export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'ACCOUNTS';
+
+export interface SchoolSettings {
+  id?: string;
+  themeColor?: string | null;
+  logoUrl?: string | null;
+  description?: string | null;
+  [key: string]: unknown;
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  role: Role;
+  schoolId: string | null;
+  erpId: string;
+  profilePicUrl?: string | null;
+  isPrimary?: boolean;
+  schoolSettings?: SchoolSettings | null;
+  schoolName?: string | null;
+  schoolCode?: string | null;
+  contactDetails?: Record<string, unknown> | null;
+  studentProfile?: Record<string, unknown> | null;
+  teacherProfile?: Record<string, unknown> | null;
+}
+
+export interface LoginPayload {
+  erpId: string;
+  password: string;
+  schoolId?: string;
+}
+
+export interface LoginResponse {
+  message: string;
+  token: string;
+  refreshToken?: string;
+  user: AuthUser;
+}
+
+export interface RefreshResponse {
+  token: string;
+  refreshToken?: string;
+}
+
+export interface MeResponse {
+  user: AuthUser;
+}
+
+export type AuthForceLogoutCode = 'ACCOUNT_DISABLED' | 'ACCOUNT_ARCHIVED' | 'SCHOOL_EXPIRED';
+
+export type AuthErrorCode =
+  | AuthForceLogoutCode
+  | 'USER_NOT_FOUND'
+  | 'TOKEN_EXPIRED'
+  | 'INVALID_TOKEN'
+  | 'SCHOOL_EXPIRED_ADMIN';

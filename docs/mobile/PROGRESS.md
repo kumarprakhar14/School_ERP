@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 0 — Inventory (Read-Only) -> Awaiting user approval for Phase 1
-- **Current Task:** Completed Phase 0 inventory (`docs/mobile/INVENTORY.md`), verified styling/Expo/workspace decisions, and created `docs/mobile/PROGRESS.md`.
+- **Current Phase:** Phase 1 — Foundations
+- **Current Task:** Completed npm workspaces + `@schoolchakra/shared` skeleton (`computeSchoolThemeVars`, deterministic INR/IST formatters, `createApiClient`, `createAuthStore`, `resolveNotificationRoute`, and 16 passing unit tests). Proceeding to Expo SDK 58 bootstrap.
 - **Last Updated:** 2026-12-10
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -26,10 +26,10 @@
 ### Phase 1: Foundations
 | Item | Status | Notes / Commit |
 |---|---|---|
-| Monorepo workspaces (`package.json`) | TODO | Blocked on user approval of Decision Log proposals |
-| `packages/shared/` TS skeleton & test runner | TODO | — |
-| `mobile/` Expo SDK 58 + `expo-dev-client` + `expo-router` bootstrap | TODO | — |
-| Design tokens & `computeSchoolThemeVars` helper + unit tests | TODO | — |
+| Monorepo workspaces (`package.json`) | DONE | Root `package.json` (`workspaces: ["packages/*", "mobile"]`) + `.gitignore`; `frontend/` & `backend/` untouched |
+| `packages/shared/` TS skeleton & test runner | DONE | Strict TypeScript (no DOM lib) + Vitest (`16/16` unit tests passing) |
+| `mobile/` Expo SDK 58 + `expo-dev-client` + `expo-router` bootstrap | IN PROGRESS | Next unit |
+| Design tokens & `computeSchoolThemeVars` helper + unit tests | IN PROGRESS | `computeSchoolThemeVars` + IST/INR formatters unit-tested in `@schoolchakra/shared`; mobile tokens & `ThemeProvider` next |
 | Primitives layer (`Box`, `Text`, `Button`, `Input`, `Card`, `Modal`, `ConfirmDialog`, `Badge`, `Select`) | TODO | — |
 | App shell (Drawer, Navbar, ErrorBoundary, Protected/Public route gating, Splash) | TODO | — |
 | Login screen (`/login`) with full auth lifecycle against staging | TODO | — |
@@ -120,7 +120,11 @@
 
 | Web Path | Shared Path | Copy Date | Web File Commit | Notes |
 |---|---|---|---|---|
-| — | — | — | — | None copied yet |
+| `frontend/src/index.css` (L5–17) | `packages/shared/src/theme/computeSchoolThemeVars.ts` | 2026-12-10 | `4693f35` | Exact sRGB `color-mix` shade math (`50..950`) ported to pure TS |
+| `frontend/src/lib/resolveNotificationRoute.js` | `packages/shared/src/routing/resolveNotificationRoute.ts` | 2026-12-10 | `4693f35` | Typed 1:1 port |
+| `frontend/src/lib/api.js` | `packages/shared/src/api/client.ts` | 2026-12-10 | `4693f35` | Factory with `TokenStorage` adapter + single-flight refresh mutex |
+| `frontend/src/store/authStore.js` | `packages/shared/src/store/authStore.ts` | 2026-12-10 | `4693f35` | `zustand/vanilla` store factory + `pendingRedirect` deep-link capture |
+| `frontend/src/components/layout/Navbar.jsx` (L10–26) | `packages/shared/src/formatters/date.ts` | 2026-12-10 | `4693f35` | Deterministic pure-JS `formatRelativeTime` (no `Intl.RelativeTimeFormat`) |
 
 ---
 
@@ -152,6 +156,7 @@
 | 2026-12-10 | **APPROVED — Expo SDK & React Versions:** Expo SDK 58 / React `19.3.0` with **pinned exact versions** (alongside `expo-router`, `expo-dev-client`, `expo-secure-store`, `expo-notifications`, `react-native-svg`, `expo-print`, `expo-sharing`, `expo-image-picker`, `expo-document-picker`, `react-native-qrcode-svg`, `lucide-react-native`, `@react-native-community/datetimepicker`, `@react-native-async-storage/async-storage`). | Latest stable Expo SDK (Oct 2026) with React 19 parity; pinning exact versions prevents silent minor/patch drift between local dev and EAS builds. | Unpinned `~`/`^` ranges; older SDK 54–57. |
 | 2026-12-10 | **Proposed Monorepo Workspace Setup:** Root `package.json` using **npm workspaces** scoped to `["packages/*", "mobile"]` during Stage A. | `frontend/` and `backend/` each have standalone `package.json` + `package-lock.json` and deploy independently. Scoping root npm workspaces to `["packages/*", "mobile"]` leaves `frontend/` and `backend/` 100% untouched (Stage A compliance), avoids React 19.2 vs 19.3 hoisting conflicts, and requires no new package manager install (Node 22 + npm 10.9.8 already present). In Stage B, `"frontend"` can join workspaces once web adopts `packages/shared`. | 1) Including `frontend` & `backend` in root workspaces now (violates Stage A untouched rule & risks lockfile/deploy churn); 2) `pnpm` workspaces (extra tool setup, and RN/Metro still typically needs hoisted `node_modules`). |
 | 2026-12-10 | **APPROVED — Dates, Currency & Deep-Link Redirects:** Deterministic pure JS formatters in `packages/shared` (`formatINR`, `formatDateIST`, `toISTDateString`, relative time) with IST boundary unit tests — do **not** rely on device ICU. Also persist unauthenticated notification-tap deep links alongside 401 `redirectAfterLogin` state. | Android OEM ROMs on Hermes can ship stripped ICU data for `en-IN` / `RelativeTimeFormat` / `Asia/Kolkata`, and UTC `.toISOString()` shifts dates before 05:30 IST. Pure JS formatters guarantee identical output across all devices without polyfill bloat. | Relying on Hermes device `Intl` or bundling full FormatJS ICU + timezone tables. |
+| 2026-12-10 | **Use `zustand/vanilla` (`createStore`) in `@schoolchakra/shared`:** Shared auth store exports a framework-agnostic vanilla store, wrapped by React/RN hooks via `useStore(...)`. | Keeps `@schoolchakra/shared` free of `react` / `react-dom` runtime dependencies so shared logic & tests run in pure Node/Vitest while staying 100% reactive in mobile/web. | Re-exporting React `create()` from `packages/shared` (fails in pure Node Vitest without React installed). |
 
 ---
 
