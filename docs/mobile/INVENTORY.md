@@ -305,18 +305,58 @@ All require `SUPER_ADMIN` (except `billing/orders/school/:schoolId`, `POST /bill
 | `localStorage` | `src/store/authStore.js` (L6–7, 21–22, 33–34, 40, 52–53) | Stores/reads/clears JWT `token` and `refreshToken` | `expo-secure-store` (injected via `storage` adapter into `createAuthStore`) |
 | `localStorage` | `src/components/PushNotification.jsx` (L30, 51, 63, 71) | `notificationBannerDismissState` JSON (`{ count, lastDismissedAt }`) | `@react-native-async-storage/async-storage` (or `expo-secure-store` / preference store) |
 | `localStorage` | `src/pages/UserGuide.jsx` (L22, 27, 29) | `userGuideTheme` (`'dark' \| 'light'`) | AsyncStorage |
-| `sessionStorage` | `src/lib/api.js` (L57, 70, 114, 126, 136), `src/pages/Login.jsx` (L20, 28) | `redirectAfterLogin` path across 401 redirect | In-memory / Zustand navigation state or Expo Router redirect param |
+| `sessionStorage` | `src/lib/api.js` (L57, 70, 114, 126, 136), `src/pages/Login.jsx` (L20, 28) | `redirectAfterLogin` path across 401 redirect | In-memory / Zustand pending-route state (or Expo Router redirect param). **Mobile requirement:** must also capture and replay **notification-tap deep links** (`resolveNotificationRoute`) when an unauthenticated user taps a push notification, logs in, and then lands on the target screen. |
 | `document.documentElement.style` | `src/store/authStore.js` (L13, 35) | Sets/removes CSS var `--app-theme-color` | ThemeContext + `computeSchoolThemeVars(themeColor)` passed to `VariableContextProvider` / theme provider |
 | `createPortal(..., document.body)` | `ReportBugModal.jsx`, `ConfirmDialog.jsx`, `AcademicCalendar.jsx`, `AdminUserProfile.jsx`, `Fees.jsx`, `Profile.jsx`, `TimeTable.jsx`, `SchoolDetail.jsx`, `SchoolsManagement.jsx`, `SuperAdminDashboard.jsx`, `SuperAdminManagement.jsx`, `SuperAdminProfile.jsx` | Renders modals into `document.body` | React Native `<Modal>` / bottom sheet / overlay portal |
 | `document.addEventListener` | `Navbar.jsx` (L83 `mousedown`), `TimeTable.jsx` (L53 `mousedown`, L64 `keydown`) | Click-outside & Escape close for dropdowns/modals | Backdrop `Pressable` + `Modal` `onRequestClose` (Android back button) |
-| `document.createElement('a')` + `window.URL.createObjectURL` | `BulkImport.jsx` (L29–35, 93–99), `FeeImportWizard.jsx` (L137–143) | Downloads CSV templates and CSV error reports | `expo-file-system` (`writeAsStringAsync`) + `expo-sharing` (`shareAsync`) |
-| `URL.createObjectURL(file)` | `Profile.jsx` (L66) *(also check `AdminUserProfile`/`Settings` file previews)* | Local image preview URI | `expo-image-picker` returns local `uri` directly |
+| `document.createElement('a')` + `window.URL.createObjectURL` + `new Blob` | `BulkImport.jsx` (L29–35, 92–99), `FeeImportWizard.jsx` (L137–143) | Downloads CSV templates and CSV error reports | `expo-file-system` (`writeAsStringAsync`) + `expo-sharing` (`shareAsync`) |
+| `URL.createObjectURL(file)` | `Profile.jsx` (L66), `AdminUserProfile.jsx` (L228), `Settings.jsx` (L71), `SuperAdminProfile.jsx` (L202) | Local image preview URI before/during upload | `expo-image-picker` returns local `uri` directly |
+| `element.scrollIntoView(...)` | `AdminDashboard.jsx` (L215, 445, 753), `dashboard/index.jsx` (L119) | Smooth-scrolls to `#notices-sec` or `#post-notice` | `ScrollView` ref `.scrollTo({ y, animated: true })` via measured layout `onLayout` |
 | `window.location.href` / `.pathname` / `.reload()` | `api.js` (401 redirects), `ErrorBoundary.jsx` (L25), `InvoicePage.jsx` (L18), `PaymentReceiptPage.jsx` (L18) | Navigation on 401, crash reset, QR code URL generation | `onForceLogout` callback -> `router.replace('/login')`; ErrorBoundary resets state; QR encodes canonical web verification URL from env config |
 | `window.alert(...)` | `src/lib/api.js` (L51) | Synchronous blocking alert for `ACCOUNT_DISABLED`, `ACCOUNT_ARCHIVED`, `SCHOOL_EXPIRED` | `Alert.alert(...)` inside `onForceLogout` adapter before navigation |
 | `window.addEventListener('beforeunload')` | `src/pages/Attendance.jsx` (L43–44) | Warns teacher before leaving with unsaved/unlocked attendance | Expo Router / React Navigation `usePreventRemove` or `beforeRemove` listener + Android `BackHandler` |
-| `window.open(...)` | `src/components/PushNotification.jsx` (L101) | Opens Chrome notification help URL | `Linking.openSettings()` on Android |
+| `window.open(...)` / `<a href>` | `PushNotification.jsx` (L101), `PaymentVerification.jsx` (L118, 167 `screenshotUrl`), `Assignments.jsx` (L163, 213 `fileUrl`), `UpiPaymentModal.jsx` (L109 `upi://`), `UserGuide.jsx` (L189 `#heading`) | External URLs, Cloudinary screenshot/assignment links, UPI deep link, TOC anchor jump | `Linking.openSettings()` (push help), in-app image modal or `Linking.openURL` / `expo-web-browser` (attachments), `Linking.openURL(uri)` (UPI), `ScrollView.scrollTo` (TOC) |
 | `navigator.userAgent` / `ontouchstart` | `src/components/UpiPaymentModal.jsx` (L41–46) | Detects mobile device to show `"Pay Now with UPI App"` `upi://` button | Always true on mobile -> `Linking.openURL(uri)` (+ Android `<queries>` manifest intent filter for UPI apps) + fallback QR |
 | `navigator.serviceWorker` / `PushManager` / `Notification` | `src/lib/pushNotification.js`, `src/components/layout/Navbar.jsx` (L86, 308), `public/serviceWorker.js` | Web Push VAPID registration & click routing | `expo-notifications` (`getExpoPushTokenAsync`) + notification response listener (`resolveNotificationRoute`); **requires Backend Change Request BCR-001** |
 | `fetch('/docs/...')` | `src/pages/UserGuide.jsx` (L36) | Loads static markdown from `frontend/public/docs/` | Bundle `.md` files in `mobile/assets/docs/` (or import as strings) |
 | `<input type="file">` | `ReportBugModal.jsx`, `UpiPaymentModal.jsx`, `Assignments.jsx`, `Profile.jsx`, `AdminUserProfile.jsx`, `Settings.jsx`, `BulkImport.jsx`, `FeeImportWizard.jsx`, `SuperAdminProfile.jsx` | Image & CSV/PDF/DOC file picking | `expo-image-picker` (photos/screenshots) & `expo-document-picker` (assignments, CSV/XLSX imports) |
 | Native `<select>` / `<input type="date">` | `ReportFilterBar.jsx`, `Attendance.jsx`, `Fees.jsx`, `UserManagement.jsx`, `AcademicCalendar.jsx`, `Assignments.jsx`, `TimeTable.jsx` | Native browser pickers | Custom modal/bottom-sheet Select primitive + `@react-native-community/datetimepicker` |
+
+### 5.1 Zero-Occurrence Web APIs Verified by Grep
+Grep across `frontend/src/` confirmed **0 occurrences** of:
+- `navigator.clipboard`
+- `window.print`
+- `window.matchMedia`
+- `window.addEventListener('resize', ...)`
+- `mailto:` or `tel:` links
+- `FileReader`
+
+### 5.2 `FormData` & `Blob` Multipart Usage Audit
+Every `FormData` construction in `frontend/src/` (9 files; on React Native, file parts must be passed as `{ uri, name, type }` rather than browser `File`/`Blob` objects):
+- `components/modals/ReportBugModal.jsx`: `title`, `description`, `screenshots` (repeated up to 3)
+- `components/UpiPaymentModal.jsx`: `utr`, `screenshot`
+- `pages/Assignments.jsx`: create (`title`, `description`, `dueDate`, `sectionId`, `file`) and submit (`file`, `fileUrl`)
+- `pages/Profile.jsx`: `profilePic`
+- `pages/admin/AdminUserProfile.jsx`: `name`, `erpId`, `role`, `profileData` (JSON string), `contactDetails`, `profilePic`
+- `pages/admin/Settings.jsx`: `themeColor`, `description`, `merchantName`, `upiId`, `logo` or `logoUrl`
+- `pages/admin/BulkImport.jsx`: `file` (+ `new Blob` for template & error CSV download)
+- `pages/admin/FeeImportWizard.jsx`: `file` (+ `new Blob` for template CSV download)
+- `pages/super-admin/SuperAdminProfile.jsx`: `name`, `erpId`, `password`, `contactDetails`, `profilePic`
+
+### 5.3 `Intl`, Currency (`en-IN`), Date Formatting & Hermes Notes
+Web occurrences:
+- `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`: `pages/reports/components/FeeReportTab.jsx` (L60)
+- `Number.prototype.toLocaleString('en-IN')`: `FeeImportWizard.jsx` (L279, 284, 289), `AccountsDashboard.jsx` (L28, 73), `AdminDashboard.jsx` (L317, 334, 567, 571)
+- `Intl.RelativeTimeFormat('en', { numeric: 'auto' })`: `Navbar.jsx` (L15)
+- `Date.toLocaleDateString` / `toLocaleTimeString` / `toLocaleString` (locales `'en-IN'`, `'en-GB'`, `'en-US'`, or default): `InvoiceDocument.jsx`, `PaymentReceiptDocument.jsx`, `Navbar.jsx`, `PaymentVerification.jsx`, `AcademicCalendar.jsx`, `AccountsDashboard.jsx`, `AdminDashboard.jsx`, `GeneralDashboard.jsx`, `dashboard/utils.jsx`, `Assignments.jsx`, `Fees.jsx`, `Notifications.jsx`, `super-admin/*`
+- **UTC vs IST Date Boundary Bug/Risk:** `Attendance.jsx` (L12, 285), `AcademicCalendar.jsx` (L44, 310), `Fees.jsx` (L225), `SchoolDetail.jsx` (L55, 185), and `SchoolsManagement.jsx` (L231) use `new Date().toISOString().split('T')[0]`. Between 00:00 and 05:29 IST, UTC is still the previous calendar day! Mobile shared date helpers should explicitly format dates in `Asia/Kolkata` (IST, UTC+05:30).
+- **Hermes Behavior (Android / React Native 0.88 / Expo SDK 58):** Modern Hermes ships with Android ICU support for `Intl.NumberFormat('en-IN')`, `Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata' })`, and `Intl.RelativeTimeFormat`. However, stripped/older OEM Android ROMs can have incomplete `en-IN` or `RelativeTimeFormat` ICU data. To guarantee 100% deterministic INR (`₹1,23,456.00`) and IST output across all Android devices, `packages/shared` should either implement pure JS formatters (or install `@formatjs/intl-numberformat`, `@formatjs/intl-relativetimeformat`, `@formatjs/intl-datetimeformat` + `add-all-tz` polyfills in `mobile`) and cover both with unit tests.
+
+### 5.4 CSS-Only Features Audit (`frontend/src/`)
+- `backdrop-blur` (40 hits across 29 files): Replace with solid/translucent elevated surface backgrounds (Android `BlurView` is expensive and inconsistent across API levels).
+- CSS `grid` / `grid-cols-*` (57 hits across 28 files): Replace with Flexbox (`flexDirection: 'row'`, `flexWrap: 'wrap'`, percentage/flex column widths) or responsive column helpers in Primitives.
+- `sticky` (9 hits across 5 files): Replace with `SectionList` (`stickySectionHeadersEnabled`) or fixed header bars above `FlatList`/`ScrollView`.
+- `print:` / `@media print` (8 hits across 2 files: `Layout.jsx`, `index.css`): Not applicable to RN; PDF export uses `expo-print` HTML templates.
+- `transition-*` / `animate-*` (449 hits across 54 files): Replace interactive press feedback with `Pressable` opacity/scale and loaders with `ActivityIndicator` or Reanimated where meaningful.
+- `group-hover:` (40 hits across 12 files, e.g., Notice Edit/Delete buttons in `AdminDashboard.jsx`/`GeneralDashboard.jsx`): Touch devices have no hover — render action icon buttons visibly or in a card action menu.
+- `resize-none` (3 hits across 3 files): N/A on React Native `<TextInput multiline>`.
