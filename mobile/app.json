@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "SchoolChakra",
+    "slug": "schoolchakra",
+    "scheme": "schoolchakra",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/App_logo_light.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.schoolchakra.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/App_logo_light.png",
+        "backgroundColor": "#ffffff"
+      },
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/App_logo_light.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/App_logo_light.png",
+          "backgroundColor": "#f9fafb",
+          "imageWidth": 120
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
