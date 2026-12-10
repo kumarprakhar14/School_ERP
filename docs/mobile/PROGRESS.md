@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 2 — Shared Core Extraction (Phase 1 Foundations complete; staging/device verification of Phase 1 delegated to user)
-- **Current Task:** Documenting full BCR-001 (Expo Push Notification Support) specification and user decisions, then extracting shared core modules (`unwrapPaginated`, domain types & API modules, pure business helpers + tests) into `packages/shared/`.
+- **Current Phase:** Phase 2 — Shared Core Extraction (DONE; ready for Phase 3: Core Daily Screens)
+- **Current Task:** Completed BCR-001 specification in `PROGRESS.md`, `unwrapPaginated` & TypeScript domain types, all 17+ domain API modules (`createDomainApis`), pure business helpers (`attendance`, `timetable`, `notifications`, `feeImport`, `fees`) + `42` unit tests (`38` shared + `4` mobile), and wired `apis` helper in `mobile/src/lib/api.ts`.
 - **Last Updated:** 2026-12-11
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -39,9 +39,9 @@
 |---|---|---|
 | `createApiClient` with single-flight refresh mutex | DONE | Implemented in Phase 1 (`68369a6`, `packages/shared/src/api/client.ts`) + Vitest suite |
 | `createAuthStore` factory | DONE | Implemented in Phase 1 (`68369a6`, `packages/shared/src/store/authStore.ts`) + Vitest suite |
-| `unwrapPaginated` & `resolveNotificationRoute` + tests | IN PROGRESS | `resolveNotificationRoute` done in Phase 1 (`68369a6`); adding `unwrapPaginated` next |
-| Domain API modules (auth, dashboard, notices, attendance, academics, timetable, assignments, fees, reports, users, schools, calendar, bugs, search, notifications, subscriptions/billing) | TODO | — |
-| Pure business helpers (money/paise, attendance state/stats, timetable grid, notification grouping, fee import state machine) + unit tests | TODO | — |
+| `unwrapPaginated` & `resolveNotificationRoute` + tests | DONE | `resolveNotificationRoute` (`68369a6`), `unwrapPaginated` + `unwrapData` (`0aa6bbc`, `packages/shared/src/api/unwrapPaginated.ts`) + `6` unit tests |
+| Domain API modules (auth, dashboard, notices, attendance, academics, timetable, assignments, fees, reports, users, schools, calendar, bugs, search, notifications, subscriptions/billing) | DONE | `createDomainApis(api)` (`0aa6bbc`) covering all domain endpoints + RN multipart helpers + `mobile/src/lib/api.ts` wiring |
+| Pure business helpers (money/paise, attendance state/stats, timetable grid, notification grouping, fee import state machine) + unit tests | DONE | `attendance.ts`, `timetable.ts`, `notifications.ts`, `feeImport.ts`, `fees.ts` + `13` new unit tests (`38/38` shared tests total, `42/42` monorepo tests passing) |
 
 ### Phase 3: Core Daily Screens
 | Item | Status | Notes / Commit |
@@ -125,6 +125,13 @@
 | `frontend/src/lib/api.js` | `packages/shared/src/api/client.ts` | 2026-12-10 | `4693f35` | Factory with `TokenStorage` adapter + single-flight refresh mutex |
 | `frontend/src/store/authStore.js` | `packages/shared/src/store/authStore.ts` | 2026-12-10 | `4693f35` | `zustand/vanilla` store factory + `pendingRedirect` deep-link capture |
 | `frontend/src/components/layout/Navbar.jsx` (L10–26) | `packages/shared/src/formatters/date.ts` | 2026-12-10 | `4693f35` | Deterministic pure-JS `formatRelativeTime` (no `Intl.RelativeTimeFormat`) |
+| `frontend/src/lib/unwrapPaginated.js` | `packages/shared/src/api/unwrapPaginated.ts` | 2026-12-11 | `4693f35` | Typed generic dual pagination + header unwrap (`unwrapPaginated`, `unwrapData`) |
+| `frontend/src/services/api/academicCalendar.js`, `reports.js`, `subscription.js` (+ inline API calls audited across pages) | `packages/shared/src/api/domains/*`, `createDomainApis.ts` | 2026-12-11 | `4693f35` | Centralized typed domain API factory covering every backend route |
+| `frontend/src/pages/Attendance.jsx` (L94–183, L250–290) | `packages/shared/src/helpers/attendance.ts` | 2026-12-11 | `4693f35` | IST weekday resolution, draft/lock init, teacher section eligibility, stats |
+| `frontend/src/pages/TimeTable.jsx` (L42–43, L159–169, L242–250) | `packages/shared/src/helpers/timetable.ts` | 2026-12-11 | `4693f35` | Period chronological sort, matrix grid builder, 409 conflict formatter |
+| `frontend/src/pages/Notifications.jsx` (L9–38) | `packages/shared/src/helpers/notifications.ts` | 2026-12-11 | `4693f35` | Deterministic IST midnight grouping (`Today`, `Yesterday`, `This Week`, `Older`) |
+| `frontend/src/pages/admin/FeeImportWizard.jsx` (L7–132) | `packages/shared/src/helpers/feeImport.ts` | 2026-12-11 | `4693f35` | Pure 4-step wizard state reducer + resolution completeness checks |
+| `frontend/src/pages/Fees.jsx` (paise balance rules) | `packages/shared/src/helpers/fees.ts` | 2026-12-11 | `4693f35` | Integer paise balance calculation counting `SUCCESS` payments |
 
 ---
 
@@ -360,6 +367,6 @@ const unregisterDeviceTokenSchema = z.object({
 
 ## 8. Next Steps
 
-1. Extract `unwrapPaginated` + TypeScript domain types (`packages/shared/src/types/*.ts`) and full domain API module suite (`createDomainApis`) covering every backend area in `docs/mobile/INVENTORY.md`.
-2. Extract and unit-test pure business helpers (`money`/paise rounding, `attendance` stats/rules, `timetable` grid builder, `notification` grouping, `feeImport` wizard state machine) with Vitest edge-case coverage.
-3. Begin **Phase 3: Core Daily Screens** after Phase 2 typecheck + unit tests pass and `PROGRESS.md` is updated.
+1. Begin **Phase 3: Core Daily Screens** — start with Dashboards (`AdminDashboard`, `AccountsDashboard`, `GeneralDashboard`, `FallbackDashboard` + `react-native-svg` trend/collection charts).
+2. Build daily academic & communication screens in order (`Attendance`, `Assignments`, `Academics`, `Timetable`, `Notifications`, `Profile`) backed by `@schoolchakra/shared` (`apis`, helpers, formatters).
+3. Run user's Phase 1 staging test pass (once `EXPO_PUBLIC_API_URL` / Android device or emulator are ready) and validate Phase 3 screens against the same staging data.
