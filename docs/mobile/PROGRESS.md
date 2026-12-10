@@ -4,9 +4,9 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 1 — Foundations (Completed; awaiting user review + staging credentials before Phase 2)
-- **Current Task:** Completed workspace setup, `@schoolchakra/shared` skeleton & tests, Expo SDK 58 bootstrap, design tokens, `ThemeProvider`, UI primitives, App Shell, and `/login` flow with Chrome Expo Web UI + contract-mock verification.
-- **Last Updated:** 2026-12-10
+- **Current Phase:** Phase 2 — Shared Core Extraction (Phase 1 Foundations complete; staging/device verification of Phase 1 delegated to user)
+- **Current Task:** Documenting full BCR-001 (Expo Push Notification Support) specification and user decisions, then extracting shared core modules (`unwrapPaginated`, domain types & API modules, pure business helpers + tests) into `packages/shared/`.
+- **Last Updated:** 2026-12-11
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
 ---
@@ -37,10 +37,10 @@
 ### Phase 2: Shared Core Extraction (by copy)
 | Item | Status | Notes / Commit |
 |---|---|---|
-| `createApiClient` with single-flight refresh mutex | TODO | — |
-| `createAuthStore` factory | TODO | — |
-| `unwrapPaginated` & `resolveNotificationRoute` + tests | TODO | — |
-| Domain API modules (auth, dashboard, notices, attendance, academics, timetable, assignments, fees, reports, users, schools, calendar, bugs, search, notifications) | TODO | — |
+| `createApiClient` with single-flight refresh mutex | DONE | Implemented in Phase 1 (`68369a6`, `packages/shared/src/api/client.ts`) + Vitest suite |
+| `createAuthStore` factory | DONE | Implemented in Phase 1 (`68369a6`, `packages/shared/src/store/authStore.ts`) + Vitest suite |
+| `unwrapPaginated` & `resolveNotificationRoute` + tests | IN PROGRESS | `resolveNotificationRoute` done in Phase 1 (`68369a6`); adding `unwrapPaginated` next |
+| Domain API modules (auth, dashboard, notices, attendance, academics, timetable, assignments, fees, reports, users, schools, calendar, bugs, search, notifications, subscriptions/billing) | TODO | — |
 | Pure business helpers (money/paise, attendance state/stats, timetable grid, notification grouping, fee import state machine) + unit tests | TODO | — |
 
 ### Phase 3: Core Daily Screens
@@ -132,7 +132,7 @@
 
 | ID | Description | Target Files (`main`) | Proposed Diff / Contract | Status |
 |---|---|---|---|---|
-| **BCR-001** | **Expo Push Notification Token Support.** Currently `pushNotificationSchemas.js`, `pushNotificationController.js`, `notificationService.js`, and Prisma `PushSubscription` only support Web Push VAPID (`{ endpoint, keys: { p256dh, auth } }`). Mobile needs `expo-notifications` (`ExponentPushToken[...]`) registration and delivery via Expo Push API (`https://exp.host/--/api/v2/push/send` or `expo-server-sdk`), including `{ entityType, entityId }` in `data` payload for mobile deep linking. | `backend/prisma/schema.prisma`, `backend/src/validators/pushNotificationSchemas.js`, `backend/src/controllers/pushNotificationController.js`, `backend/src/services/notificationService.js` | Add `type` (`WEB` \| `EXPO`) + nullable `keys` or separate `ExpoPushToken` table (keyed by `token` unique, `userId`, `schoolId`, `platform`). Accept `POST /api/push/subscribe-expo` `{ token, platform: 'android' \| 'ios' }` and `POST /api/push/unsubscribe-expo` `{ token }`. Update `notificationService.js` `_sendToSubscriptions` / notify methods to fan out to Expo tokens too, cleaning `DeviceNotRegistered` receipts. | `PROPOSED` |
+| **BCR-001** | **Expo Push Notification Support** *(Separate `DeviceToken` model + `ExpoPushTicket` receipt queue; see full specification below).* | `backend/prisma/schema.prisma`, `backend/src/validators/pushNotificationSchemas.js`, `backend/src/controllers/pushNotificationController.js`, `backend/src/routes/pushNotification.routes.js`, `backend/src/controllers/schoolController.js`, `backend/src/services/notificationService.js`, `backend/src/utils/cron.js`, `backend/src/config/env.js`, `backend/package.json` | Separate `DeviceToken` table (preserving `PushSubscription` untouched); authenticated register/unregister routes under `/api/push`; `Promise.allSettled` Web + Expo channel fan-out; chunked send + exponential backoff + two-step ticket/receipt `DeviceNotRegistered` cleanup + stale pruning cron. **Full spec in Section 5.1 below.** | `PROPOSED` |
 | **BCR-002** | **Paginated / Searchable Student Selector Support (>100 students).** `userController.js` caps `limit` at `MAX_LIMIT = 100`. `Fees.jsx` queries `GET /api/users?role=STUDENT&limit=100` for its student combobox, and `FeeImportWizard.jsx` queries `GET /api/users?role=STUDENT` unpaginated. Once a school has >100 students, mobile `EntityCombobox` should search server-side (`?role=STUDENT&q=...&limit=20`). No backend break if server-side search is used, OR if unpaginated dropdown is desired, document behavior. | `backend/src/controllers/userController.js` (optional — only if >100 cap should be lifted, otherwise mobile uses server-side `q` search) | Verify whether `GET /api/users?role=STUDENT&q=<term>&limit=20` suffices for mobile `EntityCombobox` or if a lightweight `/api/users/directory` endpoint is wanted. | `PROPOSED` (needs decision) |
 | **BCR-003** | **API Health / Compatibility & CORS / Versioning (Optional).** React Native does not send an `Origin` header (allowed by `cors.js` L43 `!requestOrigin`), so mobile requests work out of the box. However, adding a `X-Client-Version` / `X-Client-Platform` header allowlist in `cors.js` `allowedHeaders` (and optional `/api/v1` alias or minimum-supported-version check) is recommended before Play Store release for forced-upgrade support. | `backend/src/config/cors.js`, `backend/src/app.js` | Add `X-Client-Platform`, `X-Client-Version` to `allowedHeaders` in `cors.js`; optional `/api/config/min-version` endpoint. | `PROPOSED` |
 
@@ -159,20 +159,207 @@
 | 2026-12-10 | **Use `zustand/vanilla` (`createStore`) in `@schoolchakra/shared`:** Shared auth store exports a framework-agnostic vanilla store, wrapped by React/RN hooks via `useStore(...)`. | Keeps `@schoolchakra/shared` free of `react` / `react-dom` runtime dependencies so shared logic & tests run in pure Node/Vitest while staying 100% reactive in mobile/web. | Re-exporting React `create()` from `packages/shared` (fails in pure Node Vitest without React installed). |
 | 2026-12-10 | **ESLint Node import resolver in `mobile/eslint.config.mjs`:** Strip `typescript` (`unrs-resolver` native `.node` DLL) from `eslint-config-expo`'s `import/resolver` while retaining `node` resolver + strict `tsc --noEmit`. | `unrs-resolver` failed to load its native Win32 binding on this host even when present in `node_modules`. `tsc --noEmit` already validates all TS path aliases (`@/*`, `@schoolchakra/shared`). | Reinstalling/rebuilding Rust native bindings on Windows; disabling ESLint completely (worse). |
 | 2026-12-10 | **Narrow Metro `watchFolders` in `mobile/metro.config.js`:** Watch only `packages/shared` and root `node_modules`. | Watching the entire repo root forces Metro to traverse `frontend/node_modules` and `backend/node_modules`. | Watching entire repo root (causes slow Metro startup/exports). |
+| 2026-12-11 | **Scope & Push Architecture Locked (`BCR-001`):** 1) Keep all 12 Super Admin screens in scope for Phase 5 (built last; release gate decision deferred to user). 2) `BCR-001` uses a separate `DeviceToken` model (plus `ExpoPushTicket` queue) rather than extending `PushSubscription`. | Preserves existing Web Push storage and cleanup paths cleanly while supporting Expo token ownership reassignment, multi-instance receipt verification, and stale-token pruning. | Extending `PushSubscription` with nullable Web Push keys (mixed concerns and awkward unique constraints). |
+
+---
+
+### 5.1 BCR-001 Specification — Expo Push Notification Support (`PROPOSED`, Spec Only)
+
+> **Scope rule:** Specification only. Nothing in this section is implemented in `mobile-dev` (`backend/` stays untouched under Stage A). Implement on `main` when ready to unblock Phase 5 Push Notifications.
+
+#### 1. Prisma Schema (`backend/prisma/schema.prisma`)
+
+Follows existing UUID primary keys (`@id @default(uuid())`), relation conventions, and explicit cascade cleanup:
+
+```prisma
+enum DeviceTokenProvider {
+  EXPO
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+}
+
+enum ExpoTicketStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model DeviceToken {
+  id         String              @id @default(uuid())
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolId   String?             // Nullable to match User.schoolId (SUPER_ADMIN has schoolId = null)
+  school     School?             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  token      String              @unique
+  provider   DeviceTokenProvider @default(EXPO)
+  platform   DevicePlatform
+  appVersion String?
+  lastSeenAt DateTime            @default(now())
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([userId])
+  @@index([schoolId])
+  @@index([lastSeenAt])
+}
+
+model ExpoPushTicket {
+  id                String           @id @default(uuid())
+  ticketId          String           @unique
+  token             String           // Needed to prune DeviceToken when Expo receipt omits token
+  notificationLogId String?
+  status            ExpoTicketStatus @default(PENDING)
+  attempts          Int              @default(0)
+  checkAfter        DateTime         // Scheduled at now + 15 minutes per Expo guidance
+  lockedAt          DateTime?        // Multi-instance worker lease timestamp
+  createdAt         DateTime         @default(now())
+
+  @@index([status, checkAfter])
+  @@index([token])
+}
+```
+
+**Back-relations & Cascade Cleanup:**
+- Add `deviceTokens DeviceToken[]` on both `model User` (next to `pushSubscriptions`) and `model School`. Both use `onDelete: Cascade`.
+- Update `deleteSchool` transaction in `backend/src/controllers/schoolController.js` (alongside `prisma.pushSubscription.deleteMany` at line 234) BEFORE `prisma.user.deleteMany` and `prisma.school.delete`:
+  ```js
+  prisma.deviceToken.deleteMany({ where: { OR: [{ schoolId: id }, { user: { schoolId: id } }] } }),
+  ```
+
+#### 2. Migration Plan
+
+1. **Additive-only migration** on `main`: `npx prisma migrate dev --name add_device_tokens_and_expo_tickets` (creates `DeviceTokenProvider`, `DevicePlatform`, `ExpoTicketStatus`, `DeviceToken`, `ExpoPushTicket`, and foreign keys + indexes).
+2. Zero modifications to `PushSubscription`, `NotificationLog`, `UserNotification`, or existing Web Push endpoints (`/api/push/subscribe`, `/api/push/unsubscribe`). Existing browser subscriptions remain 100% intact.
+3. Production deployment runs standard `npx prisma migrate deploy` with zero downtime (pure table/enum additions).
+4. Dependency addition in `backend/package.json`: install `expo-server-sdk` (and optional `EXPO_ACCESS_TOKEN` env var in `backend/src/config/env.js` if Expo Push Security is enabled).
+
+#### 3. Endpoint Contracts
+
+Mounted on `backend/src/routes/pushNotification.routes.js` (`/api/push`), which already applies `router.use(authMiddleware)` and `router.use(schoolValidityMiddleware)`:
+
+| Method & Path | Middlewares | Request Body (Zod) | Auth & Scoping Rules | Response |
+|---|---|---|---|---|
+| `POST /api/push/device-tokens` | `authMiddleware`, `schoolValidityMiddleware`, `validate({ body: registerDeviceTokenSchema })` | `{ token: string, platform: 'android' \| 'ios' \| 'ANDROID' \| 'IOS', appVersion?: string, provider?: 'EXPO' }` | `userId` & `schoolId` derived strictly from `req.user` (`{ userId, schoolId }`); never trust body `userId`/`schoolId`. `Expo.isExpoPushToken(token)` validated. `platform` trimmed, uppercased, and mapped to `DevicePlatform`. | `200 OK` / `201 Created`: `{ message: 'Device token registered' }` |
+| `POST /api/push/device-tokens/unregister` *(or `DELETE /api/push/device-tokens` with body)* | `authMiddleware`, `schoolValidityMiddleware`, `validate({ body: unregisterDeviceTokenSchema })` | `{ token: string }` | Deletes via `prisma.deviceToken.deleteMany({ where: { token, userId: req.user.userId } })` — ownership check guarantees a user can only unregister their own binding (POST avoids proxy/RN body stripping on DELETE). | `200 OK`: `{ message: 'Device token unregistered' }` |
+
+**Zod Schemas (`backend/src/validators/pushNotificationSchemas.js`):**
+```js
+import { Expo } from 'expo-server-sdk';
+
+const registerDeviceTokenSchema = z.object({
+  token: z.string().trim().min(1, 'Push token is required').refine(
+    (val) => Expo.isExpoPushToken(val),
+    'Invalid Expo push token format'
+  ),
+  platform: z.string().trim().toUpperCase().pipe(z.enum(['ANDROID', 'IOS'])),
+  provider: z.string().trim().toUpperCase().pipe(z.enum(['EXPO'])).default('EXPO').optional(),
+  appVersion: z.string().trim().max(32).optional(),
+});
+
+const unregisterDeviceTokenSchema = z.object({
+  token: z.string().trim().min(1, 'Push token is required'),
+});
+```
+
+#### 4. Registration Lifecycle & Token Hygiene
+
+- **Upsert & Same-Device Reassignment:** `registerDeviceToken(userId, schoolId, data)` executes `prisma.deviceToken.upsert({ where: { token }, update: { userId, schoolId, platform, provider: 'EXPO', appVersion: data.appVersion ?? null, lastSeenAt: new Date() }, create: { userId, schoolId, token, platform, provider: 'EXPO', appVersion: data.appVersion ?? null, lastSeenAt: new Date() } })`. If User B logs in on User A's physical device, ownership atomically reassigns to User B without `P2002` errors.
+- **When Mobile Registers:**
+  1. Immediately after login (`POST /api/auth/login`) once `Notifications.getExpoPushTokenAsync` resolves.
+  2. During session hydration (`GET /api/auth/me`) and after every token refresh (`POST /api/auth/refresh` success or OS `Notifications.addPushTokenListener` rotation), keeping `lastSeenAt` and `appVersion` fresh.
+- **When Mobile Unregisters:** Before clearing tokens on explicit user logout (best-effort; non-blocking if offline or token already expired).
+- **Automatic Server-Side Pruning (covers expired sessions, disabled/archived accounts, uninstalls):**
+  1. Immediate delete when Expo push ticket reports `details.error === 'DeviceNotRegistered'`.
+  2. Delayed delete when Expo push receipt reports `details.error === 'DeviceNotRegistered'`.
+  3. Scheduled stale-token prune in daily cron (`0 2 * * *` in `backend/src/utils/cron.js`): delete `DeviceToken` rows where `lastSeenAt < now() - 90 days` (plus optional cleanup for users where `isArchived = true` or `isActive = false` older than 30 days).
+
+#### 5. Notification Service Integration (`backend/src/services/notificationService.js`)
+
+1. **Upstream Eligibility & Inactive/Archived Guards:**
+   - Currently `notifySchoolByRoles` (L138) and `notifySchool` (L197) filter `{ isActive: true, isArchived: false }`, whereas **`notifyUser` (L115) and `notifySection` (L163) do not check `isActive` / `isArchived`**. Fix both:
+     - `notifyUser`: query `user` with `{ select: { isActive: true, isArchived: true, notificationPreferences: true } }`; return early if `!user || !user.isActive || user.isArchived`.
+     - `notifySection`: add `isActive: true, isArchived: false` when filtering `studentProfiles`.
+2. **Device Lookup by `userId` Only:**
+   - Query `prisma.deviceToken.findMany({ where: { userId: { in: eligibleUserIds } } })` (or `{ where: { userId } }` in `notifyUser`) without filtering by `schoolId`. Multi-tenant & role targeting stays upstream in `eligibleUserIds`.
+3. **NotificationLog Ordering (`notificationId` in payload):**
+   - Generate `NotificationLog` **before** channel dispatch (pre-allocate UUID `id` or create `NotificationLog` + `UserNotification` rows first with `sentCount: 0`, then update `NotificationLog.sentCount` after delivery) so every push payload carries the real `notificationLog.id`.
+4. **Parallel Channel Fan-Out (`Promise.allSettled`):**
+   - Run Web Push and Expo delivery concurrently via `const [webRes, expoRes] = await Promise.allSettled([_sendToWebSubscriptions(...), _sendToExpoTokens(...)])`. One channel failing or slowing down never blocks the other; total `sentCount` sums fulfilled counts.
+5. **Expo Payload Shape:**
+   ```js
+   {
+     to: deviceToken.token,
+     sound: 'default',
+     title: payload.title,
+     body: payload.body,
+     data: {
+       notificationId,
+       entityType: entity.entityType ?? null,
+       entityId: entity.entityId ?? null,
+     },
+   }
+   ```
+
+#### 6. Expo Chunking, Retry Backoff & Receipt Verification Job
+
+- **Chunked Sending:** Filter valid tokens via `Expo.isExpoPushToken`, batch into chunks of **<= 100 messages** using `expo.chunkPushNotifications(messages)` (Expo documented request limit; respects 600 notifications/sec project ceiling).
+- **Transient Retry Policy:** Retry per chunk on HTTP `429`, `5xx`, or network/socket timeout (`ECONNRESET`, `ETIMEDOUT`) with exponential backoff + jitter (max 3 attempts: `1s -> 2s -> 4s`). Do **not** retry `4xx` malformed payload errors.
+- **Immediate Ticket Inspection:**
+  - Align chunk entries 1:1 with returned `tickets`:
+    - `ticket.status === 'ok'`: bulk-insert into `ExpoPushTicket` with `ticketId: ticket.id`, `token`, `notificationLogId`, `checkAfter = new Date(Date.now() + 15 * 60 * 1000)` (Expo recommends >= 15 min delay before polling receipts).
+    - `ticket.status === 'error'`: if `ticket.details?.error === 'DeviceNotRegistered'`, add `token` to batch `deleteMany`. Log other errors (`MessageTooBig`, `MessageRateExceeded`, `InvalidCredentials`).
+- **Receipt Cron Job (`backend/src/utils/cron.js`):**
+  - Cron schedule: `"*/5 * * * *"` (every 5 minutes; started inside `cronJob.start()`).
+  - **Multi-instance idempotency:** Atomically claim up to 1,000 due rows in PostgreSQL using `FOR UPDATE SKIP LOCKED` (also reclaims rows stuck in `PROCESSING` with `lockedAt < NOW() - INTERVAL '10 minutes'` from crashed instances):
+    ```sql
+    WITH claimed AS (
+      SELECT id FROM "ExpoPushTicket"
+      WHERE (status = 'PENDING' AND "checkAfter" <= NOW())
+         OR (status = 'PROCESSING' AND "lockedAt" < NOW() - INTERVAL '10 minutes')
+      ORDER BY "checkAfter" ASC
+      LIMIT 1000
+      FOR UPDATE SKIP LOCKED
+    )
+    UPDATE "ExpoPushTicket" t
+    SET status = 'PROCESSING', "lockedAt" = NOW(), attempts = attempts + 1
+    FROM claimed
+    WHERE t.id = claimed.id
+    RETURNING t.id, t."ticketId", t.token, t.attempts, t."createdAt";
+    ```
+  - Batch claimed `ticketId`s using `expo.chunkPushNotificationReceiptIds(...)` (max **1,000** receipt IDs per Expo request) and call `expo.getPushNotificationReceiptsAsync(chunk)`.
+  - Receipt outcomes:
+    - `receipt.status === 'ok'`: delete processed `ExpoPushTicket` row (or mark `DONE`).
+    - `receipt.status === 'error'`: if `receipt.details?.error === 'DeviceNotRegistered'`, delete matching `DeviceToken` (`where: { token }`) and delete the `ExpoPushTicket`. For permanent config errors (`InvalidCredentials`, `MessageTooBig`, `MismatchSenderId`), log structured error and mark `FAILED` (do not delete token).
+    - Ticket absent from response: if `createdAt < now() - 24h` (Expo's 24h receipt retention window) or `attempts >= 6`, delete/expire ticket; otherwise reset to `PENDING` with backoff `checkAfter = now() + 15m`.
+    - Network/429 error on `getReceipts`: reset claimed rows to `PENDING` with backoff (`checkAfter = now() + 5m * attempts`) unless `attempts >= 6`.
+
+#### 7. Manual Setup Checklist (EAS / FCM Credentials — Required Before Production Push Testing)
+
+- [ ] **Firebase Project & Android App:** Create/open Firebase project, register Android app with exact `android.package` (`com.schoolchakra.mobile`, matching `mobile/app.json`), enable **Firebase Cloud Messaging API (V1)**.
+- [ ] **FCM V1 Service Account Key in EAS:** Generate a Firebase Service Account JSON key (Project Settings -> Service Accounts) and upload it to Expo EAS (`eas credentials` -> `Android` -> `Push Notifications` -> upload FCM V1 key). *(Never commit JSON key or `google-services.json` to git.)*
+- [ ] **`google-services.json` (if native Firebase messaging metadata needed):** Place locally untracked for `eas build` / EAS file secret and confirm `.gitignore` exclusion.
+- [ ] **Expo Push Security (optional, recommended):** If Enhanced Push Security is turned on in Expo dashboard, create an `EXPO_ACCESS_TOKEN` and add it to backend `.env` / Render environment (`config.expoAccessToken`).
+- [ ] **Verify E2E on Dev Client:** Run `expo-dev-client` build on physical Android device (push tokens require FCM/Play Services; emulators without Google Play fail), confirm `POST /api/push/device-tokens`, trigger test notice/assignment, verify delivery + tap deep link.
+
+---
 
 ---
 
 ## 7. Open Questions / Blockers
 
-1. **Workspace setup approval:** Confirm root npm workspaces scoped to `["packages/*", "mobile"]` in Stage A (leaving `frontend/` and `backend/` standalone).
-2. **Staging API URL & test credentials:** What staging/dev backend base URL (`EXPO_PUBLIC_API_URL`) and test accounts (Admin, Teacher, Student, Accounts, Super Admin) should we use in Phase 1?
-3. **Super Admin scope on mobile:** Confirm whether all 12 Super Admin screens are still required in Phase 5 (`AGENTS.md` §2 & §6 say yes, while `docs/help-guides/README.md` noted Super Admin was excluded from help videos).
-4. **BCR-001 (Push Notifications):** Confirm whether we should keep `BCR-001` as a proposed backend PR for you to ship before Phase 5, and whether you prefer extending `PushSubscription` or a separate `ExpoPushToken` table.
+1. ~~**Workspace setup approval:**~~ Resolved (`2026-12-10`): npm workspaces `["packages/*", "mobile"]`.
+2. **Staging API URL & test credentials:** Pending user test pass of Phase 1 against staging/local backend (`EXPO_PUBLIC_API_URL` and test accounts for Phase 3–4 screen verification).
+3. ~~**Super Admin scope on mobile:**~~ Resolved (`2026-12-11`): All 12 `/super-admin/*` screens stay in scope for Phase 5, built last; final release inclusion remains user's decision later.
+4. ~~**BCR-001 (Push Notifications):**~~ Resolved (`2026-12-11`): Separate `DeviceToken` + `ExpoPushTicket` architecture selected; full specification added under Section 5.1 (`Status: PROPOSED`, awaiting ship to `main` before Phase 5 push wiring).
 
 ---
 
 ## 8. Next Steps
 
-1. Receive user review of Phase 1 implementation/screenshots plus answers to Open Questions §7 (staging `EXPO_PUBLIC_API_URL` + test accounts, Super Admin scope, BCR-001 table preference).
-2. Smoke-test `/login` + school theme switching against the real staging backend URL (and an Android emulator / `expo-dev-client` device once available).
-3. Begin **Phase 2: Shared Core Extraction (by copy)** — `unwrapPaginated`, remaining domain API modules, and pure business helpers (`money`, `attendance`, `timetable`, `notifications`, `feeImport`) with unit tests.
+1. Extract `unwrapPaginated` + TypeScript domain types (`packages/shared/src/types/*.ts`) and full domain API module suite (`createDomainApis`) covering every backend area in `docs/mobile/INVENTORY.md`.
+2. Extract and unit-test pure business helpers (`money`/paise rounding, `attendance` stats/rules, `timetable` grid builder, `notification` grouping, `feeImport` wizard state machine) with Vitest edge-case coverage.
+3. Begin **Phase 3: Core Daily Screens** after Phase 2 typecheck + unit tests pass and `PROGRESS.md` is updated.
