@@ -213,9 +213,50 @@ export interface FeeInvoiceItem {
   remarks?: string | null;
   status?: FeeStatus | string;
   createdAt?: string;
-  student?: Pick<AuthUser, 'id' | 'name' | 'erpId' | 'studentProfile'>;
+  student?: Pick<AuthUser, 'id' | 'name' | 'erpId' | 'studentProfile' | 'contactDetails'>;
   payments?: FeePaymentItem[];
-  school?: SchoolSettings & { name?: string; code?: string };
+  school?: {
+    id?: string;
+    name?: string;
+    code?: string;
+    settings?: (SchoolSettings & { contactInfo?: string | null }) | null;
+  };
+}
+
+export type FeeSummaryStatus = 'NO_FEES' | 'PAID' | 'PARTIALLY_PAID' | 'PENDING' | 'OVERDUE';
+
+export interface FeeSummaryItem {
+  student: {
+    id: string;
+    name: string;
+    erpId: string;
+    classDetails?: string;
+  };
+  totalAmount: number; // paise
+  dueAmount: number; // paise
+  dueDate?: string | null;
+  status: FeeSummaryStatus;
+}
+
+export interface FeeHistoryItem {
+  id: string;
+  type: 'Invoice' | 'Payment';
+  invoiceNumber: string;
+  amount: number; // paise
+  date: string;
+  dueDate?: string | null;
+  remarks?: string | null;
+  month?: number | null;
+  year?: number | null;
+  paymentMode?: string | null;
+  referenceNo?: string | null;
+  status?: PaymentStatus | FeeStatus | string | null;
+  student?: {
+    id: string;
+    name: string;
+    erpId: string;
+    studentProfile?: Record<string, unknown> | null;
+  } | null;
 }
 
 export interface FeePaymentItem {
@@ -229,9 +270,15 @@ export interface FeePaymentItem {
   remarks?: string | null;
   status: PaymentStatus;
   paidAt: string;
+  createdAt?: string;
   receiptNumber?: string;
   invoice?: FeeInvoiceItem;
-  school?: SchoolSettings & { name?: string; code?: string };
+  school?: {
+    id?: string;
+    name?: string;
+    code?: string;
+    settings?: (SchoolSettings & { contactInfo?: string | null }) | null;
+  };
 }
 
 export interface CreateInvoicePayload {
@@ -519,12 +566,21 @@ export type FeeImportStatus =
 
 export interface FeeImportAmbiguousRow {
   rowNumber: number;
+  studentName?: string | null;
+  erpId?: string | null;
+  className?: string | null;
+  section?: string | null;
   raw?: Record<string, unknown>;
   candidates?: Array<Pick<AuthUser, 'id' | 'name' | 'erpId'>>;
   [key: string]: unknown;
 }
 
 export interface FeeImportPreviewSummary {
+  totalInvoiceAmount?: number;
+  invoiceCount?: number;
+  totalPaymentAmount?: number;
+  paymentCount?: number;
+  outstanding?: number;
   totalInvoices?: number;
   totalAmount?: number;
   rows?: Array<Record<string, unknown>>;

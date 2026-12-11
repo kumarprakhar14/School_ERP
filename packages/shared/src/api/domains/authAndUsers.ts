@@ -14,6 +14,7 @@ import { appendFilePart, appendScalarFields, createFormData, MULTIPART_HEADERS }
 import { unwrapPaginated, type UnwrappedPaginated } from '../unwrapPaginated';
 
 export interface ListUsersParams extends PaginationParams {
+  q?: string;
   role?: Role | string;
   schoolId?: string;
   includeArchived?: boolean;

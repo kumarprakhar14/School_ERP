@@ -16,10 +16,13 @@ export interface AuthUser {
   erpId: string;
   profilePicUrl?: string | null;
   isPrimary?: boolean;
+  isActive?: boolean;
+  isArchived?: boolean;
   schoolSettings?: SchoolSettings | null;
   schoolName?: string | null;
   schoolCode?: string | null;
-  contactDetails?: Record<string, unknown> | null;
+  school?: { id?: string; name?: string; code?: string } | null;
+  contactDetails?: string | Record<string, unknown> | null;
   studentProfile?: Record<string, unknown> | null;
   teacherProfile?: Record<string, unknown> | null;
 }

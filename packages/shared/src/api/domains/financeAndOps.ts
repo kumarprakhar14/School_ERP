@@ -6,11 +6,13 @@ import type {
   ApiSuccessEnvelope,
   CalendarDayStatus,
   CreateInvoicePayload,
+  FeeHistoryItem,
   FeeImportAmbiguousRow,
   FeeImportPreviewSummary,
   FeeImportStatus,
   FeeInvoiceItem,
   FeePaymentItem,
+  FeeSummaryItem,
   PaginationParams,
   RecordPaymentPayload,
   ReportEnvelope,
@@ -22,12 +24,14 @@ import { appendFilePart, appendScalarFields, createFormData, MULTIPART_HEADERS }
 import { unwrapPaginated, type UnwrappedPaginated } from '../unwrapPaginated';
 
 export interface FeeSummaryParams extends PaginationParams {
+  q?: string;
   status?: string;
   classId?: string;
   sectionId?: string;
 }
 
 export interface FeeHistoryParams extends PaginationParams {
+  q?: string;
   studentId?: string;
   status?: string;
   paymentMode?: string;
@@ -38,13 +42,13 @@ export interface FeeHistoryParams extends PaginationParams {
 export function createFinanceAndOpsApis(api: AxiosInstance) {
   return {
     fees: {
-      getSummary: async (params?: FeeSummaryParams): Promise<UnwrappedPaginated<FeeInvoiceItem>> => {
+      getSummary: async (params?: FeeSummaryParams): Promise<UnwrappedPaginated<FeeSummaryItem>> => {
         const res = await api.get('/fees/summary', { params });
-        return unwrapPaginated<FeeInvoiceItem>(res);
+        return unwrapPaginated<FeeSummaryItem>(res);
       },
-      getHistory: async (params?: FeeHistoryParams): Promise<UnwrappedPaginated<FeePaymentItem>> => {
+      getHistory: async (params?: FeeHistoryParams): Promise<UnwrappedPaginated<FeeHistoryItem>> => {
         const res = await api.get('/fees/history', { params });
-        return unwrapPaginated<FeePaymentItem>(res);
+        return unwrapPaginated<FeeHistoryItem>(res);
       },
       getInvoiceById: async (id: string): Promise<ApiSuccessEnvelope<FeeInvoiceItem>> => {
         const res = await api.get<ApiSuccessEnvelope<FeeInvoiceItem>>(`/fees/invoices/${id}`);
