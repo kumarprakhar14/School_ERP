@@ -31,7 +31,9 @@
           "imageWidth": 120
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sharing",
+      "./plugins/withUpiQueries"
     ],
     "experiments": {
       "typedRoutes": true
