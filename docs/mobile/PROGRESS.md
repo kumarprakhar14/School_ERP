@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 4 — Finance & Admin (Implemented & Bundled; Staging/Emulator Visual Verification Pending)
-- **Current Task:** Implemented all Phase 4 screens & native modules (`Fees`, `UpiPaymentModal` + `withUpiQueries` `<queries>` plugin, `PaymentVerification`, `InvoiceDetail` & `PaymentReceiptDetail` via `expo-print` + `expo-sharing`, `Reports`, `UserManagement`, `AdminUserProfile`, `Settings`, `AcademicCalendar`, `BulkImport`, `FeeImportWizard`), pinned `expo-print@58.0.9`, `expo-sharing@58.0.24`, `expo-file-system@58.0.17`, `react-native-qrcode-svg@6.3.59`, and verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `48/48` unit tests (`44` shared + `4` mobile), `expo config --type introspect --json` (`upi` `<queries>` entry present), and Android `.hbc` Metro bundle (`3797` modules). Live staging & device visual parity remain unverified until user test run.
+- **Current Phase:** Phase 5 — Super Admin, Guide & Polish (Implemented & Bundled; Push BLOCKED on BCR-001; Staging/Emulator Verification Pending)
+- **Current Task:** Implemented `ReportBugModal` (wired in `AppShell.tsx` with up to 3 screenshots), upgraded `/user-guide` (`MarkdownView` + bundled 6 role guides + AsyncStorage dark mode + TOC modal), built all 12 `/super-admin/*` screens (`SuperAdminDashboard`, `SchoolsManagement`, `SchoolDetail` + `SchoolSubscriptionTab` + `SchoolBillingTab`, `SubscriptionPlans`, `PlanFeatures`, `FeaturesRegistry`, `SubscriptionCatalog`, `BillingManagement`, `SuperAdminManagement`, `BugReports`, `GlobalFeatureFlags`, `SuperAdminProfile`) plus `SUPER_ADMIN` layout guard & `/` redirect, and added `OfflineBanner` network status monitor + heading/button accessibility attributes. Verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `49/49` unit tests (`45` shared + `4` mobile), and Android `.hbc` Metro bundle (`3823` modules). Live staging, device parity, and Push Notifications (`BCR-001`) remain pending.
 - **Last Updated:** 2026-12-11
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -70,11 +70,11 @@
 ### Phase 5: Super Admin, Push, Polish
 | Item | Status | Notes / Commit |
 |---|---|---|
-| Super Admin screens (12 screens under `/super-admin/*`) | TODO | — |
-| Bug Report Modal (`ReportBugModal`) | TODO | — |
-| User Guide (`/user-guide`) | TODO | — |
-| Push Notifications (`expo-notifications`) | BLOCKED | Blocked on BCR-001 (Backend Expo Push Token support) |
-| Offline / error states, performance pass, accessibility pass | TODO | — |
+| Super Admin screens (12 screens under `/super-admin/*`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `011f983`, `b516e68`, `6c39fc4` — `_layout.tsx` `SUPER_ADMIN` role guard, `/` -> `/super-admin` redirect, all 12 routes + `SchoolSubscriptionTab` + `SchoolBillingTab` + shared typed platform contracts. Staging/Android verification pending. |
+| Bug Report Modal (`ReportBugModal`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `011f983`, `7a18081` — `ReportBugModal.tsx` wired to AppShell drawer ("Report an Issue"), max 3 screenshots (`5MB` guard) via `expo-image-picker`, multipart `POST /bugs`. Staging/Android verification pending. |
+| User Guide (`/user-guide`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `7a18081` — Bundled all 6 `.md` role guides, zero-dep `MarkdownView` (GFM tables, lists, blockquotes, dark mode), AsyncStorage `userGuideTheme`, and Table of Contents jump modal. Staging/Android visual check pending. |
+| Push Notifications (`expo-notifications`) | BLOCKED | Blocked on `BCR-001` (Backend Expo Push Token support on `main`) |
+| Offline / error states, performance pass, accessibility pass | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `7a18081` — Passive `OfflineBanner` + `useNetworkStatus` Axios/AppState `/health` check, default `accessibilityRole="header"` on `h1`–`h4` `Text` variants, drawer `accessibilityState`, and full verification bundle (`3823` modules). |
 
 ### Phase 6: Release Readiness
 | Item | Status | Notes / Commit |
@@ -109,8 +109,20 @@
 | School Settings | `frontend/src/pages/admin/Settings.jsx` | `mobile/app/(app)/admin/settings.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Curated theme swatches + hex input, UPI settings, 2MB image picker upload, triggers `fetchProfile()` to refresh `ThemeProvider` shades immediately |
 | Academic Calendar | `frontend/src/pages/admin/AcademicCalendar.jsx` | `mobile/app/(app)/admin/academic-calendar.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses IST `DatePickerField` modal + month filter + override CRUD cards |
 | Bulk Import & Fee Wizard | `frontend/src/pages/admin/BulkImport.jsx` | `mobile/app/(app)/admin/import.tsx`, `mobile/src/components/admin/FeeImportWizard.tsx`, `mobile/src/lib/csvFiles.ts` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses `expo-document-picker` for spreadsheets and `expo-file-system` `File(Paths.cache)` + `expo-sharing` to share templates & 400 error CSV reports |
-| User Guide | `frontend/src/pages/UserGuide.jsx` | TBD | TODO | Not started | — |
-| Super Admin Screens (12) | `frontend/src/pages/super-admin/*` | TBD | TODO | Not started | — |
+| Report Bug Modal | `frontend/src/components/modals/ReportBugModal.jsx` | `mobile/src/components/modals/ReportBugModal.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses multi-select `expo-image-picker` (max 3 screenshots, 5MB guard) instead of drag-and-drop |
+| User Guide | `frontend/src/pages/UserGuide.jsx` | `mobile/app/user-guide.tsx`, `mobile/src/components/ui/MarkdownView.tsx`, `mobile/src/content/guides/index.ts` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Bundled offline markdown docs + pure-RN `MarkdownView` + TOC modal + `AsyncStorage` dark mode |
+| Super Admin Dashboard | `frontend/src/pages/super-admin/SuperAdminDashboard.jsx` | `mobile/app/(app)/super-admin/index.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses IST `formatDateIST` / `toISTDateString`, tap-through to school detail, pull-to-refresh |
+| Schools Directory | `frontend/src/pages/super-admin/SchoolsManagement.jsx` | `mobile/app/(app)/super-admin/schools/index.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Paginated card list, `DatePickerField` (`toISTDateString()` minDate, fixes web UTC date bug), swatch theme picker |
+| School Detail | `frontend/src/pages/super-admin/SchoolDetail.jsx` (+ `school-profile/*`) | `mobile/app/(app)/super-admin/schools/[id].tsx`, `mobile/src/components/super-admin/SchoolSubscriptionTab.tsx`, `SchoolBillingTab.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | 3-tab layout + modal editors + `ConfirmDialog` replacements for `window.confirm`; IST date handling on `validUntil` |
+| Subscription Plans | `frontend/src/pages/super-admin/SubscriptionPlans.jsx` | `mobile/app/(app)/super-admin/plans/index.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Card layout + direct "Manage Features & Limits" button to `/super-admin/plans/[planId]/features` |
+| Plan Features | `frontend/src/pages/super-admin/PlanFeatures.jsx` | `mobile/app/(app)/super-admin/plans/[planId]/features.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Protects `isCore` features + uses `ConfirmDialog` for removal |
+| Features Registry | `frontend/src/pages/super-admin/FeaturesRegistry.jsx` | `mobile/app/(app)/super-admin/features.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Category filter chips + modal key sanitization `[a-z0-9_.-]` |
+| Subscription Catalog | `frontend/src/pages/super-admin/SubscriptionCatalog.jsx` | `mobile/app/(app)/super-admin/catalog.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Collapsible accordion cards showing pricing tiers and feature entitlements |
+| Billing Management | `frontend/src/pages/super-admin/BillingManagement.jsx` | `mobile/app/(app)/super-admin/billing.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Searchable & paginated cards with IST `formatDateIST(..., 'datetime')` |
+| Super Admin Managers | `frontend/src/pages/super-admin/SuperAdminManagement.jsx` | `mobile/app/(app)/super-admin/managers.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Syncs `authStore` `isPrimary` state + primary-transfer & self-delete `ConfirmDialog` prompts |
+| Bug Reports | `frontend/src/pages/super-admin/BugReports.jsx` | `mobile/app/(app)/super-admin/bugs.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Filter chips, `Select` status updater, and full-screen screenshot zoom `Modal` |
+| Global Feature Flags | `frontend/src/pages/super-admin/GlobalFeatureFlags.jsx` | `mobile/app/(app)/super-admin/global-flags.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Emergency warning card, target feature selector, and `ConfirmDialog` archive confirmation |
+| Super Admin Profile | `frontend/src/pages/super-admin/SuperAdminProfile.jsx` | `mobile/app/(app)/super-admin/profile.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | `expo-image-picker` avatar (2MB check) + zoom preview + editable fields + Danger Zone self-delete |
 
 ---
 
@@ -133,6 +145,7 @@
 | `frontend/src/pages/admin/FeeImportWizard.jsx` (L7–132) | `packages/shared/src/helpers/feeImport.ts` | 2026-12-11 | `4693f35` | Pure 4-step wizard state reducer + resolution completeness checks |
 | `frontend/src/pages/Fees.jsx` (paise balance rules) | `packages/shared/src/helpers/fees.ts` | 2026-12-11 | `4693f35` | Integer paise balance calculation counting `SUCCESS` payments |
 | `frontend/src/pages/dashboard/utils.jsx` & `dashboard/index.jsx` | `packages/shared/src/helpers/dashboard.ts` | 2026-12-11 | `4693f35` | IST greeting/date/activity relative time, compact INR formatter, SVG chart geometry, collection segments, notice audience rules (`18177b9`) |
+| `frontend/public/docs/*.md` | `mobile/src/content/guides/index.ts` | 2026-12-11 | `4693f35` | Bundled static User Guide markdown content for offline mobile rendering |
 
 ---
 
@@ -172,6 +185,8 @@
 | 2026-12-11 | **Invoice & Receipt PDFs via `expo-print` HTML templates (`mobile/src/lib/feeDocuments.ts`):** Generate A4 invoices and payment receipts from escaped HTML templates via `expo-print` + `expo-sharing`. | `@react-pdf/renderer` targets web/Node DOM APIs cleanly on web, whereas `expo-print` renders pixel-sharp native A4 PDFs and system print sheets across Android/iOS without maintaining parallel canvas renderers. | Attempting `@react-pdf/renderer` shims in React Native or server-side PDF rendering (disallowed under Stage A). |
 | 2026-12-11 | **Android 11+ UPI `<queries>` config plugin (`mobile/plugins/withUpiQueries.js`) + `react-native-qrcode-svg`:** Add `<intent>` query for `upi://` scheme in `AndroidManifest.xml` during prebuild alongside scannable SVG QR fallback. | Android 11+ package visibility blocks `Linking.canOpenURL('upi://...')` / intent resolution without explicit `<queries>` declaration; QR fallback guarantees payment even without a local UPI app. | Relying on `Linking.openURL('upi://...')` alone (breaks `canOpenURL` and app chooser checks on Android 11+). |
 | 2026-12-11 | **CSV template & error export via `expo-file-system` `File(Paths.cache)` + `expo-sharing` (`mobile/src/lib/csvFiles.ts`):** Write CSV text into Expo SDK 58 cache `File` and open native share sheet. | Replaces browser `Blob` + `<a download>` patterns (`BulkImport.jsx`) reliably on Android without storage permission prompts. | Legacy `FileSystem.writeAsStringAsync` API (deprecated in SDK 58's modern `File`/`Paths` API). |
+| 2026-12-11 | **Bundled offline User Guide + pure-RN `MarkdownView` (`mobile/src/components/ui/MarkdownView.tsx`, `mobile/src/content/guides/index.ts`):** Parse and render all 6 `.md` guides natively using design tokens without third-party markdown libraries. | Works offline without fetching `/docs/*.md` over HTTP, supports dark/light persistence + TOC heading scroll offsets, and avoids React 19 peer dependency conflicts in third-party RN markdown packages. | Installing `react-native-markdown-display` (unmaintained for React 19) or `WebView` HTML rendering. |
+| 2026-12-11 | **Passive `OfflineBanner` via Axios interceptors + `AppState` `/health` check (`mobile/src/lib/networkStatus.ts`):** Detect network/server unreachability and provide one-tap Retry in `AppShell`. | Works immediately across Expo Web and Android dev-client without adding another native module before Phase 6 prebuild/EAS setup. | Installing `@react-native-community/netinfo` (can still be layered in Phase 6 if OS-level cellular/Wi-Fi state is desired). |
 
 ---
 
@@ -372,6 +387,6 @@ const unregisterDeviceTokenSchema = z.object({
 
 ## 8. Next Steps
 
-1. Run user's Phase 1, Phase 3 & Phase 4 staging test pass against live staging backend & Android dev-client (`Dashboards`, Daily screens, `Fees`, `UPIPaymentModal`, `Invoice`/`Receipt` PDFs, `Reports`, `Users`, `Settings`, `AcademicCalendar`, `BulkImport`) and mark verified rows `DONE` after screenshot comparison.
-2. Begin **Phase 5: Super Admin, Push & Polish** — build `UserGuide` (`/user-guide`), `ReportBugModal`, all 12 `/super-admin/*` screens, plus offline/error states, performance & accessibility passes.
-3. Wire `expo-notifications` push registration & deep-link listeners once `BCR-001` ships on `main`.
+1. Ship `BCR-001` on `main` and wire `expo-notifications` token registration & tap deep-link listeners on mobile to unblock Push Notifications.
+2. Run user's staging backend + Android dev-client verification pass across Phases 1, 3, 4, and 5 (`Dashboards`, Daily screens, Finance & Admin, `UserGuide`, `ReportBugModal`, and all 12 `/super-admin/*` screens) and mark verified rows `DONE` after screenshot comparison.
+3. Begin **Phase 6: Release Readiness** — configure `eas.json` profiles, versioning, Play Store listing assets checklist, and run staging end-to-end tests for an internal testing build.
