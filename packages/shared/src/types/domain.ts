@@ -177,6 +177,8 @@ export interface AssignmentItem {
   dueDate: string;
   sectionId: string;
   section?: SectionSummary;
+  class?: { id?: string; name?: string } | null;
+  teacher?: { id?: string; name?: string } | null;
   createdAt?: string;
   submissions?: AssignmentSubmissionItem[];
   _count?: { submissions: number };
@@ -281,26 +283,106 @@ export interface AcademicCalendarOverrideItem {
   createdAt?: string;
 }
 
-export interface DashboardStatsResponse {
-  totalStudents?: number;
-  totalTeachers?: number;
-  todayAttendanceRate?: number;
-  feesCollected?: number; // paise
-  pendingFees?: number; // paise
-  attendanceTrend?: Array<{ date: string; rate: number }>;
+export interface DashboardActivityItem {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+}
+
+export interface AttendanceTrendPoint {
+  date: string;
+  rate: number | null;
+}
+
+export interface AcademicSnapshotItem {
+  className: string;
+  studentCount: number;
+}
+
+export interface AdminDashboardStats {
+  isNewSchool?: boolean;
+  studentCount: number;
+  teacherCount: number;
+  classCount: number;
+  attendanceTodayRate: number;
+  feesCollected: number; // paise from backend
+  pendingFees: number; // paise from backend
+  schoolHealth: {
+    attendance: string;
+    fees: string;
+    teacherActivity?: string;
+    pendingActionsCount: number;
+  };
+  actionCenter: {
+    attendancePendingCount: number;
+    pendingFeeRecordsCount: number;
+    recentNoticesText: string;
+    recentImportsText: string;
+  };
+  academicSnapshot: AcademicSnapshotItem[];
+  attendanceSnapshot: AttendanceTrendPoint[];
+  financialSnapshot: {
+    feesCollected: number; // paise from backend
+    pendingFees: number; // paise from backend
+    collectionRate: number;
+  };
+  activities: DashboardActivityItem[];
+  attendanceStatus?: string | null;
+  pendingAssignments?: number;
+}
+
+export interface StudentDashboardStats {
+  attendanceStatus: string;
+  pendingAssignments: number;
+}
+
+export type DashboardStatsResponse = Partial<AdminDashboardStats> & {
   attendanceStatus?: string | null;
   pendingAssignments?: number;
   [key: string]: unknown;
+};
+
+export interface AccountsPendingInvoiceSummary {
+  id: string;
+  invoiceNumber: string;
+  studentId: string;
+  studentName?: string | null;
+  erpId?: string | null;
+  totalAmount: number; // paise
+  paidAmount: number; // paise
+  outstandingAmount: number; // paise
+  dueDate?: string | null;
+  isOverdue: boolean;
 }
 
 export interface AccountsDashboardResponse {
-  kpis?: Record<string, number>;
-  collectionHealth?: Record<string, unknown>;
-  priorities?: Array<Record<string, unknown>>;
-  pendingInvoices?: FeeInvoiceItem[];
-  collectionSnapshot?: Array<{ name: string; amount: number }>;
-  recentActivity?: Array<Record<string, unknown>>;
-  notices?: NoticeItem[];
+  kpis: {
+    totalCollected: number; // paise
+    totalOutstanding: number; // paise
+    overdueCount: number;
+    paymentsThisMonthCount: number;
+  };
+  health: {
+    collectionRateStatus: string;
+    collectionRate: number;
+    outstandingInvoicesStatus: string;
+    recentActivityStatus: string;
+  };
+  priorities: {
+    overdueInvoices: number;
+    invoicesDueToday: number;
+    paymentsReceivedToday: number;
+  };
+  pendingInvoices: AccountsPendingInvoiceSummary[];
+  recentActivity: DashboardActivityItem[];
+  notices: Array<{ id: string; title: string; createdAt: string }>;
+  collectionSnapshot: {
+    paidAmount: number; // paise
+    outstandingAmount: number; // paise
+    overdueAmount: number; // paise
+  };
+  collectionTrend: Array<{ name: string; amount: number }>; // amount in paise
   [key: string]: unknown;
 }
 
@@ -392,17 +474,13 @@ export interface UpdateUserPayload {
 
 export interface UserNotificationItem {
   id: string;
+  title: string;
+  body: string;
+  entityType?: string | null;
+  entityId?: string | null;
   isRead: boolean;
   readAt?: string | null;
   createdAt: string;
-  notificationLog: {
-    id: string;
-    title: string;
-    body: string;
-    entityType?: string | null;
-    entityId?: string | null;
-    createdAt: string;
-  };
 }
 
 export interface NotificationsListResponse {

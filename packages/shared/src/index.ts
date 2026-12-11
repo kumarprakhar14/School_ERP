@@ -14,3 +14,4 @@ export * from './helpers/timetable';
 export * from './helpers/notifications';
 export * from './helpers/feeImport';
 export * from './helpers/fees';
+export * from './helpers/dashboard';
