@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 2 — Shared Core Extraction (DONE; ready for Phase 3: Core Daily Screens)
-- **Current Task:** Completed BCR-001 specification in `PROGRESS.md`, `unwrapPaginated` & TypeScript domain types, all 17+ domain API modules (`createDomainApis`), pure business helpers (`attendance`, `timetable`, `notifications`, `feeImport`, `fees`) + `42` unit tests (`38` shared + `4` mobile), and wired `apis` helper in `mobile/src/lib/api.ts`.
+- **Current Phase:** Phase 3 — Core Daily Screens (Implemented & Bundled; Staging/Emulator Visual Verification Pending)
+- **Current Task:** Implemented all Phase 3 screens & shared helpers (`AdminDashboard`, `AccountsDashboard`, `GeneralDashboard`, `FallbackDashboard` with `react-native-svg` charts, `Attendance`, `Assignments`, `Academics`, `Timetable`, `Notifications`, `Profile`, plus `DatePickerField`), pinned `expo-document-picker@58.0.5` & `expo-image-picker@58.0.10`, and verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `48/48` unit tests (`44` shared + `4` mobile), and Android `.hbc` Metro bundle (`3557` modules). Live staging & device visual parity remain unverified until user test run.
 - **Last Updated:** 2026-12-11
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -46,13 +46,13 @@
 ### Phase 3: Core Daily Screens
 | Item | Status | Notes / Commit |
 |---|---|---|
-| Dashboards (`AdminDashboard`, `AccountsDashboard`, `GeneralDashboard`, `FallbackDashboard` + SVG charts) | TODO | — |
-| Attendance (`/attendance`) | TODO | — |
-| Assignments (`/assignments`) | TODO | — |
-| Academics (`/academics`) | TODO | — |
-| Timetable (`/timetable`) | TODO | — |
-| Notifications (`/notifications`) | TODO | — |
-| Profile (`/profile`) | TODO | — |
+| Dashboards (`AdminDashboard`, `AccountsDashboard`, `GeneralDashboard`, `FallbackDashboard` + SVG charts) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `18177b9`, `3484997` — Shared dashboard types/helpers (`6` unit tests) + role dashboards + `react-native-svg` `AttendanceTrendChart` & `CollectionTrendChart` + notice dispatch CRUD + pull-to-refresh. Staging/Android screenshots pending. |
+| Attendance (`/attendance`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `795bca2` — Admin Class/Section & Teacher timetable-scoped sections (`getTeacherAttendanceSections`), IST `DatePickerField`, draft/lock/unlock/finalize actions, Academic Calendar holiday banner, Android `BackHandler` unsaved-changes guard. Staging/Android verification pending. |
+| Assignments (`/assignments`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `795bca2` — List + pull-to-refresh, `expo-document-picker` upload + URL submit modal, teacher lazy-loaded submissions list, resource/submission external link viewer. Staging/Android verification pending. |
+| Academics (`/academics`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `795bca2` — Student subject cards (`timetable` teacher map), Teacher assigned sections & Admin full class/section CRUD + lazy section student lists + delete confirm. Staging/Android verification pending. |
+| Timetable (`/timetable`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `795bca2` — Day View cards + Week Grid horizontal matrix, Admin Class/Teacher view modes, Subject & Period CRUD, cell slot editor modal + 409 conflict formatter. Staging/Android verification pending. |
+| Notifications (`/notifications`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `795bca2` — `18177b9` fixed `UserNotificationItem` shape to match `notificationController.js`; IST grouped history (`Today`/`Yesterday`/`This Week`/`Older`), Mark All Read, Load More pagination, deep-link tap routing. Staging/Android verification pending. |
+| Profile (`/profile`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `795bca2` — Gradient header, `expo-image-picker` avatar upload (2MB guard) + full-screen zoom modal, Admin inline edit (`name`, `contactDetails`, `password`), role profile metadata, non-primary Admin Danger Zone account deletion. Staging/Android verification pending. |
 
 ### Phase 4: Finance & Admin
 | Item | Status | Notes / Commit |
@@ -90,16 +90,16 @@
 | Screen | Web File | Mobile File | Status | Visual Diff Result | Known Deviations |
 |---|---|---|---|---|---|
 | Login | `frontend/src/pages/Login.jsx` | `mobile/app/login.tsx` | DONE (Expo Web verified; Android/staging unverified) | Chrome `390x844` parity verified (logo, Wordmark, dismissible banner, error box, gradient Sign in, User Guide CTA) | Native uses `expo-secure-store` + RN `KeyboardAvoidingView` + `pendingRedirect` deep-link capture; staging backend & Android device screenshot pending |
-| Admin Dashboard | `frontend/src/pages/dashboard/AdminDashboard.jsx` | TBD | TODO | Not started | — |
-| Accounts Dashboard | `frontend/src/pages/dashboard/AccountsDashboard.jsx` | TBD | TODO | Not started | — |
-| General Dashboard | `frontend/src/pages/dashboard/GeneralDashboard.jsx` | TBD | TODO | Not started | — |
-| Fallback Dashboard | `frontend/src/pages/dashboard/FallbackDashboard.jsx` | TBD | TODO | Not started | — |
-| Attendance | `frontend/src/pages/Attendance.jsx` | TBD | TODO | Not started | — |
-| Assignments | `frontend/src/pages/Assignments.jsx` | TBD | TODO | Not started | — |
-| Academics | `frontend/src/pages/Academics.jsx` | TBD | TODO | Not started | — |
-| Timetable | `frontend/src/pages/TimeTable.jsx` | TBD | TODO | Not started | — |
-| Notifications | `frontend/src/pages/Notifications.jsx` | TBD | TODO | Not started | — |
-| Profile | `frontend/src/pages/Profile.jsx` | TBD | TODO | Not started | — |
+| Admin Dashboard | `frontend/src/pages/dashboard/AdminDashboard.jsx` | `mobile/src/components/dashboard/AdminDashboard.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Onboarding checklist, 6 KPI cards, Operational Snapshot, Action Center, 7-day SVG `AttendanceTrendChart`, Financial Operations (raw paise via `formatINR`), Notice Composer & Board; scroll-to uses `ScrollView.scrollTo` offsets |
+| Accounts Dashboard | `frontend/src/pages/dashboard/AccountsDashboard.jsx` | `mobile/src/components/dashboard/AccountsDashboard.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Renders `FallbackDashboard` on fetch failure instead of blank `null`; includes SVG `CollectionTrendChart` sparkline and card-based Pending Invoice Overview |
+| General Dashboard | `frontend/src/pages/dashboard/GeneralDashboard.jsx` | `mobile/src/components/dashboard/GeneralDashboard.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | `LinearGradient` hero banner, Student `My Status`, Teacher Shortcuts + Notice Composer, Notice Board |
+| Fallback Dashboard | `frontend/src/pages/dashboard/FallbackDashboard.jsx` | `mobile/src/components/dashboard/FallbackDashboard.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Native `Card` + retry state button |
+| Attendance | `frontend/src/pages/Attendance.jsx` | `mobile/app/(app)/attendance.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses IST `toISTDateString()` + `DatePickerField` calendar modal (fixes web UTC date bug) and Android `BackHandler` unsaved-changes confirmation; Student view mirrors web placeholder |
+| Assignments | `frontend/src/pages/Assignments.jsx` | `mobile/app/(app)/assignments.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses `expo-document-picker` for multipart file upload and `Linking.openURL` for attachments/submissions |
+| Academics | `frontend/src/pages/Academics.jsx` | `mobile/app/(app)/academics.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Class/Section cards + modals + lazy student drawer; Student view groups unique subjects/teachers |
+| Timetable | `frontend/src/pages/TimeTable.jsx` | `mobile/app/(app)/timetable.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Offers both mobile-friendly **Day View** cards and horizontal-scroll **Week Grid** matrix; uses modal editor instead of hover popover |
+| Notifications | `frontend/src/pages/Notifications.jsx` | `mobile/app/(app)/notifications.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Pull-to-refresh + explicit Load More pagination + IST day groups + single/bulk read marking + deep-link navigation |
+| Profile | `frontend/src/pages/Profile.jsx` | `mobile/app/(app)/profile.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses `expo-image-picker` (2MB check) + RN full-screen image preview `Modal` + draft field editing + Danger Zone account deletion |
 | Fees | `frontend/src/pages/Fees.jsx` | TBD | TODO | Not started | — |
 | Invoice PDF | `frontend/src/pages/InvoicePage.jsx` | TBD | TODO | Not started | — |
 | Payment Receipt PDF | `frontend/src/pages/PaymentReceiptPage.jsx` | TBD | TODO | Not started | — |
@@ -132,6 +132,7 @@
 | `frontend/src/pages/Notifications.jsx` (L9–38) | `packages/shared/src/helpers/notifications.ts` | 2026-12-11 | `4693f35` | Deterministic IST midnight grouping (`Today`, `Yesterday`, `This Week`, `Older`) |
 | `frontend/src/pages/admin/FeeImportWizard.jsx` (L7–132) | `packages/shared/src/helpers/feeImport.ts` | 2026-12-11 | `4693f35` | Pure 4-step wizard state reducer + resolution completeness checks |
 | `frontend/src/pages/Fees.jsx` (paise balance rules) | `packages/shared/src/helpers/fees.ts` | 2026-12-11 | `4693f35` | Integer paise balance calculation counting `SUCCESS` payments |
+| `frontend/src/pages/dashboard/utils.jsx` & `dashboard/index.jsx` | `packages/shared/src/helpers/dashboard.ts` | 2026-12-11 | `4693f35` | IST greeting/date/activity relative time, compact INR formatter, SVG chart geometry, collection segments, notice audience rules (`18177b9`) |
 
 ---
 
@@ -167,6 +168,7 @@
 | 2026-12-10 | **ESLint Node import resolver in `mobile/eslint.config.mjs`:** Strip `typescript` (`unrs-resolver` native `.node` DLL) from `eslint-config-expo`'s `import/resolver` while retaining `node` resolver + strict `tsc --noEmit`. | `unrs-resolver` failed to load its native Win32 binding on this host even when present in `node_modules`. `tsc --noEmit` already validates all TS path aliases (`@/*`, `@schoolchakra/shared`). | Reinstalling/rebuilding Rust native bindings on Windows; disabling ESLint completely (worse). |
 | 2026-12-10 | **Narrow Metro `watchFolders` in `mobile/metro.config.js`:** Watch only `packages/shared` and root `node_modules`. | Watching the entire repo root forces Metro to traverse `frontend/node_modules` and `backend/node_modules`. | Watching entire repo root (causes slow Metro startup/exports). |
 | 2026-12-11 | **Scope & Push Architecture Locked (`BCR-001`):** 1) Keep all 12 Super Admin screens in scope for Phase 5 (built last; release gate decision deferred to user). 2) `BCR-001` uses a separate `DeviceToken` model (plus `ExpoPushTicket` queue) rather than extending `PushSubscription`. | Preserves existing Web Push storage and cleanup paths cleanly while supporting Expo token ownership reassignment, multi-instance receipt verification, and stale-token pruning. | Extending `PushSubscription` with nullable Web Push keys (mixed concerns and awkward unique constraints). |
+| 2026-12-11 | **Pure-JS `DatePickerField` modal (`mobile/src/components/ui/DatePickerField.tsx`):** Build a token-styled calendar grid modal backed by `@schoolchakra/shared` IST helpers instead of adding `@react-native-community/datetimepicker` in Phase 3. | Zero native binary/dev-client rebuild friction across Expo Go, Android, and Expo Web, while guaranteeing consistent `Asia/Kolkata` `YYYY-MM-DD` bounds. Native picker can still be added later if desired. | Installing `@react-native-community/datetimepicker` native module right now. |
 
 ---
 
@@ -367,6 +369,6 @@ const unregisterDeviceTokenSchema = z.object({
 
 ## 8. Next Steps
 
-1. Begin **Phase 3: Core Daily Screens** — start with Dashboards (`AdminDashboard`, `AccountsDashboard`, `GeneralDashboard`, `FallbackDashboard` + `react-native-svg` trend/collection charts).
-2. Build daily academic & communication screens in order (`Attendance`, `Assignments`, `Academics`, `Timetable`, `Notifications`, `Profile`) backed by `@schoolchakra/shared` (`apis`, helpers, formatters).
-3. Run user's Phase 1 staging test pass (once `EXPO_PUBLIC_API_URL` / Android device or emulator are ready) and validate Phase 3 screens against the same staging data.
+1. Run user's Phase 1 + Phase 3 staging test pass against live staging backend & Android device/emulator (`Dashboards`, `Attendance`, `Assignments`, `Academics`, `Timetable`, `Notifications`, `Profile`) and mark verified rows `DONE` after screenshot comparison.
+2. Begin **Phase 4: Finance & Admin** — `Fees` (`/fees`), `UPIPaymentModal` (`upi://` deep link + QR + `<queries>` Android config), `PaymentVerification`, `InvoicePage` & `PaymentReceiptPage` (`expo-print` + `expo-sharing`).
+3. Continue **Phase 4** admin workflows — `Reports`, `UserManagement` & `AdminUserProfile`, `Settings`, `AcademicCalendar`, and `BulkImport` + `FeeImportWizard`.
