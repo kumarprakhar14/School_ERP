@@ -27,8 +27,10 @@ import {
 } from 'lucide-react-native';
 import { formatRelativeTime, resolveNotificationRoute } from '@schoolchakra/shared';
 import { ConfirmDialog, Modal, Text } from '@/components/primitives';
+import { ReportBugModal } from '@/components/modals/ReportBugModal';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { apiClient, useAuthStore } from '@/lib/auth';
-import { useToast } from '@/lib/toast';
+import { useNetworkMonitor } from '@/lib/networkStatus';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ROLE_NAV_ITEMS } from './NavConfig';
 
@@ -73,7 +75,7 @@ function mapSearchRoute(type: string, id: string, role?: string): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
   const pathname = usePathname();
-  const { showToast } = useToast();
+  useNetworkMonitor();
 
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -83,6 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [bugModalOpen, setBugModalOpen] = useState(false);
 
   const [notifications, setNotifications] = useState<NotificationSummary[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -316,6 +319,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </View>
       </View>
 
+      {/* Offline / Server Unreachable Banner */}
+      <OfflineBanner />
+
       {/* Main Content */}
       <View style={styles.content}>{children}</View>
 
@@ -404,6 +410,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 return (
                   <Pressable
                     key={item.path}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected: isActive }}
                     onPress={() => navigateTo(item.path)}
                     style={({ pressed }) => [
                       styles.drawerItem,
@@ -485,7 +494,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Pressable
                   onPress={() => {
                     setDrawerOpen(false);
-                    showToast('Bug report modal arrives in Phase 5.', 'info');
+                    setBugModalOpen(true);
                   }}
                   style={[
                     styles.bugButton,
@@ -724,6 +733,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onConfirm={handleLogout}
         onCancel={() => setLogoutConfirmOpen(false)}
       />
+
+      <ReportBugModal visible={bugModalOpen} onClose={() => setBugModalOpen(false)} />
     </SafeAreaView>
   );
 }

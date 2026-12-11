@@ -7,6 +7,7 @@ export type TextVariant =
   | 'h1'
   | 'h2'
   | 'h3'
+  | 'h4'
   | 'body'
   | 'bodySmall'
   | 'label'
@@ -52,6 +53,13 @@ export function Text({
         return {
           fontSize: theme.typography.sizes.lg,
           lineHeight: theme.typography.lineHeights.lg,
+          fontWeight: theme.typography.weights.bold,
+          color: theme.colors.gray[900],
+        };
+      case 'h4':
+        return {
+          fontSize: theme.typography.sizes.base,
+          lineHeight: theme.typography.lineHeights.base,
           fontWeight: theme.typography.weights.bold,
           color: theme.colors.gray[900],
         };
@@ -102,8 +110,14 @@ export function Text({
     ...(align ? { textAlign: align } : null),
   };
 
+  const isHeading = variant === 'h1' || variant === 'h2' || variant === 'h3' || variant === 'h4';
+
   return (
-    <RNText style={[variantStyle, overrides, style]} {...rest}>
+    <RNText
+      accessibilityRole={isHeading ? 'header' : undefined}
+      style={[variantStyle, overrides, style]}
+      {...rest}
+    >
       {children}
     </RNText>
   );
