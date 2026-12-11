@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 3 — Core Daily Screens (Implemented & Bundled; Staging/Emulator Visual Verification Pending)
-- **Current Task:** Implemented all Phase 3 screens & shared helpers (`AdminDashboard`, `AccountsDashboard`, `GeneralDashboard`, `FallbackDashboard` with `react-native-svg` charts, `Attendance`, `Assignments`, `Academics`, `Timetable`, `Notifications`, `Profile`, plus `DatePickerField`), pinned `expo-document-picker@58.0.5` & `expo-image-picker@58.0.10`, and verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `48/48` unit tests (`44` shared + `4` mobile), and Android `.hbc` Metro bundle (`3557` modules). Live staging & device visual parity remain unverified until user test run.
+- **Current Phase:** Phase 4 — Finance & Admin (Implemented & Bundled; Staging/Emulator Visual Verification Pending)
+- **Current Task:** Implemented all Phase 4 screens & native modules (`Fees`, `UpiPaymentModal` + `withUpiQueries` `<queries>` plugin, `PaymentVerification`, `InvoiceDetail` & `PaymentReceiptDetail` via `expo-print` + `expo-sharing`, `Reports`, `UserManagement`, `AdminUserProfile`, `Settings`, `AcademicCalendar`, `BulkImport`, `FeeImportWizard`), pinned `expo-print@58.0.9`, `expo-sharing@58.0.24`, `expo-file-system@58.0.17`, `react-native-qrcode-svg@6.3.59`, and verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `48/48` unit tests (`44` shared + `4` mobile), `expo config --type introspect --json` (`upi` `<queries>` entry present), and Android `.hbc` Metro bundle (`3797` modules). Live staging & device visual parity remain unverified until user test run.
 - **Last Updated:** 2026-12-11
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -57,15 +57,15 @@
 ### Phase 4: Finance & Admin
 | Item | Status | Notes / Commit |
 |---|---|---|
-| Fees (`/fees`) | TODO | — |
-| UPI Payment Modal (`upi://` deep link + QR + `<queries>` Android config) | TODO | — |
-| Payment Verification (`PaymentVerification`) | TODO | — |
-| Invoice & Payment Receipt PDFs (`expo-print` + `expo-sharing`) | TODO | — |
-| Reports & Insights (`/reports`) | TODO | — |
-| User Management (`/admin/users`, `/admin/users/:id`) | TODO | — |
-| School Settings (`/admin/settings`) | TODO | — |
-| Academic Calendar (`/admin/academic-calendar`) | TODO | — |
-| Bulk Import & Fee Import Wizard (`/admin/import`) | TODO | — |
+| Fees (`/fees`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `733d3f1`, `1c64fa6` — Fee Summary, Transaction History, Verification tabs, `350ms` debounced search, status/type filters, student combobox preview, invoice/payment CRUD, paise-exact balance calculation. Staging/Android verification pending. |
+| UPI Payment Modal (`upi://` deep link + QR + `<queries>` Android config) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `a8dc925`, `1c64fa6` — `UpiPaymentModal` (`GET /fees/upi/:id/uri`, `react-native-qrcode-svg` QR, `upi://` `Linking.openURL`, optional `expo-image-picker` screenshot multipart submit) + `plugins/withUpiQueries.js` (`<queries><intent>` verified in introspected Android manifest). Staging/Android verification pending. |
+| Payment Verification (`PaymentVerification`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `1c64fa6` — Pending UPI submissions queue (`GET /fees/upi/pending`), debounced search, screenshot zoom preview, approve/reject confirmation (`POST /fees/upi/:id/verify`). Staging/Android verification pending. |
+| Invoice & Payment Receipt PDFs (`expo-print` + `expo-sharing`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `a8dc925`, `1c64fa6` — `invoices/[invoiceId].tsx`, `payments/[paymentId].tsx`, `src/lib/feeDocuments.ts` HTML templates matching web A4 layout (`PAID`/`PARTIALLY PAID`/`PENDING`/`PAYMENT SUCCESSFUL` watermarks, paise math, `expo-print` Print/PDF + `expo-sharing`). Staging/Android verification pending. |
+| Reports & Insights (`/reports`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `85fd307` — `reports.tsx` + `ReportFilterBar`, `AttendanceReportTab`, `FeeReportTab` (`fromPaise: false` matching `ReportDTOs` already-INR responses, class/section & preset filters, paginated low-attendance & defaulters). Staging/Android verification pending. |
+| User Management (`/admin/users`, `/admin/users/:id`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `733d3f1`, `85fd307` — Paginated directory (`includeArchived=true`), role filters, debounced search, Add User (Teacher sections, Student class/section), Make Primary Admin confirm, Enable/Disable/Archive/Restore lifecycle, inline profile & photo editing. Staging/Android verification pending. |
+| School Settings (`/admin/settings`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `85fd307` — Live theme color swatches + hex input, UPI merchant config, 2MB logo picker upload, `fetchProfile()` sync to `ThemeProvider`. Staging/Android verification pending. |
+| Academic Calendar (`/admin/academic-calendar`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `85fd307` — Month filter, IST `DatePickerField` overrides CRUD (`WORKING` / `HOLIDAY` / `VACATION`, required reason for holidays/vacations). Staging/Android verification pending. |
+| Bulk Import & Fee Import Wizard (`/admin/import`) | IN PROGRESS (Code & Static Checks Done; Staging/Device Pending) | `733d3f1`, `85fd307` — Student/Teacher spreadsheet upload + template & 400 validation CSV sharing (`expo-file-system` + `expo-sharing`), plus 4-step `FeeImportWizard` (`feeImportWizardReducer` + searchable student resolution + reconciliation preview). Staging/Android verification pending. |
 
 ### Phase 5: Super Admin, Push, Polish
 | Item | Status | Notes / Commit |
@@ -100,15 +100,15 @@
 | Timetable | `frontend/src/pages/TimeTable.jsx` | `mobile/app/(app)/timetable.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Offers both mobile-friendly **Day View** cards and horizontal-scroll **Week Grid** matrix; uses modal editor instead of hover popover |
 | Notifications | `frontend/src/pages/Notifications.jsx` | `mobile/app/(app)/notifications.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Pull-to-refresh + explicit Load More pagination + IST day groups + single/bulk read marking + deep-link navigation |
 | Profile | `frontend/src/pages/Profile.jsx` | `mobile/app/(app)/profile.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses `expo-image-picker` (2MB check) + RN full-screen image preview `Modal` + draft field editing + Danger Zone account deletion |
-| Fees | `frontend/src/pages/Fees.jsx` | TBD | TODO | Not started | — |
-| Invoice PDF | `frontend/src/pages/InvoicePage.jsx` | TBD | TODO | Not started | — |
-| Payment Receipt PDF | `frontend/src/pages/PaymentReceiptPage.jsx` | TBD | TODO | Not started | — |
-| Reports | `frontend/src/pages/reports/ReportsDashboard.jsx` | TBD | TODO | Not started | — |
-| User Management | `frontend/src/pages/admin/UserManagement.jsx` | TBD | TODO | Not started | — |
-| Admin User Profile | `frontend/src/pages/admin/AdminUserProfile.jsx` | TBD | TODO | Not started | — |
-| School Settings | `frontend/src/pages/admin/Settings.jsx` | TBD | TODO | Not started | — |
-| Academic Calendar | `frontend/src/pages/admin/AcademicCalendar.jsx` | TBD | TODO | Not started | — |
-| Bulk Import & Fee Wizard | `frontend/src/pages/admin/BulkImport.jsx` | TBD | TODO | Not started | — |
+| Fees | `frontend/src/pages/Fees.jsx` | `mobile/app/(app)/fees.tsx`, `mobile/src/components/fees/UpiPaymentModal.tsx`, `mobile/src/components/fees/PaymentVerification.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Card layout + modals instead of HTML tables; `UpiPaymentModal` pairs `Linking.openURL` (`upi://`) + `react-native-qrcode-svg` QR + `<queries>` Android manifest entry |
+| Invoice PDF | `frontend/src/pages/InvoicePage.jsx` | `mobile/app/(app)/invoices/[invoiceId].tsx`, `mobile/src/lib/feeDocuments.ts` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses HTML template + `expo-print` / `expo-sharing` instead of `@react-pdf/renderer`, plus native preview card and Back navigation |
+| Payment Receipt PDF | `frontend/src/pages/PaymentReceiptPage.jsx` | `mobile/app/(app)/payments/[paymentId].tsx`, `mobile/src/lib/feeDocuments.ts` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses HTML template + `expo-print` / `expo-sharing` instead of `@react-pdf/renderer`, plus native preview card and Back navigation |
+| Reports | `frontend/src/pages/reports/ReportsDashboard.jsx` | `mobile/app/(app)/reports.tsx`, `mobile/src/components/reports/ReportFilterBar.tsx`, `AttendanceReportTab.tsx`, `FeeReportTab.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Preserves backend-INR units (`fromPaise: false`) for `/reports/*`; card lists replace HTML tables |
+| User Management | `frontend/src/pages/admin/UserManagement.jsx` | `mobile/app/(app)/admin/users/index.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Card list + modals; renders explicit `ConfirmDialog` for primary admin handoff; `useDebouncedValue(350)` server search + pagination |
+| Admin User Profile | `frontend/src/pages/admin/AdminUserProfile.jsx` | `mobile/app/(app)/admin/users/[id].tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Inline profile editor + `expo-image-picker` avatar upload + role-specific academic/student metadata cards + Enable/Disable/Archive/Restore actions |
+| School Settings | `frontend/src/pages/admin/Settings.jsx` | `mobile/app/(app)/admin/settings.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Curated theme swatches + hex input, UPI settings, 2MB image picker upload, triggers `fetchProfile()` to refresh `ThemeProvider` shades immediately |
+| Academic Calendar | `frontend/src/pages/admin/AcademicCalendar.jsx` | `mobile/app/(app)/admin/academic-calendar.tsx` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses IST `DatePickerField` modal + month filter + override CRUD cards |
+| Bulk Import & Fee Wizard | `frontend/src/pages/admin/BulkImport.jsx` | `mobile/app/(app)/admin/import.tsx`, `mobile/src/components/admin/FeeImportWizard.tsx`, `mobile/src/lib/csvFiles.ts` | IN PROGRESS (Code & Static Verified) | Staging/Android visual check pending | Uses `expo-document-picker` for spreadsheets and `expo-file-system` `File(Paths.cache)` + `expo-sharing` to share templates & 400 error CSV reports |
 | User Guide | `frontend/src/pages/UserGuide.jsx` | TBD | TODO | Not started | — |
 | Super Admin Screens (12) | `frontend/src/pages/super-admin/*` | TBD | TODO | Not started | — |
 
@@ -169,6 +169,9 @@
 | 2026-12-10 | **Narrow Metro `watchFolders` in `mobile/metro.config.js`:** Watch only `packages/shared` and root `node_modules`. | Watching the entire repo root forces Metro to traverse `frontend/node_modules` and `backend/node_modules`. | Watching entire repo root (causes slow Metro startup/exports). |
 | 2026-12-11 | **Scope & Push Architecture Locked (`BCR-001`):** 1) Keep all 12 Super Admin screens in scope for Phase 5 (built last; release gate decision deferred to user). 2) `BCR-001` uses a separate `DeviceToken` model (plus `ExpoPushTicket` queue) rather than extending `PushSubscription`. | Preserves existing Web Push storage and cleanup paths cleanly while supporting Expo token ownership reassignment, multi-instance receipt verification, and stale-token pruning. | Extending `PushSubscription` with nullable Web Push keys (mixed concerns and awkward unique constraints). |
 | 2026-12-11 | **Pure-JS `DatePickerField` modal (`mobile/src/components/ui/DatePickerField.tsx`):** Build a token-styled calendar grid modal backed by `@schoolchakra/shared` IST helpers instead of adding `@react-native-community/datetimepicker` in Phase 3. | Zero native binary/dev-client rebuild friction across Expo Go, Android, and Expo Web, while guaranteeing consistent `Asia/Kolkata` `YYYY-MM-DD` bounds. Native picker can still be added later if desired. | Installing `@react-native-community/datetimepicker` native module right now. |
+| 2026-12-11 | **Invoice & Receipt PDFs via `expo-print` HTML templates (`mobile/src/lib/feeDocuments.ts`):** Generate A4 invoices and payment receipts from escaped HTML templates via `expo-print` + `expo-sharing`. | `@react-pdf/renderer` targets web/Node DOM APIs cleanly on web, whereas `expo-print` renders pixel-sharp native A4 PDFs and system print sheets across Android/iOS without maintaining parallel canvas renderers. | Attempting `@react-pdf/renderer` shims in React Native or server-side PDF rendering (disallowed under Stage A). |
+| 2026-12-11 | **Android 11+ UPI `<queries>` config plugin (`mobile/plugins/withUpiQueries.js`) + `react-native-qrcode-svg`:** Add `<intent>` query for `upi://` scheme in `AndroidManifest.xml` during prebuild alongside scannable SVG QR fallback. | Android 11+ package visibility blocks `Linking.canOpenURL('upi://...')` / intent resolution without explicit `<queries>` declaration; QR fallback guarantees payment even without a local UPI app. | Relying on `Linking.openURL('upi://...')` alone (breaks `canOpenURL` and app chooser checks on Android 11+). |
+| 2026-12-11 | **CSV template & error export via `expo-file-system` `File(Paths.cache)` + `expo-sharing` (`mobile/src/lib/csvFiles.ts`):** Write CSV text into Expo SDK 58 cache `File` and open native share sheet. | Replaces browser `Blob` + `<a download>` patterns (`BulkImport.jsx`) reliably on Android without storage permission prompts. | Legacy `FileSystem.writeAsStringAsync` API (deprecated in SDK 58's modern `File`/`Paths` API). |
 
 ---
 
@@ -369,6 +372,6 @@ const unregisterDeviceTokenSchema = z.object({
 
 ## 8. Next Steps
 
-1. Run user's Phase 1 + Phase 3 staging test pass against live staging backend & Android device/emulator (`Dashboards`, `Attendance`, `Assignments`, `Academics`, `Timetable`, `Notifications`, `Profile`) and mark verified rows `DONE` after screenshot comparison.
-2. Begin **Phase 4: Finance & Admin** — `Fees` (`/fees`), `UPIPaymentModal` (`upi://` deep link + QR + `<queries>` Android config), `PaymentVerification`, `InvoicePage` & `PaymentReceiptPage` (`expo-print` + `expo-sharing`).
-3. Continue **Phase 4** admin workflows — `Reports`, `UserManagement` & `AdminUserProfile`, `Settings`, `AcademicCalendar`, and `BulkImport` + `FeeImportWizard`.
+1. Run user's Phase 1, Phase 3 & Phase 4 staging test pass against live staging backend & Android dev-client (`Dashboards`, Daily screens, `Fees`, `UPIPaymentModal`, `Invoice`/`Receipt` PDFs, `Reports`, `Users`, `Settings`, `AcademicCalendar`, `BulkImport`) and mark verified rows `DONE` after screenshot comparison.
+2. Begin **Phase 5: Super Admin, Push & Polish** — build `UserGuide` (`/user-guide`), `ReportBugModal`, all 12 `/super-admin/*` screens, plus offline/error states, performance & accessibility passes.
+3. Wire `expo-notifications` push registration & deep-link listeners once `BCR-001` ships on `main`.
