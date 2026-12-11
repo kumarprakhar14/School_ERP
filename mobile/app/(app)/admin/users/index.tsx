@@ -1,0 +1,777 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { router } from 'expo-router';
+import type { AuthUser, ClassSummary, Role } from '@schoolchakra/shared';
+import { Search, Star, User, UserPlus, Users as UsersIcon } from 'lucide-react-native';
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Input,
+  Modal,
+  Select,
+  Text,
+  type BadgeVariant,
+} from '@/components/primitives';
+import { apis } from '@/lib/api';
+import { useAuthStore } from '@/lib/auth';
+import { triggerToast } from '@/lib/toast';
+import { useTheme } from '@/theme/ThemeProvider';
+
+const ROLE_FILTERS: { val: Role; label: string }[] = [
+  { val: 'ADMIN', label: 'ADMIN' },
+  { val: 'TEACHER', label: 'TEACHER' },
+  { val: 'STUDENT', label: 'STUDENT' },
+  { val: 'ACCOUNTS', label: 'ACCOUNTS' },
+];
+
+function useDebounced<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
+
+function getRoleBadgeVariant(role: Role): BadgeVariant {
+  switch (role) {
+    case 'ADMIN':
+      return 'brand';
+    case 'TEACHER':
+      return 'success';
+    case 'ACCOUNTS':
+      return 'warning';
+    case 'STUDENT':
+    default:
+      return 'neutral';
+  }
+}
+
+export default function UserManagementScreen() {
+  const theme = useTheme();
+  const currentUser = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+  const amIPrimary = Boolean(currentUser?.isPrimary);
+
+  const [users, setUsers] = useState<AuthUser[]>([]);
+  const [classes, setClasses] = useState<ClassSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [roleFilter, setRoleFilter] = useState<Role | ''>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounced(searchQuery, 450);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+
+  // Add User modal state
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [roleInput, setRoleInput] = useState<Role>('STUDENT');
+  const [designationInput, setDesignationInput] = useState('');
+  const [classIdInput, setClassIdInput] = useState('');
+  const [sectionIdInput, setSectionIdInput] = useState('');
+  const [teacherSectionIds, setTeacherSectionIds] = useState<string[]>([]);
+
+  // Primary Admin transfer confirmation
+  const [primaryCandidate, setPrimaryCandidate] = useState<AuthUser | null>(null);
+
+  const fetchUsersPage = useCallback(
+    async (targetPage: number, append: boolean) => {
+      if (append) setLoadingMore(true);
+      else if (targetPage === 1) setLoading(true);
+      try {
+        const res = await apis.users.list({
+          ...(roleFilter ? { role: roleFilter } : {}),
+          ...(debouncedSearch.trim() ? { q: debouncedSearch.trim() } : {}),
+          includeArchived: true,
+          page: targetPage,
+          limit: 20,
+        });
+        setUsers((prev) => (append ? [...prev, ...res.data] : res.data));
+        setHasMore(targetPage < (res.pagination?.totalPages ?? 1));
+        setPage(targetPage);
+      } catch {
+        triggerToast('Failed to load users', 'error');
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+        setRefreshing(false);
+      }
+    },
+    [debouncedSearch, roleFilter]
+  );
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const cls = await apis.classes.list();
+        if (active) setClasses(cls);
+      } catch {
+        // Non-blocking
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await apis.users.list({
+          ...(roleFilter ? { role: roleFilter } : {}),
+          ...(debouncedSearch.trim() ? { q: debouncedSearch.trim() } : {}),
+          includeArchived: true,
+          page: 1,
+          limit: 20,
+        });
+        if (!active) return;
+        setUsers(res.data);
+        setHasMore(1 < (res.pagination?.totalPages ?? 1));
+        setPage(1);
+      } catch {
+        if (active) triggerToast('Failed to load users', 'error');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [debouncedSearch, roleFilter]);
+
+  const resetAddForm = () => {
+    setNameInput('');
+    setPasswordInput('');
+    setRoleInput('STUDENT');
+    setDesignationInput('');
+    setClassIdInput('');
+    setSectionIdInput('');
+    setTeacherSectionIds([]);
+  };
+
+  const handleCreateUser = async () => {
+    if (!nameInput.trim()) {
+      triggerToast('Full Name is required', 'error');
+      return;
+    }
+    if (roleInput === 'STUDENT' && !sectionIdInput) {
+      triggerToast('Please select Class and Section for the student', 'error');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await apis.users.create({
+        name: nameInput.trim(),
+        password: passwordInput.trim() || undefined,
+        role: roleInput,
+        profileData:
+          roleInput === 'ADMIN'
+            ? undefined
+            : {
+                ...(designationInput.trim() ? { designation: designationInput.trim() } : {}),
+                ...(sectionIdInput ? { sectionId: sectionIdInput } : {}),
+                ...(teacherSectionIds.length > 0
+                  ? { assignedSectionIds: teacherSectionIds }
+                  : {}),
+              },
+      });
+      triggerToast(`User created! ERP ID is ${res.user.erpId}`, 'success');
+      setShowAddModal(false);
+      resetAddForm();
+      await fetchUsersPage(1, false);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Failed to create user';
+      triggerToast(msg, 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLifecycleAction = async (
+    userId: string,
+    action: 'disable' | 'enable' | 'archive' | 'restore'
+  ) => {
+    try {
+      if (action === 'disable') await apis.users.disable(userId);
+      else if (action === 'enable') await apis.users.enable(userId);
+      else if (action === 'archive') await apis.users.archive(userId);
+      else await apis.users.restore(userId);
+
+      triggerToast(`User ${action}d successfully`, 'success');
+      setUsers((prev) =>
+        prev.map((u) => {
+          if (u.id !== userId) return u;
+          if (action === 'disable') return { ...u, isActive: false };
+          if (action === 'enable') return { ...u, isActive: true };
+          if (action === 'archive') return { ...u, isArchived: true };
+          return { ...u, isArchived: false };
+        })
+      );
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        `Failed to ${action} user`;
+      triggerToast(msg, 'error');
+    }
+  };
+
+  const confirmMakePrimary = async () => {
+    if (!primaryCandidate || !currentUser) return;
+    setIsSubmitting(true);
+    try {
+      await apis.users.update(primaryCandidate.id, { isPrimary: true });
+      triggerToast(`${primaryCandidate.name} is now the primary Admin`, 'success');
+
+      if (currentUser.id === primaryCandidate.id) {
+        setUser({ ...currentUser, isPrimary: true });
+      } else if (amIPrimary) {
+        setUser({ ...currentUser, isPrimary: false });
+      }
+      setPrimaryCandidate(null);
+      await fetchUsersPage(1, false);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Failed to transfer primary status';
+      triggerToast(msg, 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const classOptions = useMemo(
+    () => classes.map((c) => ({ label: `Class ${c.name}`, value: c.id })),
+    [classes]
+  );
+
+  const sectionOptions = useMemo(() => {
+    const cls = classes.find((c) => c.id === classIdInput);
+    return (cls?.sections ?? []).map((s) => ({ label: `Section ${s.name}`, value: s.id }));
+  }, [classIdInput, classes]);
+
+  const toggleTeacherSection = (secId: string) => {
+    setTeacherSectionIds((prev) =>
+      prev.includes(secId) ? prev.filter((id) => id !== secId) : [...prev, secId]
+    );
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              void fetchUsersPage(1, false);
+            }}
+            colors={[theme.blue[600]]}
+          />
+        }
+      >
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <View
+              style={[
+                styles.headerIcon,
+                { backgroundColor: theme.colors.indigo[100], borderColor: theme.colors.indigo[100] },
+              ]}
+            >
+              <UsersIcon size={20} color={theme.colors.indigo[600]} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="h2">User Management</Text>
+              <Text variant="caption" color={theme.colors.gray[500]}>
+                Manage teachers, students, and staff
+              </Text>
+            </View>
+          </View>
+
+          <Button
+            title="Add"
+            size="sm"
+            variant="gradient"
+            leftIcon={<UserPlus size={15} color={theme.colors.white} />}
+            onPress={() => {
+              resetAddForm();
+              setShowAddModal(true);
+            }}
+          />
+        </View>
+
+        <Card padding={3}>
+          <Input
+            placeholder="Search user or ERP ID..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+            {ROLE_FILTERS.map((opt) => {
+              const selected = roleFilter === opt.val;
+              return (
+                <Pressable
+                  key={opt.val}
+                  onPress={() => setRoleFilter(selected ? '' : opt.val)}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: selected ? theme.blue[50] : theme.colors.white,
+                      borderColor: selected ? theme.blue[200] : theme.colors.gray[200],
+                    },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    weight="bold"
+                    color={selected ? theme.blue[700] : theme.colors.gray[500]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Card>
+
+        {loading && page === 1 ? (
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="large" color={theme.blue[600]} />
+          </View>
+        ) : users.length === 0 ? (
+          <Card style={styles.emptyCard}>
+            <Search size={30} color={theme.colors.gray[300]} />
+            <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+              No users found matching your search.
+            </Text>
+          </Card>
+        ) : (
+          <View style={{ gap: 12 }}>
+            {users.map((u) => {
+              const designation = (u.teacherProfile as { designation?: string } | null | undefined)
+                ?.designation;
+              const detailText =
+                u.role === 'TEACHER'
+                  ? designation || 'Teacher'
+                  : u.role === 'STUDENT'
+                    ? 'Student Profile'
+                    : u.role === 'ACCOUNTS'
+                      ? 'Accounts Staff'
+                      : 'Administrator';
+
+              return (
+                <Card
+                  key={u.id}
+                  padding={4}
+                  onPress={() => router.push(`/admin/users/${u.id}` as never)}
+                >
+                  <View style={[styles.userTop, { borderBottomColor: theme.colors.gray[100] }]}>
+                    <View style={[styles.rowCenter, { flex: 1 }]}>
+                      <View style={[styles.avatar, { backgroundColor: theme.colors.gray[100], borderColor: theme.colors.gray[200] }]}>
+                        <User size={18} color={theme.colors.gray[600]} />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 10 }}>
+                        <Text variant="body" weight="bold">{u.name}</Text>
+                        <View style={{ marginTop: 4 }}>
+                          <Badge label={u.role} variant={getRoleBadgeVariant(u.role)} />
+                        </View>
+                      </View>
+                    </View>
+
+                    <Badge
+                      label={
+                        u.isArchived
+                          ? 'Archived'
+                          : u.isActive === false
+                            ? 'Disabled'
+                            : 'Active'
+                      }
+                      variant={
+                        u.isArchived
+                          ? 'neutral'
+                          : u.isActive === false
+                            ? 'danger'
+                            : 'success'
+                      }
+                    />
+                  </View>
+
+                  <View style={[styles.metaBlock, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="caption" color={theme.colors.gray[500]}>ERP ID</Text>
+                      <Text variant="bodySmall" weight="semibold">{u.erpId}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="caption" color={theme.colors.gray[500]}>Details</Text>
+                      <Text variant="bodySmall" color={theme.colors.gray[700]}>{detailText}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.actionsRow}>
+                    {u.role === 'ADMIN' && u.isPrimary ? (
+                      <View
+                        style={[
+                          styles.primaryTag,
+                          { backgroundColor: theme.colors.amber[100], borderColor: theme.colors.amber[200] },
+                        ]}
+                      >
+                        <Star size={13} color={theme.colors.amber[700]} />
+                        <Text variant="caption" weight="bold" color={theme.colors.amber[800]} style={{ marginLeft: 5 }}>
+                          Primary Admin
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {u.role === 'ADMIN' && !u.isPrimary && amIPrimary ? (
+                      <Button
+                        title="Make Primary"
+                        size="sm"
+                        variant="outline"
+                        onPress={() => setPrimaryCandidate(u)}
+                        style={{ flex: 1 }}
+                      />
+                    ) : null}
+
+                    {!u.isPrimary ? (
+                      <>
+                        {u.isArchived ? (
+                          <Button
+                            title="Restore"
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => handleLifecycleAction(u.id, 'restore')}
+                            style={{ flex: 1 }}
+                          />
+                        ) : (
+                          <Button
+                            title="Archive"
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => handleLifecycleAction(u.id, 'archive')}
+                            style={{ flex: 1 }}
+                          />
+                        )}
+
+                        {!u.isArchived ? (
+                          u.isActive !== false ? (
+                            <Button
+                              title="Disable"
+                              size="sm"
+                              variant="danger"
+                              onPress={() => handleLifecycleAction(u.id, 'disable')}
+                              style={{ flex: 1 }}
+                            />
+                          ) : (
+                            <Button
+                              title="Enable"
+                              size="sm"
+                              onPress={() => handleLifecycleAction(u.id, 'enable')}
+                              style={{ flex: 1, backgroundColor: theme.colors.emerald[600] }}
+                            />
+                          )
+                        ) : null}
+                      </>
+                    ) : null}
+                  </View>
+                </Card>
+              );
+            })}
+
+            {hasMore ? (
+              <Button
+                title={loadingMore ? 'Loading...' : 'Load More'}
+                size="sm"
+                variant="secondary"
+                loading={loadingMore}
+                disabled={loadingMore}
+                onPress={() => fetchUsersPage(page + 1, true)}
+                fullWidth
+              />
+            ) : null}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Add User Modal */}
+      <Modal
+        visible={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Add New User"
+      >
+        <View style={{ gap: 12 }}>
+          <Input
+            label="Full Name"
+            required
+            placeholder="John Doe"
+            value={nameInput}
+            onChangeText={setNameInput}
+          />
+          <Input
+            label="Password"
+            isPassword
+            placeholder="(Default: password123)"
+            value={passwordInput}
+            onChangeText={setPasswordInput}
+          />
+          <Select
+            label="Role"
+            value={roleInput}
+            options={[
+              { label: 'Student', value: 'STUDENT' },
+              { label: 'Teacher', value: 'TEACHER' },
+              { label: 'Accounts', value: 'ACCOUNTS' },
+              { label: 'Admin', value: 'ADMIN' },
+            ]}
+            onChange={(r) => setRoleInput(r as Role)}
+          />
+
+          {roleInput === 'TEACHER' ? (
+            <View
+              style={[
+                styles.rolePanel,
+                { backgroundColor: theme.colors.emerald[50], borderColor: theme.colors.emerald[100] },
+              ]}
+            >
+              <Input
+                label="Designation"
+                placeholder="e.g. Science Teacher"
+                value={designationInput}
+                onChangeText={setDesignationInput}
+              />
+              <Text variant="label" style={{ marginTop: 4 }}>Assign Sections</Text>
+              {classes.length === 0 ? (
+                <Text variant="caption" color={theme.colors.gray[400]}>No classes available</Text>
+              ) : (
+                <View style={{ gap: 8 }}>
+                  {classes.map((cls) => (
+                    <View key={cls.id}>
+                      <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>
+                        CLASS {cls.name}
+                      </Text>
+                      <View style={styles.secChipsWrap}>
+                        {(cls.sections ?? []).map((sec) => {
+                          const selected = teacherSectionIds.includes(sec.id);
+                          return (
+                            <Pressable
+                              key={sec.id}
+                              onPress={() => toggleTeacherSection(sec.id)}
+                              style={[
+                                styles.secChip,
+                                {
+                                  backgroundColor: selected
+                                    ? theme.colors.emerald[100]
+                                    : theme.colors.white,
+                                  borderColor: selected
+                                    ? theme.colors.emerald[500]
+                                    : theme.colors.gray[200],
+                                },
+                              ]}
+                            >
+                              <Text
+                                variant="caption"
+                                weight="semibold"
+                                color={selected ? theme.colors.emerald[700] : theme.colors.gray[600]}
+                              >
+                                Section {sec.name}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : null}
+
+          {roleInput === 'STUDENT' ? (
+            <View
+              style={[
+                styles.rolePanel,
+                { backgroundColor: theme.blue[50], borderColor: theme.blue[100] },
+              ]}
+            >
+              <Select
+                label="Class"
+                placeholder="Select Class..."
+                value={classIdInput}
+                options={classOptions}
+                onChange={(val) => {
+                  setClassIdInput(val);
+                  setSectionIdInput('');
+                }}
+              />
+              <Select
+                label="Section"
+                placeholder="Select Section..."
+                value={sectionIdInput}
+                options={sectionOptions}
+                disabled={!classIdInput}
+                onChange={setSectionIdInput}
+              />
+            </View>
+          ) : null}
+
+          <View style={styles.modalActions}>
+            <Button
+              title="Cancel"
+              variant="secondary"
+              onPress={() => setShowAddModal(false)}
+              style={{ flex: 1 }}
+            />
+            <Button
+              title="Create User"
+              loading={isSubmitting}
+              disabled={isSubmitting}
+              onPress={handleCreateUser}
+              style={{ flex: 1 }}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(primaryCandidate)}
+        title="Transfer Primary Admin"
+        message={`Are you sure you want to make ${primaryCandidate?.name || ''} the Primary Admin? You will lose primary admin privileges.`}
+        confirmText="Confirm Transfer"
+        variant="primary"
+        isLoading={isSubmitting}
+        onConfirm={confirmMakePrimary}
+        onCancel={() => setPrimaryCandidate(null)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrollContent: {
+    paddingBottom: 28,
+    gap: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  headerIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  loadingWrap: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyCard: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  userTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+  },
+  rowCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaBlock: {
+    flexDirection: 'row',
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 12,
+    marginTop: 10,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  primaryTag: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  rolePanel: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 10,
+  },
+  secChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  secChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 6,
+  },
+});
