@@ -18,6 +18,8 @@ export interface AuthUser {
   isPrimary?: boolean;
   isActive?: boolean;
   isArchived?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
   schoolSettings?: SchoolSettings | null;
   schoolName?: string | null;
   schoolCode?: string | null;

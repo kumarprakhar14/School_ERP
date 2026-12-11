@@ -63,4 +63,31 @@ describe('createDomainApis', () => {
       profileData: { sectionId: 'sec-1' },
     });
   });
+
+  it('sends bug screenshots as multiple multipart parts and forwards simulatePayment result', async () => {
+    const api = createMockAxios();
+    const domains = createDomainApis(api);
+
+    await domains.bugs.create({
+      title: 'Layout clipped',
+      description: 'Button clipped on small screen',
+      screenshots: [
+        { uri: 'file:///tmp/s1.jpg', name: 's1.jpg', type: 'image/jpeg' },
+        { uri: 'file:///tmp/s2.jpg', name: 's2.jpg', type: 'image/jpeg' },
+      ],
+    });
+
+    expect(api.post).toHaveBeenCalledWith(
+      '/bugs',
+      expect.any(FormData),
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    const bugForm = api.post.mock.calls[0]![1] as FormData;
+    expect(bugForm.getAll('screenshots')).toHaveLength(2);
+
+    await domains.billing.simulatePayment('order-99', 'SUCCESS');
+    expect(api.post).toHaveBeenLastCalledWith('/billing/orders/order-99/simulate', {
+      result: 'SUCCESS',
+    });
+  });
 });

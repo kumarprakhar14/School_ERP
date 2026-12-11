@@ -7,10 +7,15 @@ import type {
   BugStatus,
   CreateNoticePayload,
   DashboardStatsResponse,
+  FeatureDiagnosticsResponse,
   FeatureItem,
+  FeatureOverrideItem,
+  GlobalFeatureFlagItem,
   NoticeItem,
   NotificationsListResponse,
   PaginationParams,
+  PlanFeatureMappingItem,
+  SchoolSubscriptionItem,
   SearchResultItem,
   SubscriptionPlanItem,
   UpdateNoticePayload,
@@ -191,34 +196,34 @@ export function createCommunicationAndPlatformApis(api: AxiosInstance) {
     },
 
     planFeatures: {
-      listForPlan: async (planId: string): Promise<unknown[]> => {
-        const res = await api.get<unknown[]>(`/plan-features/${planId}`);
+      listForPlan: async (planId: string): Promise<PlanFeatureMappingItem[]> => {
+        const res = await api.get<PlanFeatureMappingItem[]>(`/plan-features/${planId}`);
         return res.data;
       },
-      create: async (data: Record<string, unknown>): Promise<unknown> => {
-        const res = await api.post('/plan-features', data);
+      create: async (data: Record<string, unknown>): Promise<PlanFeatureMappingItem> => {
+        const res = await api.post<PlanFeatureMappingItem>('/plan-features', data);
         return res.data;
       },
-      update: async (id: string, data: Record<string, unknown>): Promise<unknown> => {
-        const res = await api.put(`/plan-features/${id}`, data);
+      update: async (id: string, data: Record<string, unknown>): Promise<PlanFeatureMappingItem> => {
+        const res = await api.put<PlanFeatureMappingItem>(`/plan-features/${id}`, data);
         return res.data;
       },
-      remove: async (id: string): Promise<unknown> => {
-        const res = await api.delete(`/plan-features/${id}`);
+      remove: async (id: string): Promise<ApiMessageResponse> => {
+        const res = await api.delete<ApiMessageResponse>(`/plan-features/${id}`);
         return res.data;
       },
     },
 
     diagnostics: {
-      getSchoolFeatures: async (schoolId: string): Promise<Record<string, unknown>> => {
-        const res = await api.get<Record<string, unknown>>(`/diagnostics/features/${schoolId}`);
+      getSchoolFeatures: async (schoolId: string): Promise<FeatureDiagnosticsResponse> => {
+        const res = await api.get<FeatureDiagnosticsResponse>(`/diagnostics/features/${schoolId}`);
         return res.data;
       },
     },
 
     subscriptions: {
-      getForSchool: async (schoolId: string): Promise<unknown[]> => {
-        const res = await api.get<unknown[]>(`/subscriptions/schools/${schoolId}`);
+      getForSchool: async (schoolId: string): Promise<SchoolSubscriptionItem[]> => {
+        const res = await api.get<SchoolSubscriptionItem[]>(`/subscriptions/schools/${schoolId}`);
         return res.data;
       },
       assignPlan: async (schoolId: string, data: Record<string, unknown>): Promise<unknown> => {
@@ -229,20 +234,20 @@ export function createCommunicationAndPlatformApis(api: AxiosInstance) {
         const res = await api.post(`/subscriptions/schools/${schoolId}/suspend`, data);
         return res.data;
       },
-      reactivate: async (schoolId: string): Promise<unknown> => {
-        const res = await api.post(`/subscriptions/schools/${schoolId}/reactivate`);
+      reactivate: async (schoolId: string, data?: Record<string, unknown>): Promise<unknown> => {
+        const res = await api.post(`/subscriptions/schools/${schoolId}/reactivate`, data);
         return res.data;
       },
-      cancel: async (schoolId: string): Promise<unknown> => {
-        const res = await api.post(`/subscriptions/schools/${schoolId}/cancel`);
+      cancel: async (schoolId: string, data?: Record<string, unknown>): Promise<unknown> => {
+        const res = await api.post(`/subscriptions/schools/${schoolId}/cancel`, data);
         return res.data;
       },
       extend: async (schoolId: string, data: Record<string, unknown>): Promise<unknown> => {
         const res = await api.post(`/subscriptions/schools/${schoolId}/extend`, data);
         return res.data;
       },
-      getOverrides: async (schoolId: string): Promise<unknown[]> => {
-        const res = await api.get<unknown[]>(`/subscriptions/overrides/${schoolId}`);
+      getOverrides: async (schoolId: string): Promise<FeatureOverrideItem[]> => {
+        const res = await api.get<FeatureOverrideItem[]>(`/subscriptions/overrides/${schoolId}`);
         return res.data;
       },
       createOverride: async (schoolId: string, data: Record<string, unknown>): Promise<unknown> => {
@@ -253,8 +258,8 @@ export function createCommunicationAndPlatformApis(api: AxiosInstance) {
         const res = await api.put(`/subscriptions/overrides/${overrideId}/archive`);
         return res.data;
       },
-      getGlobalFlags: async (): Promise<unknown[]> => {
-        const res = await api.get<unknown[]>('/subscriptions/global-flags');
+      getGlobalFlags: async (): Promise<GlobalFeatureFlagItem[]> => {
+        const res = await api.get<GlobalFeatureFlagItem[]>('/subscriptions/global-flags');
         return res.data;
       },
       createGlobalFlag: async (data: Record<string, unknown>): Promise<unknown> => {
@@ -287,8 +292,11 @@ export function createCommunicationAndPlatformApis(api: AxiosInstance) {
         const res = await api.post(`/billing/orders/${orderId}/cancel`);
         return res.data;
       },
-      simulatePayment: async (orderId: string): Promise<unknown> => {
-        const res = await api.post(`/billing/orders/${orderId}/simulate`);
+      simulatePayment: async (
+        orderId: string,
+        result: 'SUCCESS' | 'FAILED' = 'SUCCESS'
+      ): Promise<unknown> => {
+        const res = await api.post(`/billing/orders/${orderId}/simulate`, { result });
         return res.data;
       },
     },

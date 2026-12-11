@@ -552,7 +552,13 @@ export interface BugReportItem {
   screenshots: string[];
   status: BugStatus;
   createdAt: string;
-  reportedBy?: Pick<AuthUser, 'id' | 'name' | 'erpId' | 'role'>;
+  reportedBy?: {
+    id: string;
+    name: string;
+    erpId?: string;
+    role: Role;
+    school?: { name?: string } | null;
+  };
 }
 
 export type FeeImportStatus =
@@ -591,6 +597,28 @@ export interface FeeImportPreviewSummary {
 // Subscriptions, Plans, Features & Billing
 // ---------------------------------------------------------------------------
 
+export interface FeatureItem {
+  id: string;
+  key: string;
+  name: string;
+  category: string;
+  description?: string | null;
+  icon?: string | null;
+  displayOrder?: number;
+  isCore?: boolean;
+  isActive?: boolean;
+}
+
+export interface PlanFeatureMappingItem {
+  id: string;
+  planId: string;
+  featureId: string;
+  isEnabled: boolean;
+  limitValue?: number | null;
+  limitUnit?: string | null;
+  feature: FeatureItem;
+}
+
 export interface SubscriptionPlanItem {
   id: string;
   name: string;
@@ -599,6 +627,7 @@ export interface SubscriptionPlanItem {
   isDefault?: boolean;
   isPublic?: boolean;
   isActive?: boolean;
+  displayOrder?: number;
   pricing?: Array<{
     id: string;
     interval: string;
@@ -606,16 +635,51 @@ export interface SubscriptionPlanItem {
     currency: string;
     isActive: boolean;
   }>;
+  features?: PlanFeatureMappingItem[];
 }
 
-export interface FeatureItem {
+export interface SchoolSubscriptionItem {
   id: string;
-  key: string;
-  name: string;
-  category: string;
-  description?: string | null;
-  isCore?: boolean;
-  isActive?: boolean;
+  planId: string;
+  status: string;
+  startsAt: string;
+  expiresAt?: string | null;
+  notes?: string | null;
+  plan: { id?: string; name: string };
+  activatedBy?: { name: string } | null;
+}
+
+export interface FeatureOverrideItem {
+  id: string;
+  featureId: string;
+  isEnabled: boolean;
+  limitValue?: number | null;
+  reason?: string | null;
+  isActive: boolean;
+  feature: FeatureItem;
+}
+
+export interface GlobalFeatureFlagItem {
+  id: string;
+  featureId: string;
+  isEnabled: boolean;
+  reason?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedBy?: { name?: string } | null;
+  feature: FeatureItem;
+}
+
+export interface FeatureEvaluationEntry {
+  enabled: boolean;
+  source: string;
+  code: string;
+  message?: string;
+  limit?: { value: number; unit: string } | null;
+}
+
+export interface FeatureDiagnosticsResponse {
+  evaluations: Record<string, FeatureEvaluationEntry>;
 }
 
 export interface BillingOrderItem {
@@ -623,8 +687,14 @@ export interface BillingOrderItem {
   schoolId: string;
   planPricingId: string;
   purpose: string;
+  provider?: string | null;
   amount: number | string;
   currency: string;
   status: string;
   createdAt: string;
+  school?: { id?: string; name: string; code?: string } | null;
+  planPricing?: {
+    interval?: string;
+    plan?: { name?: string } | null;
+  } | null;
 }
