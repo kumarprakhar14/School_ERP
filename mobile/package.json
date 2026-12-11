@@ -7,6 +7,11 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "web": "expo start --web",
+    "prebuild:android": "expo prebuild --platform android",
+    "eas:build:dev": "eas build --platform android --profile development",
+    "eas:build:preview": "eas build --platform android --profile preview",
+    "eas:build:internal": "eas build --platform android --profile internal",
+    "eas:submit:internal": "eas submit --platform android --profile internal",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

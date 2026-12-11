@@ -9,6 +9,14 @@ export function getApiBaseUrl(): string {
   if (configured) {
     return configured.replace(/\/+$/, '');
   }
+
+  const isDev = typeof __DEV__ === 'undefined' ? true : __DEV__;
+  if (!isDev) {
+    console.warn(
+      'EXPO_PUBLIC_API_URL is not set in a release build; API calls require explicit staging/production env config.'
+    );
+  }
+
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:5000/api';
   }
