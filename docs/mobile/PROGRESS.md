@@ -4,8 +4,8 @@
 
 ## 1. Current Status
 
-- **Current Phase:** Phase 5 — Super Admin, Guide & Polish (Implemented & Bundled; Push BLOCKED on BCR-001; Staging/Emulator Verification Pending)
-- **Current Task:** Implemented `ReportBugModal` (wired in `AppShell.tsx` with up to 3 screenshots), upgraded `/user-guide` (`MarkdownView` + bundled 6 role guides + AsyncStorage dark mode + TOC modal), built all 12 `/super-admin/*` screens (`SuperAdminDashboard`, `SchoolsManagement`, `SchoolDetail` + `SchoolSubscriptionTab` + `SchoolBillingTab`, `SubscriptionPlans`, `PlanFeatures`, `FeaturesRegistry`, `SubscriptionCatalog`, `BillingManagement`, `SuperAdminManagement`, `BugReports`, `GlobalFeatureFlags`, `SuperAdminProfile`) plus `SUPER_ADMIN` layout guard & `/` redirect, and added `OfflineBanner` network status monitor + heading/button accessibility attributes. Verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `49/49` unit tests (`45` shared + `4` mobile), and Android `.hbc` Metro bundle (`3823` modules). Live staging, device parity, and Push Notifications (`BCR-001`) remain pending.
+- **Current Phase:** Phase 6 — Release Readiness (Config, Flow Tests & Checklists Done; Staging E2E & EAS Internal Build Pending User Run)
+- **Current Task:** Added `mobile/eas.json` (`development`, `preview`, `internal`, `production` build profiles + `internal` Play track submit config), pinned `android.versionCode: 1`, disabled unused `RECORD_AUDIO` permission via `expo-image-picker` options & `android.blockedPermissions`, hardened release env warning in `mobile/src/lib/env.ts`, added 4 critical journey flow tests (`packages/shared/tests/criticalJourneys.test.ts`) + 5 Android release config tests (`mobile/tests/releaseConfig.test.ts`), and documented `docs/mobile/PLAY_STORE_CHECKLIST.md` & `docs/mobile/STAGING_E2E_GUIDE.md`. Verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `58/58` tests (`49` shared + `9` mobile), `expo config --type introspect --json` (`versionCode: 1`, no `RECORD_AUDIO`), and Android `.hbc` Metro bundle (`3823` modules). Live staging E2E test pass, Play Store visual assets (`512x512` / `1024x500`), and EAS build/submit require user credentials outside sandbox.
 - **Last Updated:** 2026-12-11
 - **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
 
@@ -79,9 +79,10 @@
 ### Phase 6: Release Readiness
 | Item | Status | Notes / Commit |
 |---|---|---|
-| EAS build profiles (`eas.json`) & app config/versioning | TODO | — |
-| Play Store listing assets checklist | TODO | — |
-| Staging end-to-end test pass & internal testing build | TODO | — |
+| EAS build profiles (`eas.json`) & app config/versioning | DONE | `5c6e9f5` — `mobile/eas.json` (`development`, `preview`, `internal`, `production`), `android.versionCode: 1`, minimal permissions (`RECORD_AUDIO` removed/blocked, verified in `expo config --type introspect --json`), release config Vitest suite (`5/5` passing). |
+| Play Store listing assets checklist | DONE | `c1d0cc5` — `docs/mobile/PLAY_STORE_CHECKLIST.md` (notes `500x500` -> `512x512` / `1024x1024` icon upgrade, `1024x500` feature graphic, phone screenshots, Data Safety, EAS/Play signing workflow). |
+| Critical journey flow tests & staging E2E guide | IN PROGRESS (Flow Tests Done; Live Staging Run Pending) | `68cade2`, `c1d0cc5` — 4 critical journey flow tests passing (`49/49` shared + `9/9` mobile = `58/58`) and `docs/mobile/STAGING_E2E_GUIDE.md`; live staging & Android dev-client run pending user execution. |
+| Internal testing build (`eas build --profile internal`) | TODO (Requires User EAS/Play Credentials) | Trigger via `npm --workspace=@schoolchakra/mobile run eas:build:internal` & `eas:submit:internal` once EAS env vars (`EXPO_PUBLIC_API_URL`) and signing/Play credentials are attached outside sandbox. |
 
 ---
 
@@ -187,6 +188,7 @@
 | 2026-12-11 | **CSV template & error export via `expo-file-system` `File(Paths.cache)` + `expo-sharing` (`mobile/src/lib/csvFiles.ts`):** Write CSV text into Expo SDK 58 cache `File` and open native share sheet. | Replaces browser `Blob` + `<a download>` patterns (`BulkImport.jsx`) reliably on Android without storage permission prompts. | Legacy `FileSystem.writeAsStringAsync` API (deprecated in SDK 58's modern `File`/`Paths` API). |
 | 2026-12-11 | **Bundled offline User Guide + pure-RN `MarkdownView` (`mobile/src/components/ui/MarkdownView.tsx`, `mobile/src/content/guides/index.ts`):** Parse and render all 6 `.md` guides natively using design tokens without third-party markdown libraries. | Works offline without fetching `/docs/*.md` over HTTP, supports dark/light persistence + TOC heading scroll offsets, and avoids React 19 peer dependency conflicts in third-party RN markdown packages. | Installing `react-native-markdown-display` (unmaintained for React 19) or `WebView` HTML rendering. |
 | 2026-12-11 | **Passive `OfflineBanner` via Axios interceptors + `AppState` `/health` check (`mobile/src/lib/networkStatus.ts`):** Detect network/server unreachability and provide one-tap Retry in `AppShell`. | Works immediately across Expo Web and Android dev-client without adding another native module before Phase 6 prebuild/EAS setup. | Installing `@react-native-community/netinfo` (can still be layered in Phase 6 if OS-level cellular/Wi-Fi state is desired). |
+| 2026-12-11 | **EAS `appVersionSource: "local"` + stripped `RECORD_AUDIO` permission (`mobile/eas.json`, `mobile/app.json`):** Pin `version: "1.0.0"` + `android.versionCode: 1` locally in `app.json` and disable microphone/camera permissions on `expo-image-picker` alongside `android.blockedPermissions`. | Lets EAS read initial versioning directly before `eas init` and prevents Google Play rejection for unused `RECORD_AUDIO` permissions on a school ERP app. | Leaving `expo-image-picker` default permissions (injects `RECORD_AUDIO`) or `"remote"` version source before `eas init`. |
 
 ---
 
@@ -366,7 +368,7 @@ const unregisterDeviceTokenSchema = z.object({
 
 #### 7. Manual Setup Checklist (EAS / FCM Credentials — Required Before Production Push Testing)
 
-- [ ] **Firebase Project & Android App:** Create/open Firebase project, register Android app with exact `android.package` (`com.schoolchakra.mobile`, matching `mobile/app.json`), enable **Firebase Cloud Messaging API (V1)**.
+- [ ] **Firebase Project & Android App:** Create/open Firebase project, register Android app with exact `android.package` (`com.schoolchakra.app`, matching `mobile/app.json`), enable **Firebase Cloud Messaging API (V1)**.
 - [ ] **FCM V1 Service Account Key in EAS:** Generate a Firebase Service Account JSON key (Project Settings -> Service Accounts) and upload it to Expo EAS (`eas credentials` -> `Android` -> `Push Notifications` -> upload FCM V1 key). *(Never commit JSON key or `google-services.json` to git.)*
 - [ ] **`google-services.json` (if native Firebase messaging metadata needed):** Place locally untracked for `eas build` / EAS file secret and confirm `.gitignore` exclusion.
 - [ ] **Expo Push Security (optional, recommended):** If Enhanced Push Security is turned on in Expo dashboard, create an `EXPO_ACCESS_TOKEN` and add it to backend `.env` / Render environment (`config.expoAccessToken`).
@@ -387,6 +389,6 @@ const unregisterDeviceTokenSchema = z.object({
 
 ## 8. Next Steps
 
-1. Ship `BCR-001` on `main` and wire `expo-notifications` token registration & tap deep-link listeners on mobile to unblock Push Notifications.
-2. Run user's staging backend + Android dev-client verification pass across Phases 1, 3, 4, and 5 (`Dashboards`, Daily screens, Finance & Admin, `UserGuide`, `ReportBugModal`, and all 12 `/super-admin/*` screens) and mark verified rows `DONE` after screenshot comparison.
-3. Begin **Phase 6: Release Readiness** — configure `eas.json` profiles, versioning, Play Store listing assets checklist, and run staging end-to-end tests for an internal testing build.
+1. Configure EAS environment variables (`EXPO_PUBLIC_API_URL` for `preview`/`production`) + `npx eas init` outside sandbox, and export Play Store `512x512` (`1024x1024` adaptive) icon + `1024x500` feature graphic per `docs/mobile/PLAY_STORE_CHECKLIST.md`.
+2. Execute `docs/mobile/STAGING_E2E_GUIDE.md` against the staging backend on an Android dev-client/preview build, capture mobile screenshots, and update Parity Table rows from `IN PROGRESS` to `DONE`.
+3. Ship `BCR-001` on `main` (unblocking `expo-notifications`), upload Play signing/FCM credentials to EAS, and trigger `eas build --platform android --profile internal` + `eas submit` to Play Console internal testing.
