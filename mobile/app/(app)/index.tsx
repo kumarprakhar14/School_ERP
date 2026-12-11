@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import {
   resolveDashboardNoticeAudiencePayload,
   type AcademicCalendarStatusResponse,
@@ -9,8 +9,7 @@ import {
   type NoticeItem,
   type Role,
 } from '@schoolchakra/shared';
-import { Building2 } from 'lucide-react-native';
-import { Badge, Button, Card, ConfirmDialog, Text } from '@/components/primitives';
+import { ConfirmDialog } from '@/components/primitives';
 import { AccountsDashboard } from '@/components/dashboard/AccountsDashboard';
 import { AdminDashboard } from '@/components/dashboard/AdminDashboard';
 import { FallbackDashboard } from '@/components/dashboard/FallbackDashboard';
@@ -197,32 +196,7 @@ export default function DashboardScreen() {
 
   // Super Admin portal screen lives in Phase 5 (/super-admin)
   if (user.role === 'SUPER_ADMIN') {
-    return (
-      <View style={styles.centerContainer}>
-        <Card style={{ width: '100%', maxWidth: 420, alignItems: 'center', paddingVertical: 28 }}>
-          <View style={[styles.superIcon, { backgroundColor: theme.blue[50] }]}>
-            <Building2 size={28} color={theme.blue[600]} />
-          </View>
-          <Badge label="SUPER_ADMIN" variant="brand" style={{ marginTop: 14, alignSelf: 'center' }} />
-          <Text variant="h3" align="center" style={{ marginTop: 10 }}>
-            Platform Super Admin
-          </Text>
-          <Text
-            variant="bodySmall"
-            color={theme.colors.gray[500]}
-            align="center"
-            style={{ marginTop: 8, marginBottom: 18 }}
-          >
-            Platform management screens (Schools, Plans, Billing, Bugs, Flags) are scheduled for
-            Phase 5.
-          </Text>
-          <Button
-            title="Open Super Admin Workspace"
-            onPress={() => router.push('/super-admin' as never)}
-          />
-        </Card>
-      </View>
-    );
+    return <Redirect href="/super-admin" />;
   }
 
   if (user.role === 'ACCOUNTS') {
@@ -308,12 +282,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 48,
-  },
-  superIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
