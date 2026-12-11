@@ -1,226 +1,318 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { DEFAULT_SCHOOL_THEME_COLOR, type ThemeShade } from '@schoolchakra/shared';
-import { Palette, RotateCcw } from 'lucide-react-native';
-import { Badge, Button, Card, Text } from '@/components/primitives';
-import { ROLE_NAV_ITEMS } from '@/components/shell/NavConfig';
+import {
+  resolveDashboardNoticeAudiencePayload,
+  type AcademicCalendarStatusResponse,
+  type AdminDashboardStats,
+  type DashboardStatsResponse,
+  type NoticeItem,
+  type Role,
+} from '@schoolchakra/shared';
+import { Building2 } from 'lucide-react-native';
+import { Badge, Button, Card, ConfirmDialog, Text } from '@/components/primitives';
+import { AccountsDashboard } from '@/components/dashboard/AccountsDashboard';
+import { AdminDashboard } from '@/components/dashboard/AdminDashboard';
+import { FallbackDashboard } from '@/components/dashboard/FallbackDashboard';
+import { GeneralDashboard } from '@/components/dashboard/GeneralDashboard';
+import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
+import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
 
-const SHADE_KEYS: ThemeShade[] = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+function normalizeAdminStats(raw: DashboardStatsResponse): AdminDashboardStats {
+  return {
+    isNewSchool: Boolean(raw.isNewSchool),
+    studentCount: Number(raw.studentCount ?? 0),
+    teacherCount: Number(raw.teacherCount ?? 0),
+    classCount: Number(raw.classCount ?? 0),
+    attendanceTodayRate: Number(raw.attendanceTodayRate ?? 0),
+    feesCollected: Number(raw.feesCollected ?? 0),
+    pendingFees: Number(raw.pendingFees ?? 0),
+    schoolHealth: raw.schoolHealth ?? {
+      attendance: 'Pending Marking',
+      fees: 'No Records',
+      pendingActionsCount: 0,
+    },
+    actionCenter: raw.actionCenter ?? {
+      attendancePendingCount: 0,
+      pendingFeeRecordsCount: 0,
+      recentNoticesText: 'No recent notices published',
+      recentImportsText: 'No recent data imports',
+    },
+    academicSnapshot: Array.isArray(raw.academicSnapshot) ? raw.academicSnapshot : [],
+    attendanceSnapshot: Array.isArray(raw.attendanceSnapshot) ? raw.attendanceSnapshot : [],
+    financialSnapshot: raw.financialSnapshot ?? {
+      feesCollected: Number(raw.feesCollected ?? 0),
+      pendingFees: Number(raw.pendingFees ?? 0),
+      collectionRate: 0,
+    },
+    activities: Array.isArray(raw.activities) ? raw.activities : [],
+  };
+}
 
-const SAMPLE_SCHOOL_THEMES = [
-  { label: 'Default Blue', color: '#3b82f6' },
-  { label: 'Emerald', color: '#10b981' },
-  { label: 'Crimson', color: '#dc2626' },
-  { label: 'Indigo', color: '#4f46e5' },
-  { label: 'Amber', color: '#d97706' },
-];
-
-export default function DashboardHomeScreen() {
+export default function DashboardScreen() {
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
 
+  const [notices, setNotices] = useState<NoticeItem[]>([]);
+  const [stats, setStats] = useState<DashboardStatsResponse | null>(null);
+  const [calendarStatus, setCalendarStatus] =
+    useState<AcademicCalendarStatusResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Notice composer state
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [targetRoles, setTargetRoles] = useState<Role[]>([]);
+  const [posting, setPosting] = useState(false);
+  const [isDispatchExpanded, setIsDispatchExpanded] = useState(false);
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+
+  // Delete dialog state
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchDashboardData = useCallback(async (isRefresh = false) => {
+    if (!user || user.role === 'ACCOUNTS' || user.role === 'SUPER_ADMIN') {
+      return;
+    }
+
+    if (isRefresh) setRefreshing(true);
+    try {
+      const [noticesRes, statsRes, calRes] = await Promise.all([
+        apis.notices.list(),
+        apis.dashboard.getStats().catch(() => null),
+        apis.academicCalendar.getTodayStatus().catch(() => null),
+      ]);
+      setNotices(noticesRes.data);
+      setStats(statsRes);
+      setCalendarStatus(calRes?.data ?? null);
+    } catch {
+      if (!isRefresh) setStats(null);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || user.role === 'ACCOUNTS' || user.role === 'SUPER_ADMIN') {
+      return;
+    }
+    let active = true;
+    void (async () => {
+      try {
+        const [noticesRes, statsRes, calRes] = await Promise.all([
+          apis.notices.list(),
+          apis.dashboard.getStats().catch(() => null),
+          apis.academicCalendar.getTodayStatus().catch(() => null),
+        ]);
+        if (!active) return;
+        setNotices(noticesRes.data);
+        setStats(statsRes);
+        setCalendarStatus(calRes?.data ?? null);
+      } catch {
+        if (active) setStats(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const resetNoticeForm = () => {
+    setEditingNoticeId(null);
+    setTitle('');
+    setContent('');
+    setTargetRoles([]);
+    setIsDispatchExpanded(false);
+  };
+
+  const handlePostNotice = async () => {
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+    if (!trimmedTitle || !trimmedContent) return;
+
+    setPosting(true);
+    try {
+      const payloadRoles = resolveDashboardNoticeAudiencePayload(targetRoles);
+      if (editingNoticeId) {
+        await apis.notices.update(editingNoticeId, {
+          title: trimmedTitle,
+          content: trimmedContent,
+          targetRoles: payloadRoles,
+        });
+        triggerToast('Notice updated successfully', 'success');
+      } else {
+        await apis.notices.create({
+          title: trimmedTitle,
+          content: trimmedContent,
+          targetRoles: payloadRoles,
+        });
+        triggerToast('Notice posted successfully', 'success');
+      }
+      resetNoticeForm();
+      await fetchDashboardData(true);
+    } catch {
+      triggerToast(
+        editingNoticeId ? 'Failed to update notice' : 'Failed to post notice',
+        'error'
+      );
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const handleStartEditNotice = (notice: NoticeItem) => {
+    setEditingNoticeId(notice.id);
+    setTitle(notice.title);
+    setContent(notice.content);
+    setTargetRoles(notice.targetRoles ?? []);
+    setIsDispatchExpanded(true);
+  };
+
+  const confirmDeleteNotice = async () => {
+    if (!deleteConfirmId) return;
+    setDeleting(true);
+    try {
+      await apis.notices.remove(deleteConfirmId);
+      triggerToast('Notice deleted successfully', 'success');
+      if (editingNoticeId === deleteConfirmId) {
+        resetNoticeForm();
+      }
+      await fetchDashboardData(true);
+    } catch {
+      triggerToast('Failed to delete notice', 'error');
+    } finally {
+      setDeleting(false);
+      setDeleteConfirmId(null);
+    }
+  };
+
   if (!user) return null;
 
-  const schoolDefaultColor = user.schoolSettings?.themeColor || DEFAULT_SCHOOL_THEME_COLOR;
-  const navItems = ROLE_NAV_ITEMS[user.role] ?? [];
+  // Super Admin portal screen lives in Phase 5 (/super-admin)
+  if (user.role === 'SUPER_ADMIN') {
+    return (
+      <View style={styles.centerContainer}>
+        <Card style={{ width: '100%', maxWidth: 420, alignItems: 'center', paddingVertical: 28 }}>
+          <View style={[styles.superIcon, { backgroundColor: theme.blue[50] }]}>
+            <Building2 size={28} color={theme.blue[600]} />
+          </View>
+          <Badge label="SUPER_ADMIN" variant="brand" style={{ marginTop: 14, alignSelf: 'center' }} />
+          <Text variant="h3" align="center" style={{ marginTop: 10 }}>
+            Platform Super Admin
+          </Text>
+          <Text
+            variant="bodySmall"
+            color={theme.colors.gray[500]}
+            align="center"
+            style={{ marginTop: 8, marginBottom: 18 }}
+          >
+            Platform management screens (Schools, Plans, Billing, Bugs, Flags) are scheduled for
+            Phase 5.
+          </Text>
+          <Button
+            title="Open Super Admin Workspace"
+            onPress={() => router.push('/super-admin' as never)}
+          />
+        </Card>
+      </View>
+    );
+  }
+
+  if (user.role === 'ACCOUNTS') {
+    return <AccountsDashboard />;
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color={theme.blue[600]} />
+      </View>
+    );
+  }
+
+  if (!stats) {
+    return <FallbackDashboard onRetry={() => fetchDashboardData()} />;
+  }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      {/* Welcome / Identity Card */}
-      <Card accentLeft style={{ marginBottom: theme.spacing[4] }}>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text variant="caption" color={theme.blue[700]} weight="semibold">
-              {user.schoolName || 'SchoolChakra Platform'}
-              {user.schoolCode ? ` · Code ${user.schoolCode}` : ''}
-            </Text>
-            <Text variant="h2" style={{ marginTop: 2 }}>
-              Welcome, {user.name}
-            </Text>
-            <Text variant="bodySmall" style={{ marginTop: 4 }}>
-              ERP ID: {user.erpId}
-            </Text>
-          </View>
-          <Badge label={user.role} variant="brand" />
-        </View>
-      </Card>
+    <View style={{ flex: 1 }}>
+      {user.role === 'ADMIN' ? (
+        <AdminDashboard
+          stats={normalizeAdminStats(stats)}
+          calendarStatus={calendarStatus}
+          notices={notices}
+          user={user}
+          title={title}
+          setTitle={setTitle}
+          content={content}
+          setContent={setContent}
+          targetRoles={targetRoles}
+          setTargetRoles={setTargetRoles}
+          posting={posting}
+          onPostNotice={handlePostNotice}
+          isDispatchExpanded={isDispatchExpanded}
+          setIsDispatchExpanded={setIsDispatchExpanded}
+          editingNoticeId={editingNoticeId}
+          resetNoticeForm={resetNoticeForm}
+          onDeleteNotice={setDeleteConfirmId}
+          onStartEditNotice={handleStartEditNotice}
+          refreshing={refreshing}
+          onRefresh={() => fetchDashboardData(true)}
+        />
+      ) : (
+        <GeneralDashboard
+          stats={stats}
+          calendarStatus={calendarStatus}
+          notices={notices}
+          user={user}
+          title={title}
+          setTitle={setTitle}
+          content={content}
+          setContent={setContent}
+          targetRoles={targetRoles}
+          setTargetRoles={setTargetRoles}
+          posting={posting}
+          onPostNotice={handlePostNotice}
+          editingNoticeId={editingNoticeId}
+          resetNoticeForm={resetNoticeForm}
+          onDeleteNotice={setDeleteConfirmId}
+          onStartEditNotice={handleStartEditNotice}
+          refreshing={refreshing}
+          onRefresh={() => fetchDashboardData(true)}
+        />
+      )}
 
-      {/* Per-School Theme Live Inspector (Phase 1 Parity Verification) */}
-      <Card style={{ marginBottom: theme.spacing[4] }}>
-        <View style={styles.sectionTitleRow}>
-          <Palette size={18} color={theme.blue[600]} />
-          <Text variant="h3" style={{ marginLeft: 8, flex: 1 }}>
-            School Theme Palette
-          </Text>
-          <Badge label={theme.themeColor.toUpperCase()} variant="brand" />
-        </View>
-
-        <Text variant="caption" style={{ marginTop: 6, marginBottom: theme.spacing[3] }}>
-          Computed dynamically via computeSchoolThemeVars (blue-50..950). Switch presets below to
-          preview live theme propagation across primitives and the app shell:
-        </Text>
-
-        <View style={styles.swatchRow}>
-          {SHADE_KEYS.map((shade) => (
-            <View key={shade} style={styles.swatchCell}>
-              <View
-                style={[
-                  styles.swatchBox,
-                  {
-                    backgroundColor: theme.blue[shade],
-                    borderColor: theme.colors.gray[200],
-                  },
-                ]}
-              />
-              <Text variant="caption" style={{ fontSize: 10, marginTop: 3 }}>
-                {shade}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.presetRow}>
-          {SAMPLE_SCHOOL_THEMES.map((preset) => {
-            const active = theme.themeColor.toLowerCase() === preset.color.toLowerCase();
-            return (
-              <Pressable
-                key={preset.color}
-                onPress={() => theme.setThemeColor(preset.color)}
-                style={[
-                  styles.presetChip,
-                  {
-                    borderColor: active ? theme.blue[600] : theme.colors.gray[200],
-                    backgroundColor: active ? theme.blue[50] : theme.colors.white,
-                    borderRadius: theme.radii.full,
-                  },
-                ]}
-              >
-                <View style={[styles.presetDot, { backgroundColor: preset.color }]} />
-                <Text
-                  variant="caption"
-                  weight={active ? 'bold' : 'medium'}
-                  color={active ? theme.blue[700] : theme.colors.gray[700]}
-                >
-                  {preset.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={{ marginTop: theme.spacing[3], flexDirection: 'row', justifyContent: 'flex-end' }}>
-          <Button
-            title="Reset to School Theme"
-            variant="outline"
-            size="sm"
-            onPress={() => theme.setThemeColor(schoolDefaultColor)}
-            leftIcon={<RotateCcw size={14} color={theme.blue[700]} />}
-          />
-        </View>
-      </Card>
-
-      {/* Role Modules Quick Grid */}
-      <Text variant="label" style={{ marginBottom: theme.spacing[2.5] }}>
-        Modules for {user.role}
-      </Text>
-      <View style={styles.moduleGrid}>
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card
-              key={item.path}
-              padding={4}
-              onPress={() => router.push(item.path as never)}
-              style={styles.moduleCard}
-            >
-              <View
-                style={[
-                  styles.moduleIcon,
-                  { backgroundColor: theme.blue[50], borderRadius: theme.radii.lg },
-                ]}
-              >
-                <Icon size={20} color={theme.blue[600]} />
-              </View>
-              <Text variant="label" numberOfLines={1} style={{ marginTop: 10 }}>
-                {item.label}
-              </Text>
-              <Text variant="caption" numberOfLines={1}>
-                {item.path === '/' ? 'Home' : 'Phase 3–5'}
-              </Text>
-            </Card>
-          );
-        })}
-      </View>
-    </ScrollView>
+      <ConfirmDialog
+        isOpen={Boolean(deleteConfirmId)}
+        title="Delete Notice"
+        message="Are you sure you want to delete this notice? This action cannot be undone."
+        confirmText="Yes, Delete"
+        isLoading={deleting}
+        onConfirm={confirmDeleteNotice}
+        onCancel={() => setDeleteConfirmId(null)}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-    maxWidth: 960,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  sectionTitleRow: {
-    flexDirection: 'row',
+  centerContainer: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 48,
   },
-  swatchRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 14,
-  },
-  swatchCell: {
-    alignItems: 'center',
-    width: 38,
-  },
-  swatchBox: {
-    width: 34,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  presetChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    gap: 6,
-  },
-  presetDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  moduleGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  moduleCard: {
-    width: '48%',
-    minWidth: 150,
-  },
-  moduleIcon: {
-    width: 38,
-    height: 38,
+  superIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
