@@ -5,6 +5,7 @@
   },
   "build": {
     "development": {
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal",
       "android": {
@@ -12,18 +13,21 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
     },
     "internal": {
+      "environment": "preview",
       "distribution": "store",
       "android": {
         "buildType": "app-bundle"
       }
     },
     "production": {
+      "environment": "production",
       "distribution": "store",
       "android": {
         "buildType": "app-bundle"

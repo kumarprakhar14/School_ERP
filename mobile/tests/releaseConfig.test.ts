@@ -45,9 +45,22 @@ describe('Phase 6 Android release configuration', () => {
         'expo-secure-store',
         'expo-sharing',
         'expo-image-picker',
+        'expo-build-properties',
         './plugins/withUpiQueries',
       ])
     );
+
+    const buildPropsPlugin = appJson.expo.plugins.find(
+      (entry): entry is [string, Record<string, unknown>] =>
+        Array.isArray(entry) && entry[0] === 'expo-build-properties'
+    );
+    const androidProps = buildPropsPlugin?.[1]?.android as
+      | Record<string, unknown>
+      | undefined;
+    expect(androidProps?.enableMinifyInReleaseBuilds).toBe(true);
+    expect(androidProps?.enableShrinkResourcesInReleaseBuilds).toBe(true);
+    expect(androidProps?.useLegacyPackaging).toBe(true);
+    expect(androidProps?.buildArchs).toEqual(['armeabi-v7a', 'arm64-v8a']);
 
     const imagePickerPlugin = appJson.expo.plugins.find(
       (entry): entry is [string, Record<string, unknown>] =>
@@ -67,15 +80,27 @@ describe('Phase 6 Android release configuration', () => {
       fs.readFileSync(path.join(MOBILE_ROOT, 'eas.json'), 'utf8')
     ) as {
       cli: { appVersionSource: string };
-      build: Record<string, { distribution?: string; android?: { buildType?: string }; developmentClient?: boolean }>;
+      build: Record<
+        string,
+        {
+          environment?: string;
+          distribution?: string;
+          android?: { buildType?: string };
+          developmentClient?: boolean;
+        }
+      >;
       submit: Record<string, { android?: { track?: string } }>;
     };
 
     expect(easJson.cli.appVersionSource).toBe('local');
+    expect(easJson.build.development?.environment).toBe('development');
     expect(easJson.build.development?.developmentClient).toBe(true);
     expect(easJson.build.development?.android?.buildType).toBe('apk');
+    expect(easJson.build.preview?.environment).toBe('preview');
     expect(easJson.build.preview?.android?.buildType).toBe('apk');
+    expect(easJson.build.internal?.environment).toBe('preview');
     expect(easJson.build.internal?.android?.buildType).toBe('app-bundle');
+    expect(easJson.build.production?.environment).toBe('production');
     expect(easJson.build.production?.android?.buildType).toBe('app-bundle');
     expect(easJson.submit.internal?.android?.track).toBe('internal');
   });
@@ -109,8 +134,9 @@ describe('Phase 6 Android release configuration', () => {
     expect(source).toContain("'android:scheme': 'upi'");
   });
 
-  it('excludes secrets, env files, keystores, and Firebase credentials in root .gitignore', () => {
+  it('excludes secrets, env files, keystores, and Firebase credentials in root .gitignore and .easignore', () => {
     const gitignore = fs.readFileSync(path.join(REPO_ROOT, '.gitignore'), 'utf8');
+    const easignore = fs.readFileSync(path.join(REPO_ROOT, '.easignore'), 'utf8');
     for (const pattern of [
       '.env',
       '.env.local',
@@ -122,6 +148,11 @@ describe('Phase 6 Android release configuration', () => {
       'GoogleService-Info.plist',
     ]) {
       expect(gitignore).toContain(pattern);
+      expect(easignore).toContain(pattern);
     }
+    expect(easignore).toContain('frontend/');
+    expect(easignore).toContain('backend/');
+    expect(easignore).toContain('docs/');
+    expect(easignore).toContain('node_modules/');
   });
 });
