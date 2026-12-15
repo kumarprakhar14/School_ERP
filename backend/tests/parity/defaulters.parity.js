@@ -1,7 +1,7 @@
 /**
  * Parity harness for defaulters — compare daysOverdue before/after fix.
  * Old: EXTRACT(DAY FROM CURRENT_DATE - dueDate)  (day component only)
- * New: (CURRENT_DATE - dueDate)::int               (total days)
+ * New: (CURRENT_DATE - dueDate::date)::int         (total days)
  * Also JOIN vs LEFT JOIN.
  */
 import prisma from '../../src/utils/db.js';
@@ -12,7 +12,7 @@ async function main(){
   // Raw old query
   const oldRows = await prisma.$queryRawUnsafe(`
     SELECT f.id, f."dueDate", EXTRACT(DAY FROM (CURRENT_DATE - f."dueDate")) as "daysOverdue_old",
-           (CURRENT_DATE - f."dueDate")::int as "daysOverdue_new"
+           (CURRENT_DATE - f."dueDate"::date)::int as "daysOverdue_new"
     FROM "FeeInvoice" f
     WHERE f."schoolId" = $1 AND f."dueDate" IS NOT NULL AND f."dueDate" < CURRENT_DATE
     ORDER BY "daysOverdue_old" DESC LIMIT 5

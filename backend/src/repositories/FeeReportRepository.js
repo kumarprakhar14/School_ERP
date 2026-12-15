@@ -125,7 +125,7 @@ export class FeeReportRepository {
             FROM "Payment" p 
             WHERE p."invoiceId" = f.id AND p.status = 'SUCCESS'
           ), 0)) as "pendingAmount",
-          (CURRENT_DATE - f."dueDate")::int as "daysOverdue"
+          (CURRENT_DATE - f."dueDate"::date)::int as "daysOverdue"
         FROM "FeeInvoice" f
         JOIN "User" u ON f."studentId" = u.id
         ${classFilterJoin}
