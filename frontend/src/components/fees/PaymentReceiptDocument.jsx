@@ -74,7 +74,7 @@ const PaymentReceiptDocument = ({ data, qrUrl }) => {
   const student = invoice?.student;
   const isSuccess = status === 'SUCCESS';
   
-  const statusText = isSuccess ? 'PAYMENT SUCCESSFUL' : status.replace('_', ' ');
+  const statusText = isSuccess ? 'PAYMENT SUCCESSFUL' : String(status || 'PENDING').replace(/_/g, ' ');
 
   const formatAmount = (amt) => `Rs. ${(amt / 100).toFixed(2)}`;
 

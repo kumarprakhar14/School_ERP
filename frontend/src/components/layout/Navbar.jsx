@@ -96,8 +96,8 @@ export default function Navbar({ toggleSidebar }) {
   const fetchNotifications = async () => {
     try {
       const res = await api.get('/notifications?limit=5');
-      setNotifications(res.data.notifications);
-      setUnreadCount(res.data.unreadCount);
+      setNotifications(Array.isArray(res.data?.notifications) ? res.data.notifications : []);
+      setUnreadCount(res.data?.unreadCount ?? 0);
     } catch (err) {
       console.error('Failed to fetch notifications', err);
     }
@@ -152,8 +152,10 @@ export default function Navbar({ toggleSidebar }) {
 
         // Flatten results for keyboard navigation
         const flat = [];
-        Object.values(response.data).forEach(arr => {
-          flat.push(...arr);
+        Object.values(response.data || {}).forEach(arr => {
+          if (Array.isArray(arr)) {
+            flat.push(...arr);
+          }
         });
         setFlatResults(flat);
         setSelectedIndex(-1);

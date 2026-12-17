@@ -62,18 +62,6 @@ const createUser = async (req, res, next) => {
       await validateSectionOwnership(prisma, schoolId, profileData);
     }
 
-    // Generate ERP ID
-    let erpId;
-    if (role === 'SUPER_ADMIN') {
-      erpId = await generateNextErpId(prisma, null, null);
-    } else {
-      const school = await prisma.school.findUnique({ where: { id: schoolId } });
-      if (!school) {
-        throw new NotFoundError('School');
-      }
-      erpId = await generateNextErpId(prisma, schoolId, school.code);
-    }
-
     const passwordHash = await bcrypt.hash(password || 'password123', 10);
 
     let currentYearId = null;
@@ -82,42 +70,57 @@ const createUser = async (req, res, next) => {
       if (year) currentYearId = year.id;
     }
 
-    const userData = {
-      erpId,
-      passwordHash,
-      role,
-      name,
-      schoolId: role === 'SUPER_ADMIN' ? null : schoolId
-    };
+    let schoolCode = null;
+    if (role !== 'SUPER_ADMIN') {
+      const school = await prisma.school.findUnique({ where: { id: schoolId } });
+      if (!school) {
+        throw new NotFoundError('School');
+      }
+      schoolCode = school.code;
+    }
 
-    const user = await prisma.user.create({
-      data: {
-        ...userData,
-        ...(role === 'STUDENT' && profileData && {
-          studentProfile: {
-            create: {
-              sectionId: profileData.sectionId,
-              admissionDate: profileData.admissionDate ? new Date(profileData.admissionDate) : new Date()
+    const user = await prisma.$transaction(async (tx) => {
+      const erpId = role === 'SUPER_ADMIN'
+        ? await generateNextErpId(tx, null, null)
+        : await generateNextErpId(tx, schoolId, schoolCode);
+
+      const userData = {
+        erpId,
+        passwordHash,
+        role,
+        name,
+        schoolId: role === 'SUPER_ADMIN' ? null : schoolId
+      };
+
+      return tx.user.create({
+        data: {
+          ...userData,
+          ...(role === 'STUDENT' && profileData && {
+            studentProfile: {
+              create: {
+                sectionId: profileData.sectionId,
+                admissionDate: profileData.admissionDate ? new Date(profileData.admissionDate) : new Date()
+              }
             }
-          }
-        }),
-        ...(role === 'TEACHER' && {
-          teacherProfile: {
-            create: {
-              designation: profileData?.designation || 'Teacher',
-              ...(currentYearId && profileData.assignedSectionIds ? {
-                teacherAssignments: {
-                  create: profileData.assignedSectionIds.map(id => ({
-                    sectionId: id,
-                    academicYearId: currentYearId
-                  }))
-                }
-              } : {})
+          }),
+          ...(role === 'TEACHER' && {
+            teacherProfile: {
+              create: {
+                designation: profileData?.designation || 'Teacher',
+                ...(currentYearId && profileData.assignedSectionIds ? {
+                  teacherAssignments: {
+                    create: profileData.assignedSectionIds.map(id => ({
+                      sectionId: id,
+                      academicYearId: currentYearId
+                    }))
+                  }
+                } : {})
+              }
             }
-          }
-        })
-      },
-      select: { id: true, erpId: true, name: true, role: true }
+          })
+        },
+        select: { id: true, erpId: true, name: true, role: true }
+      });
     });
 
     res.status(201).json({ message: 'User created successfully', user });
