@@ -1,16 +1,7 @@
-import xlsx from 'xlsx';
 import prisma from '../utils/db.js';
-import crypto from 'crypto';
 import { generateBatchErpIds } from './erpService.js';
 import bcrypt from 'bcryptjs';
-
-const parseExcel = (buffer) => {
-  const workbook = xlsx.read(buffer, { type: 'buffer' });
-  const sheetName = workbook.SheetNames[0];
-  const sheet = workbook.Sheets[sheetName];
-  const data = xlsx.utils.sheet_to_json(sheet, { defval: '' });
-  return data;
-};
+import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
 
 const buildErrorReport = (errors) => {
   // errors: Array of { row: number, field: string, error: string }
@@ -28,7 +19,7 @@ const buildErrorReport = (errors) => {
 };
 
 const importStudents = async (schoolId, fileBuffer) => {
-  const data = parseExcel(fileBuffer);
+  const data = await parseSpreadsheet(fileBuffer);
   const errors = [];
   const validRows = [];
   
@@ -148,7 +139,7 @@ const importStudents = async (schoolId, fileBuffer) => {
 };
 
 const importTeachers = async (schoolId, fileBuffer) => {
-  const data = parseExcel(fileBuffer);
+  const data = await parseSpreadsheet(fileBuffer);
   const errors = [];
   const validRows = [];
   

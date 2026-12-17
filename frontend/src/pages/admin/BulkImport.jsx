@@ -161,7 +161,7 @@ export default function BulkImport() {
               >
                 <input 
                   type="file" 
-                  accept=".xlsx, .xls, .csv" 
+                  accept=".xlsx, .csv" 
                   onChange={handleFileChange}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 />
@@ -179,7 +179,7 @@ export default function BulkImport() {
                   ) : (
                     <div>
                       <p className="text-lg font-semibold text-gray-900 mb-1">Click or drag file to this area to upload</p>
-                      <p className="text-sm text-gray-500">Support for single .xlsx, .xls, or .csv upload.</p>
+                      <p className="text-sm text-gray-500">Support for single .xlsx or .csv upload (max 5 MB).</p>
                     </div>
                   )}
                 </div>

@@ -6,6 +6,8 @@ import ConfirmDialog from '../ui/ConfirmDialog';
 import useDebounce from '../../hooks/useDebounce';
 import api from '../../lib/api';
 import { resolveNotificationRoute } from '../../lib/resolveNotificationRoute';
+import { subscribeToPush, getPermissionState } from '../../lib/pushNotification';
+import { toast } from 'sonner';
 
 const getRelativeTime = (dateString) => {
   const date = new Date(dateString);
@@ -305,7 +307,15 @@ export default function Navbar({ toggleSidebar }) {
                       Enable browser notifications to receive notices and reminders instantly.
                     </p>
                     <button
-                      onClick={() => Notification.requestPermission().then(p => setPushPermission(p))}
+                      onClick={async () => {
+                        const result = await subscribeToPush();
+                        setPushPermission(getPermissionState());
+                        if (result.success) {
+                          toast.success('Notifications enabled successfully!');
+                        } else if (result.message) {
+                          toast.error(result.message);
+                        }
+                      }}
                       className="text-xs font-bold text-blue-600 bg-blue-100 px-3 py-1.5 rounded-lg hover:bg-blue-200 transition-colors"
                     >
                       Enable Notifications

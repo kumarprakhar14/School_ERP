@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api, { registerAuthSync } from '../lib/api';
+import { unsubscribeFromPush } from '../lib/pushNotification';
 
 const useAuthStore = create((set, get) => ({
   user: null,
@@ -31,7 +32,9 @@ const useAuthStore = create((set, get) => ({
   },
 
   logout: () => {
+    const token = localStorage.getItem('token');
     const refreshToken = localStorage.getItem('refreshToken');
+    unsubscribeFromPush(token).catch(() => {});
     if (refreshToken) {
       api.post('/auth/logout', { refreshToken }).catch(() => {});
     }

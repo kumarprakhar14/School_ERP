@@ -169,7 +169,7 @@ export default function FeeImportWizard() {
           <div className={`border-2 border-dashed rounded-3xl p-10 text-center transition-all duration-300 relative ${file ? 'border-blue-400 bg-blue-50/30' : 'border-gray-200 hover:border-blue-400 hover:bg-gray-50'}`}>
             <input 
               type="file" 
-              accept=".xlsx, .xls, .csv" 
+              accept=".xlsx, .csv" 
               onChange={e => setFile(e.target.files[0])}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />

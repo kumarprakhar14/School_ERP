@@ -1,7 +1,7 @@
 import crypto from 'crypto';
-import xlsx from 'xlsx';
 import prisma from '../utils/db.js';
 import { ValidationError, BadRequestError, NotFoundError } from '../errors/index.js';
+import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
 
 export const findJobForSchool = async (jobId, schoolId) => {
   if (!schoolId) {
@@ -19,10 +19,7 @@ export const findJobForSchool = async (jobId, schoolId) => {
  * Parses spreadsheet, creates ImportJob, stores parsed rows.
  */
 export const uploadFees = async (schoolId, fileBuffer, fileName) => {
-  const workbook = xlsx.read(fileBuffer, { type: 'buffer' });
-  const sheetName = workbook.SheetNames[0];
-  const sheet = workbook.Sheets[sheetName];
-  const data = xlsx.utils.sheet_to_json(sheet, { defval: '' });
+  const data = await parseSpreadsheet(fileBuffer, fileName);
 
   const totalRows = data.length;
 

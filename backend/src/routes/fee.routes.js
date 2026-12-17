@@ -18,7 +18,7 @@ import {
   verifyPaymentSchema,
 } from '../validators/feeSchemas.js';
 import { feeSummaryQuerySchema, feeHistoryQuerySchema } from '../validators/paginationSchemas.js';
-import { upload } from '../utils/cloudinary.js';
+import { uploadImage } from '../utils/cloudinary.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
@@ -41,7 +41,7 @@ router.delete('/payment/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), deletePayme
 // UPI Payment Routes
 router.get('/upi/pending', roleMiddleware(['ADMIN', 'ACCOUNTS']), getPendingPayments);
 router.get('/upi/:invoiceId/uri', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), generateUpiUri);
-router.post('/upi/:invoiceId/submit', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), upload.single('screenshot'), validate({ body: submitUpiPaymentSchema }), submitPayment);
+router.post('/upi/:invoiceId/submit', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), uploadImage.single('screenshot'), validate({ body: submitUpiPaymentSchema }), submitPayment);
 router.post('/upi/:paymentId/verify', roleMiddleware(['ADMIN', 'ACCOUNTS']), validate({ body: verifyPaymentSchema }), verifyPayment);
 
 export default router;

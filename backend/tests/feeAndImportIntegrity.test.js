@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import xlsx from 'xlsx';
+import ExcelJS from 'exceljs';
 
 import prisma from '../src/utils/db.js';
 import { createInvoiceSchema, updatePaymentSchema, submitUpiPaymentSchema } from '../src/validators/feeSchemas.js';
@@ -295,12 +295,11 @@ test('feeImportService enforces state machine, atomic claim, and ambiguity valid
 });
 
 test('importStudents requires Section column and createUserSchema requires sectionId for STUDENT', async () => {
-  const wb = xlsx.utils.book_new();
-  const ws = xlsx.utils.json_to_sheet([
-    { 'Student Name': 'Alice', Class: '10', Section: '' },
-  ]);
-  xlsx.utils.book_append_sheet(wb, ws, 'Students');
-  const buf = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Students');
+  ws.addRow(['Student Name', 'Class', 'Section']);
+  ws.addRow(['Alice', '10', '']);
+  const buf = Buffer.from(await wb.xlsx.writeBuffer());
 
   const result = await importStudents('school-1', buf);
   assert.equal(result.success, false);

@@ -27,13 +27,13 @@ const enforceUserQuota = (req, res, next) => {
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-import { upload } from '../utils/cloudinary.js';
+import { uploadImage } from '../utils/cloudinary.js';
 
 router.get('/', roleMiddleware(['ADMIN', 'ACCOUNTS', 'TEACHER', 'SUPER_ADMIN']), validate({ query: paginatedSearchQuerySchema }), getUsers);
 router.get('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), getUser);
 router.post('/', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), validate({ body: createUserSchema }), enforceUserQuota, createUser);
 // Note: updateUser uses multer for profilePic upload, so validation runs after multer parses multipart form
-router.put('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), upload.single('profilePic'), validate({ body: updateUserSchema }), updateUser);
+router.put('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), uploadImage.single('profilePic'), validate({ body: updateUserSchema }), updateUser);
 
 router.patch('/:userId/disable', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), disableUser);
 router.patch('/:userId/enable', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), enableUser);

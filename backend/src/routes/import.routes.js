@@ -1,6 +1,7 @@
 import express from 'express';
 const router = express.Router();
 import multer from 'multer';
+import { BadRequestError } from '../errors/index.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
 import { requireFeature } from '../middlewares/feature.middleware.js';
@@ -21,8 +22,21 @@ import {
 import { validate } from '../validators/validate.js';
 import { resolveAmbiguitySchema } from '../validators/importSchemas.js';
 
-// Setup multer to store file in memory
-const upload = multer({ storage: multer.memoryStorage() });
+const ALLOWED_SPREADSHEET_EXTS = new Set(['.xlsx', '.csv']);
+
+// Setup multer to store file in memory with strict 5 MB limit and spreadsheet-only filter
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const name = String(file.originalname || '').toLowerCase();
+    const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : '';
+    if (ALLOWED_SPREADSHEET_EXTS.has(ext)) {
+      return cb(null, true);
+    }
+    return cb(new BadRequestError('Unsupported spreadsheet format. Please upload a .xlsx or .csv file.'));
+  },
+});
 
 // All import routes are protected and admin-only
 router.use(authMiddleware);
