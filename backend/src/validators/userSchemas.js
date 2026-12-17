@@ -4,7 +4,7 @@ import { reqMsg } from './zodHelpers.js';
 const VALID_ROLES = ['TEACHER', 'STUDENT', 'ACCOUNTS', 'ADMIN', 'SUPER_ADMIN'];
 
 const profileDataSchema = z.object({
-  sectionId: z.string().uuid().nullable().optional(),
+  sectionId: z.string().uuid().optional(),
   admissionDate: z.string().optional(),
   designation: z.string().optional(),
   assignedSectionIds: z.array(z.string().uuid()).optional()
@@ -16,6 +16,14 @@ const createUserSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   schoolId: z.string().uuid('Invalid school ID format').optional(),
   profileData: profileDataSchema
+}).superRefine((data, ctx) => {
+  if (data.role === 'STUDENT' && !data.profileData?.sectionId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['profileData', 'sectionId'],
+      message: 'Section ID is required when creating a student',
+    });
+  }
 });
 
 const updateUserSchema = z.object({

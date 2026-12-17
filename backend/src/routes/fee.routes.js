@@ -7,7 +7,14 @@ import { generateUpiUri, submitPayment, getPendingPayments, verifyPayment } from
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { createInvoiceSchema, recordPaymentSchema } from '../validators/feeSchemas.js';
+import {
+  createInvoiceSchema,
+  updateInvoiceSchema,
+  recordPaymentSchema,
+  updatePaymentSchema,
+  submitUpiPaymentSchema,
+  verifyPaymentSchema,
+} from '../validators/feeSchemas.js';
 import { feeSummaryQuerySchema, feeHistoryQuerySchema } from '../validators/paginationSchemas.js';
 import { upload } from '../utils/cloudinary.js';
 
@@ -21,17 +28,17 @@ router.get('/invoices/:id', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), ge
 router.get('/payments/:id', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), getPaymentById);
 
 router.post('/invoice', roleMiddleware(['ADMIN', 'ACCOUNTS']), validate({ body: createInvoiceSchema }), createInvoice);
-router.put('/invoice/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), updateInvoice);
+router.put('/invoice/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), validate({ body: updateInvoiceSchema }), updateInvoice);
 router.delete('/invoice/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), deleteInvoice);
 
 router.post('/payment', roleMiddleware(['ADMIN', 'ACCOUNTS']), validate({ body: recordPaymentSchema }), recordPayment);
-router.put('/payment/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), updatePayment);
+router.put('/payment/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), validate({ body: updatePaymentSchema }), updatePayment);
 router.delete('/payment/:id', roleMiddleware(['ADMIN', 'ACCOUNTS']), deletePayment);
 
 // UPI Payment Routes
 router.get('/upi/pending', roleMiddleware(['ADMIN', 'ACCOUNTS']), getPendingPayments);
 router.get('/upi/:invoiceId/uri', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), generateUpiUri);
-router.post('/upi/:invoiceId/submit', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), upload.single('screenshot'), submitPayment);
-router.post('/upi/:paymentId/verify', roleMiddleware(['ADMIN', 'ACCOUNTS']), verifyPayment);
+router.post('/upi/:invoiceId/submit', roleMiddleware(['STUDENT', 'ADMIN', 'ACCOUNTS']), upload.single('screenshot'), validate({ body: submitUpiPaymentSchema }), submitPayment);
+router.post('/upi/:paymentId/verify', roleMiddleware(['ADMIN', 'ACCOUNTS']), validate({ body: verifyPaymentSchema }), verifyPayment);
 
 export default router;

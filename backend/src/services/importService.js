@@ -58,8 +58,9 @@ const importStudents = async (schoolId, fileBuffer) => {
 
     if (!name) errors.push({ row: rowNum, field: 'Student Name', error: 'Required field missing' });
     if (!className) errors.push({ row: rowNum, field: 'Class', error: 'Required field missing' });
+    if (!sectionName) errors.push({ row: rowNum, field: 'Section', error: 'Required field missing' });
 
-    if (name && className) {
+    if (name && className && sectionName) {
       validRows.push({
         name,
         className,
@@ -78,6 +79,9 @@ const importStudents = async (schoolId, fileBuffer) => {
   try {
     await prisma.$transaction(async (tx) => {
       const school = await tx.school.findUnique({ where: { id: schoolId } });
+      if (!school) {
+        throw new Error('School not found');
+      }
       const erpIds = await generateBatchErpIds(tx, schoolId, school.code, validRows.length);
       const passwordHash = await bcrypt.hash('password123', 10);
       
@@ -202,6 +206,9 @@ const importTeachers = async (schoolId, fileBuffer) => {
   try {
     await prisma.$transaction(async (tx) => {
       const school = await tx.school.findUnique({ where: { id: schoolId } });
+      if (!school) {
+        throw new Error('School not found');
+      }
       const erpIds = await generateBatchErpIds(tx, schoolId, school.code, validRows.length);
       const passwordHash = await bcrypt.hash('password123', 10);
 

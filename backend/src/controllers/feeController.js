@@ -1,6 +1,6 @@
 import prisma from '../utils/db.js';
 import crypto from 'crypto';
-import { ForbiddenError, NotFoundError } from '../errors/index.js';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../errors/index.js';
 import { notifyUser } from '../services/notificationService.js';
 
 const createInvoice = async (req, res, next) => {
@@ -56,25 +56,44 @@ const recordPayment = async (req, res, next) => {
   try {
     const { invoiceId, amount, paymentMode, referenceNo, remarks } = req.body;
     const schoolId = req.user.schoolId;
+    const amountPaise = Math.round(Number(amount) * 100);
 
-    const invoice = await prisma.feeInvoice.findFirst({
-      where: { id: invoiceId, schoolId }
-    });
-    if (!invoice) {
-      throw new NotFoundError('Invoice not found');
-    }
-    
-    const payment = await prisma.payment.create({
-      data: {
-        schoolId,
-        invoiceId,
-        amount: Math.round(parseFloat(amount) * 100),
-        paymentMode: paymentMode || null,
-        referenceNo: referenceNo || null,
-        remarks,
-        paidAt: new Date(),
-        receivedBy: req.user.userId
+    const { invoice, payment } = await prisma.$transaction(async (tx) => {
+      const foundInvoice = await tx.feeInvoice.findFirst({
+        where: { id: invoiceId, schoolId },
+      });
+      if (!foundInvoice) {
+        throw new NotFoundError('Invoice not found');
       }
+
+      const paidAgg = await tx.payment.aggregate({
+        where: { invoiceId, status: 'SUCCESS' },
+        _sum: { amount: true },
+      });
+      const paidAmount = paidAgg._sum.amount || 0;
+      const remainingDue = foundInvoice.totalAmount - paidAmount;
+
+      if (remainingDue <= 0) {
+        throw new BadRequestError('Invoice is already fully paid');
+      }
+      if (amountPaise > remainingDue) {
+        throw new BadRequestError(`Payment amount exceeds remaining invoice due (₹${(remainingDue / 100).toFixed(2)})`);
+      }
+
+      const createdPayment = await tx.payment.create({
+        data: {
+          schoolId,
+          invoiceId,
+          amount: amountPaise,
+          paymentMode: paymentMode || null,
+          referenceNo: referenceNo || null,
+          remarks,
+          paidAt: new Date(),
+          receivedBy: req.user.userId,
+        },
+      });
+
+      return { invoice: foundInvoice, payment: createdPayment };
     });
 
     res.status(201).json(payment);
@@ -151,6 +170,7 @@ const getFeeSummary = async (req, res, next) => {
     const summary = students.map(student => {
       let totalAmount = 0;
       let totalPaid = 0;
+      let dueAmount = 0;
       let earliestPending = null;
 
       student.feeInvoices.forEach(inv => {
@@ -162,6 +182,7 @@ const getFeeSummary = async (req, res, next) => {
           }
         });
         totalPaid += invoicePaid;
+        dueAmount += Math.max(0, inv.totalAmount - invoicePaid);
 
         if (invoicePaid < inv.totalAmount) {
            if (inv.dueDate && (!earliestPending || inv.dueDate < earliestPending)) {
@@ -170,8 +191,6 @@ const getFeeSummary = async (req, res, next) => {
         }
       });
 
-      const dueAmount = totalAmount - totalPaid;
-      
       let status;
       if (student.feeInvoices.length === 0) {
         status = 'NO_FEES';
@@ -301,19 +320,31 @@ const updateInvoice = async (req, res, next) => {
     const { id } = req.params;
     const { amount, month, year, remarks, dueDate } = req.body;
     const schoolId = req.user.schoolId;
+    const newTotalPaise = Math.round(Number(amount) * 100);
 
-    const invoice = await prisma.feeInvoice.findFirst({ where: { id, schoolId } });
-    if (!invoice) throw new NotFoundError('Invoice not found');
+    const updated = await prisma.$transaction(async (tx) => {
+      const invoice = await tx.feeInvoice.findFirst({ where: { id, schoolId } });
+      if (!invoice) throw new NotFoundError('Invoice not found');
 
-    const updated = await prisma.feeInvoice.update({
-      where: { id },
-      data: {
-        totalAmount: Math.round(parseFloat(amount) * 100),
-        month: parseInt(month),
-        year: parseInt(year),
-        dueDate: dueDate ? new Date(dueDate) : null,
-        remarks
+      const paidAgg = await tx.payment.aggregate({
+        where: { invoiceId: id, status: 'SUCCESS' },
+        _sum: { amount: true },
+      });
+      const paidAmount = paidAgg._sum.amount || 0;
+      if (newTotalPaise < paidAmount) {
+        throw new BadRequestError(`Invoice total cannot be less than already paid amount (₹${(paidAmount / 100).toFixed(2)})`);
       }
+
+      return tx.feeInvoice.update({
+        where: { id },
+        data: {
+          totalAmount: newTotalPaise,
+          month: parseInt(month, 10),
+          year: parseInt(year, 10),
+          dueDate: dueDate ? new Date(dueDate) : null,
+          remarks,
+        },
+      });
     });
     res.json(updated);
   } catch (error) {
@@ -345,18 +376,35 @@ const updatePayment = async (req, res, next) => {
     const { id } = req.params;
     const { amount, paymentMode, referenceNo, remarks } = req.body;
     const schoolId = req.user.schoolId;
+    const newAmountPaise = Math.round(Number(amount) * 100);
 
-    const payment = await prisma.payment.findFirst({ where: { id, schoolId } });
-    if (!payment) throw new NotFoundError('Payment not found');
+    const updated = await prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findFirst({
+        where: { id, schoolId },
+        include: { invoice: true },
+      });
+      if (!payment) throw new NotFoundError('Payment not found');
 
-    const updated = await prisma.payment.update({
-      where: { id },
-      data: {
-        amount: Math.round(parseFloat(amount) * 100),
-        paymentMode: paymentMode || null,
-        referenceNo: referenceNo || null,
-        remarks
+      if (payment.status === 'SUCCESS') {
+        const otherPaidAgg = await tx.payment.aggregate({
+          where: { invoiceId: payment.invoiceId, status: 'SUCCESS', id: { not: id } },
+          _sum: { amount: true },
+        });
+        const otherPaid = otherPaidAgg._sum.amount || 0;
+        if (otherPaid + newAmountPaise > payment.invoice.totalAmount) {
+          throw new BadRequestError('Updated payment amount exceeds remaining invoice due');
+        }
       }
+
+      return tx.payment.update({
+        where: { id },
+        data: {
+          amount: newAmountPaise,
+          paymentMode: paymentMode || null,
+          referenceNo: referenceNo || null,
+          remarks,
+        },
+      });
     });
     res.json(updated);
   } catch (error) {
