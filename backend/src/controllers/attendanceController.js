@@ -20,6 +20,22 @@ const markAttendance = async (req, res, next) => {
 
     await verifySectionBelongsToSchool(sectionId, schoolId);
 
+    const uniqueStudentIds = [...new Set(records.map((r) => r.studentId))];
+    const validStudents = await prisma.user.findMany({
+      where: {
+        id: { in: uniqueStudentIds },
+        schoolId,
+        role: 'STUDENT',
+        isActive: true,
+        isArchived: false,
+        studentProfile: { sectionId },
+      },
+      select: { id: true },
+    });
+    if (validStudents.length !== uniqueStudentIds.length) {
+      throw new ForbiddenError('One or more students do not belong to the specified section or school');
+    }
+
     const existingDate = new Date(date);
     existingDate.setHours(0,0,0,0);
     const nextDate = new Date(existingDate);

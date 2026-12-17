@@ -1,13 +1,16 @@
 import express from 'express';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
+import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
 import academicCalendarController from '../controllers/academicCalendarController.js';
 import {validate} from '../validators/validate.js';
 import { createOverrideSchema, updateOverrideSchema } from '../validators/academicCalendarSchemas.js';
 
 const router = express.Router();
 
-// Apply auth middleware to all routes
+// Apply auth & school context middleware to all routes
 router.use(authMiddleware);
+router.use(schoolValidityMiddleware);
+router.use(requireSchoolContext);
 
 // Get effective status for a specific date (Query param: date)
 router.get('/status', academicCalendarController.getStatusForDate);
@@ -18,8 +21,8 @@ router.get('/today', academicCalendarController.getTodayStatus);
 // List overrides (with optional query filters: startDate, endDate)
 router.get('/', academicCalendarController.listOverrides);
 
-// Super Admin / Admin only routes
-router.use(roleMiddleware(['SUPER_ADMIN', 'ADMIN']));
+// Admin only routes
+router.use(roleMiddleware(['ADMIN']));
 
 // Create new override
 router.post('/', validate({ body: createOverrideSchema }), academicCalendarController.createOverride);

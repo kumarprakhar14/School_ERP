@@ -2,13 +2,14 @@ import express from 'express';
 const router = express.Router();
 import { createNotice, getNotices, updateNotice, deleteNotice } from '../controllers/noticeController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
-import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
+import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createNoticeSchema, updateNoticeSchema } from '../validators/noticeSchemas.js';
 import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
+router.use(requireSchoolContext);
 
 router.get('/', validate({ query: paginatedSearchQuerySchema }), getNotices);
 router.post('/', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: createNoticeSchema }), createNotice);

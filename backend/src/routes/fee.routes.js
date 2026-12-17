@@ -5,7 +5,7 @@ import { getInvoiceById } from '../controllers/invoice.controller.js';
 import { getPaymentById } from '../controllers/payment.controller.js';
 import { generateUpiUri, submitPayment, getPendingPayments, verifyPayment } from '../controllers/paymentController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
-import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
+import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createInvoiceSchema, recordPaymentSchema } from '../validators/feeSchemas.js';
 import { feeSummaryQuerySchema, feeHistoryQuerySchema } from '../validators/paginationSchemas.js';
@@ -13,9 +13,10 @@ import { upload } from '../utils/cloudinary.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
+router.use(requireSchoolContext);
 
-router.get('/summary', validate({ query: feeSummaryQuerySchema }), getFeeSummary);
-router.get('/history', validate({ query: feeHistoryQuerySchema }), getTransactionHistory);
+router.get('/summary', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), validate({ query: feeSummaryQuerySchema }), getFeeSummary);
+router.get('/history', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), validate({ query: feeHistoryQuerySchema }), getTransactionHistory);
 router.get('/invoices/:id', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), getInvoiceById);
 router.get('/payments/:id', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), getPaymentById);
 

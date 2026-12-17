@@ -96,20 +96,24 @@ const recordPayment = async (req, res, next) => {
 
 const getFeeSummary = async (req, res, next) => {
   try {
+    if (!['ADMIN', 'ACCOUNTS', 'STUDENT'].includes(req.user.role)) {
+      throw new ForbiddenError('Insufficient permissions to access fee summary');
+    }
     const schoolId = req.user.schoolId;
 
     // If pagination params present, use DB-level paginated repository (new contract)
     const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.classId !== undefined || req.query.sectionId !== undefined;
     if (hasPagination) {
       const { FeeSummaryRepository } = await import('../repositories/FeeSummaryRepository.js');
-      const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-      const q = req.query.q || req.query.search || '';
-      const status = req.query.status || null;
-      const classId = req.query.classId || null;
-      const sectionId = req.query.sectionId || null;
-      const sortBy = req.query.sortBy || 'name';
-      const order = req.query.order || 'asc';
+      const query = { ...req.query, ...(req.validatedQuery || {}) };
+      const page = Math.max(1, parseInt(query.page) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(query.limit) || 20));
+      const q = query.q || query.search || '';
+      const status = query.status || null;
+      const classId = query.classId || null;
+      const sectionId = query.sectionId || null;
+      const sortBy = query.sortBy || 'name';
+      const order = query.order || 'asc';
       const studentId = req.user.role === 'STUDENT' ? req.user.userId : null;
 
       const { data, total } = await FeeSummaryRepository.getPaginated(schoolId, { page, limit, q, status, classId, sectionId, sortBy, order, studentId });
@@ -204,6 +208,9 @@ const getFeeSummary = async (req, res, next) => {
 
 const getTransactionHistory = async (req, res, next) => {
   try {
+    if (!['ADMIN', 'ACCOUNTS', 'STUDENT'].includes(req.user.role)) {
+      throw new ForbiddenError('Insufficient permissions to access fee transaction history');
+    }
     const schoolId = req.user.schoolId;
     let studentId = req.query.studentId;
 
@@ -214,15 +221,16 @@ const getTransactionHistory = async (req, res, next) => {
     const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.paymentMode !== undefined || req.query.fromDate !== undefined || req.query.toDate !== undefined;
     if (hasPagination) {
       const { TransactionHistoryRepository } = await import('../repositories/TransactionHistoryRepository.js');
-      const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-      const q = req.query.q || req.query.search || '';
-      const status = req.query.status || null;
-      const paymentMode = req.query.paymentMode || null;
-      const fromDate = req.query.fromDate || null;
-      const toDate = req.query.toDate || null;
-      const sortBy = req.query.sortBy || 'date';
-      const order = req.query.order || 'desc';
+      const query = { ...req.query, ...(req.validatedQuery || {}) };
+      const page = Math.max(1, parseInt(query.page) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(query.limit) || 20));
+      const q = query.q || query.search || '';
+      const status = query.status || null;
+      const paymentMode = query.paymentMode || null;
+      const fromDate = query.fromDate || null;
+      const toDate = query.toDate || null;
+      const sortBy = query.sortBy || 'date';
+      const order = query.order || 'desc';
 
       const { data, total } = await TransactionHistoryRepository.getPaginated(schoolId, { page, limit, q, studentId, status, paymentMode, fromDate, toDate, sortBy, order });
 

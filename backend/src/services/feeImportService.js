@@ -2,9 +2,12 @@ import xlsx from 'xlsx';
 import prisma from '../utils/db.js';
 import { ValidationError, BadRequestError, NotFoundError } from '../errors/index.js';
 
-const findJobForSchool = async (jobId, schoolId) => {
+export const findJobForSchool = async (jobId, schoolId) => {
+  if (!schoolId) {
+    throw new BadRequestError('School context is required');
+  }
   const job = await prisma.importJob.findFirst({
-    where: schoolId ? { id: jobId, schoolId } : { id: jobId },
+    where: { id: jobId, schoolId },
   });
   if (!job) throw new NotFoundError('Import job not found');
   return job;

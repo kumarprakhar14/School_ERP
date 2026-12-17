@@ -2,7 +2,7 @@ import express from 'express';
 const router = express.Router();
 import multer from 'multer';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
-import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
+import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
 import { 
   getTemplate, 
   uploadStudents, 
@@ -23,7 +23,8 @@ const upload = multer({ storage: multer.memoryStorage() });
 // All import routes are protected and admin-only
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware); // Fix: was missing — expired schools could import data
-router.use(roleMiddleware(['ADMIN', 'SUPER_ADMIN']));
+router.use(requireSchoolContext);
+router.use(roleMiddleware(['ADMIN']));
 
 router.get('/template/:type', getTemplate);
 
