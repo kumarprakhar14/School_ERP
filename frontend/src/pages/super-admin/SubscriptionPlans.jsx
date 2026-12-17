@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Tag, Loader2, Check, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, Edit2, Trash2, Tag, Loader2, Check, X, Layers } from 'lucide-react';
 import { planService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 
@@ -158,6 +159,13 @@ export default function SubscriptionPlans() {
                     )}
                   </div>
                   <div className="flex gap-1">
+                    <Link
+                      to={`/super-admin/plans/${plan.id}/features`}
+                      className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"
+                      title="Manage Plan Features"
+                    >
+                      <Layers className="w-4 h-4" />
+                    </Link>
                     <button onClick={() => openPlanModal(plan)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Edit2 className="w-4 h-4" /></button>
                     <button onClick={() => handleDeletePlan(plan.id)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4" /></button>
                   </div>

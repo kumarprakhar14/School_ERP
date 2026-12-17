@@ -2,6 +2,8 @@ import express from 'express';
 const router = express.Router();
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
 import {
   getSubjects, createSubject, deleteSubject,
   getPeriods, createPeriod, updatePeriod, deletePeriod,
@@ -13,6 +15,7 @@ import { createSubjectSchema, createPeriodSchema, updatePeriodSchema, createTime
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.TIMETABLE));
 
 // Public (within school)
 router.get('/subjects', getSubjects);

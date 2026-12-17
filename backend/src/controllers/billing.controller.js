@@ -12,12 +12,27 @@ export const createOrder = async (req, res) => {
       return res.status(403).json({ error: 'Unauthorized: cannot create billing orders for another school' });
     }
 
-    // Verify school and pricing exist
-    const planPricing = await prisma.planPricing.findUnique({
-      where: { id: planPricingId }
-    });
-    if (!planPricing) {
-      return res.status(404).json({ error: 'Plan pricing not found' });
+    if (!targetSchoolId) {
+      return res.status(400).json({ error: 'schoolId is required' });
+    }
+
+    // Verify school and active pricing/plan exist
+    const [school, planPricing] = await Promise.all([
+      prisma.school.findUnique({ where: { id: targetSchoolId }, select: { id: true } }),
+      prisma.planPricing.findUnique({
+        where: { id: planPricingId },
+        include: { plan: true },
+      }),
+    ]);
+
+    if (!school) {
+      return res.status(404).json({ error: 'School not found' });
+    }
+    if (!planPricing || !planPricing.isActive || !planPricing.plan?.isActive) {
+      return res.status(404).json({ error: 'Active plan pricing not found' });
+    }
+    if (!planPricing.plan.isPublic && req.user.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'This subscription plan is not publicly available' });
     }
 
     const order = await billingOrderService.createOrder({

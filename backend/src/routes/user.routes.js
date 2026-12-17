@@ -6,6 +6,23 @@ import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createUserSchema, updateUserSchema } from '../validators/userSchemas.js';
 import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
+import prisma from '../utils/db.js';
+
+const enforceUserQuota = (req, res, next) => {
+  const role = req.body?.role;
+  if (role === 'STUDENT' || role === 'TEACHER') {
+    const feature = role === 'STUDENT' ? FEATURES.STUDENTS : FEATURES.TEACHERS;
+    return requireFeature({
+      feature,
+      getUsage: (r) => prisma.user.count({
+        where: { schoolId: r.user.schoolId, role, isArchived: false },
+      }),
+    })(req, res, next);
+  }
+  return next();
+};
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
@@ -14,7 +31,7 @@ import { upload } from '../utils/cloudinary.js';
 
 router.get('/', roleMiddleware(['ADMIN', 'ACCOUNTS', 'TEACHER', 'SUPER_ADMIN']), validate({ query: paginatedSearchQuerySchema }), getUsers);
 router.get('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), getUser);
-router.post('/', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), validate({ body: createUserSchema }), createUser);
+router.post('/', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), validate({ body: createUserSchema }), enforceUserQuota, createUser);
 // Note: updateUser uses multer for profilePic upload, so validation runs after multer parses multipart form
 router.put('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), upload.single('profilePic'), validate({ body: updateUserSchema }), updateUser);
 

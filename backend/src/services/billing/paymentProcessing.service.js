@@ -1,6 +1,26 @@
 import prisma from '../../utils/db.js';
 import { ACTIVE_SUBSCRIPTION_STATUSES, invalidateFeatureContext } from '../featureContextLoader.js';
 
+const CLAIMABLE_ORDER_STATUSES = ['CREATED', 'AWAITING_PAYMENT', 'PROCESSING'];
+const ONCE_VALID_UNTIL = new Date('2099-12-31T23:59:59.999Z');
+
+const addMonthsClamped = (baseDate, monthsToAdd) => {
+  const result = new Date(baseDate.getTime());
+  const originalDay = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + monthsToAdd);
+  const daysInTargetMonth = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+  result.setUTCDate(Math.min(originalDay, daysInTargetMonth));
+  return result;
+};
+
+const calculateSubscriptionExpiry = (baseDate, interval) => {
+  if (interval === 'MONTHLY') return addMonthsClamped(baseDate, 1);
+  if (interval === 'QUARTERLY') return addMonthsClamped(baseDate, 3);
+  if (interval === 'YEARLY') return addMonthsClamped(baseDate, 12);
+  return null; // ONCE or non-recurring
+};
+
 /**
  * Service responsible for processing VerifiedPaymentEvents.
  * This acts as the secure boundary between the external gateway payload and internal business logic.
@@ -12,7 +32,7 @@ export class PaymentProcessingService {
    * @param {Object} event - The VerifiedPaymentEvent
    */
   async processVerifiedPayment(event) {
-    const { paymentOrderId, provider, providerPaymentId, amount, currency, status, rawPayload } = event;
+    const { paymentOrderId, amount, currency, status } = event;
 
     // 1. Fetch the original order
     const order = await prisma.paymentOrder.findUnique({
@@ -28,18 +48,26 @@ export class PaymentProcessingService {
       throw new Error(`PaymentOrder not found: ${paymentOrderId}`);
     }
 
-    // 2. State Machine Check (Idempotency)
+    // 2. State Machine & Expiry Checks
     if (order.status === 'PAID') {
       console.warn(`PaymentOrder ${paymentOrderId} is already PAID. Ignoring duplicate event.`);
       return { status: 'IGNORED', reason: 'ALREADY_PAID' };
     }
-    
+
     if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(order.status)) {
       throw new Error(`Cannot process payment for order in terminal state: ${order.status}`);
     }
 
+    const now = new Date();
+    if (order.expiresAt && new Date(order.expiresAt) <= now) {
+      await prisma.paymentOrder.updateMany({
+        where: { id: order.id, status: { in: CLAIMABLE_ORDER_STATUSES } },
+        data: { status: 'EXPIRED' },
+      });
+      throw new Error(`PaymentOrder ${paymentOrderId} has expired`);
+    }
+
     // 3. Strict Validation
-    // The amount in the database is a Decimal, so we convert it to a float for comparison
     const orderAmount = parseFloat(order.amount.toString());
     const eventAmount = parseFloat(amount.toString());
 
@@ -70,12 +98,15 @@ export class PaymentProcessingService {
   }
 
   async _handleFailedPayment(order, event) {
-    await prisma.$transaction([
-      prisma.paymentOrder.update({
-        where: { id: order.id },
-        data: { status: 'FAILED' }
-      }),
-      prisma.paymentTransaction.create({
+    await prisma.$transaction(async (tx) => {
+      const claim = await tx.paymentOrder.updateMany({
+        where: { id: order.id, status: { in: CLAIMABLE_ORDER_STATUSES } },
+        data: { status: 'FAILED' },
+      });
+      if (claim.count !== 1) {
+        return;
+      }
+      await tx.paymentTransaction.create({
         data: {
           paymentOrderId: order.id,
           provider: event.provider,
@@ -85,27 +116,39 @@ export class PaymentProcessingService {
           status: 'FAILED',
           rawPayload: event.rawPayload || {}
         }
-      })
-    ]);
+      });
+    });
   }
 
   async _handleSuccessfulPayment(order, event) {
-    // We must atomically:
-    // a. Mark order PAID
-    // b. Create Transaction
-    // c. Close old subscription (if any)
-    // d. Create new active subscription
-    // e. Link the new subscription to the Transaction
-    
     return await prisma.$transaction(async (tx) => {
-      // Lock the order (if postgres supports it, but simple check is okay here)
-      const currentOrder = await tx.paymentOrder.findUnique({ where: { id: order.id } });
-      if (currentOrder.status === 'PAID') {
-        return { status: 'IGNORED', reason: 'ALREADY_PAID' };
+      const now = new Date();
+
+      // Atomically claim the order before making any subscription/transaction writes
+      const claim = await tx.paymentOrder.updateMany({
+        where: {
+          id: order.id,
+          status: { in: CLAIMABLE_ORDER_STATUSES },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        data: { status: 'PAID' },
+      });
+
+      if (claim.count !== 1) {
+        const latest = await tx.paymentOrder.findUnique({
+          where: { id: order.id },
+          select: { status: true, expiresAt: true },
+        });
+        if (latest?.status === 'PAID') {
+          return { status: 'IGNORED', reason: 'ALREADY_PAID' };
+        }
+        if (latest?.expiresAt && new Date(latest.expiresAt) <= now) {
+          throw new Error(`PaymentOrder ${order.id} has expired`);
+        }
+        throw new Error(`Cannot process payment for order in state: ${latest?.status}`);
       }
 
-      // Find currently active subscription to expire
-      const now = new Date();
+      // Find currently active subscription to extend from remaining validity or expire
       const activeSub = await tx.schoolSubscription.findFirst({
         where: {
           schoolId: order.schoolId,
@@ -115,22 +158,15 @@ export class PaymentProcessingService {
             { expiresAt: null },
             { expiresAt: { gt: now } }
           ]
-        }
+        },
+        orderBy: [{ expiresAt: 'desc' }, { createdAt: 'desc' }],
       });
 
-      let expiresAt = null;
+      const extensionBase = activeSub?.expiresAt && new Date(activeSub.expiresAt) > now
+        ? new Date(activeSub.expiresAt)
+        : now;
 
-      // Calculate new expiry based on plan interval if applicable
-      if (order.planPricing.interval === 'MONTHLY') {
-        expiresAt = new Date(now);
-        expiresAt.setMonth(expiresAt.getMonth() + 1);
-      } else if (order.planPricing.interval === 'QUARTERLY') {
-        expiresAt = new Date(now);
-        expiresAt.setMonth(expiresAt.getMonth() + 3);
-      } else if (order.planPricing.interval === 'YEARLY') {
-        expiresAt = new Date(now);
-        expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-      }
+      const expiresAt = calculateSubscriptionExpiry(extensionBase, order.planPricing.interval);
 
       if (activeSub) {
         await tx.schoolSubscription.update({
@@ -155,25 +191,20 @@ export class PaymentProcessingService {
         }
       });
 
-      // Keep School.validUntil synced with paid subscription expiry
-      if (expiresAt) {
+      // Keep School.validUntil synced with paid subscription expiry (including ONCE lifetime plans)
+      const targetSchoolValidUntil = order.planPricing.interval === 'ONCE' ? ONCE_VALID_UNTIL : expiresAt;
+      if (targetSchoolValidUntil) {
         const school = await tx.school.findUnique({
           where: { id: order.schoolId },
           select: { validUntil: true }
         });
-        if (school && school.validUntil < expiresAt) {
+        if (school && school.validUntil < targetSchoolValidUntil) {
           await tx.school.update({
             where: { id: order.schoolId },
-            data: { validUntil: expiresAt }
+            data: { validUntil: targetSchoolValidUntil }
           });
         }
       }
-
-      // Mark order as PAID
-      await tx.paymentOrder.update({
-        where: { id: order.id },
-        data: { status: 'PAID' }
-      });
 
       // Create the transaction record
       const transaction = await tx.paymentTransaction.create({

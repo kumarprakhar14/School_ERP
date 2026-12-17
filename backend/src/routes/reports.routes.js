@@ -11,6 +11,8 @@ import {
 } from '../controllers/reportsController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
 import { validate } from '../validators/validate.js';
 import { reportPaginationQuerySchema } from '../validators/paginationSchemas.js';
 
@@ -19,6 +21,7 @@ const router = express.Router();
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.REPORTS));
 
 // --- ATTENDANCE REPORTS ---
 // Accessible by ADMIN only

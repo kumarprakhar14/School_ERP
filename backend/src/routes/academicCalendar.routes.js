@@ -1,6 +1,8 @@
 import express from 'express';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
 import academicCalendarController from '../controllers/academicCalendarController.js';
 import {validate} from '../validators/validate.js';
 import { createOverrideSchema, updateOverrideSchema } from '../validators/academicCalendarSchemas.js';
@@ -11,6 +13,7 @@ const router = express.Router();
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.ACADEMIC_CALENDAR));
 
 // Get effective status for a specific date (Query param: date)
 router.get('/status', academicCalendarController.getStatusForDate);

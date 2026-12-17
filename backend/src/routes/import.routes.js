@@ -3,6 +3,8 @@ const router = express.Router();
 import multer from 'multer';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
 import {
   getTemplate,
   uploadStudents,
@@ -26,6 +28,7 @@ const upload = multer({ storage: multer.memoryStorage() });
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware); // Fix: was missing — expired schools could import data
 router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.BULK_IMPORT));
 router.use(roleMiddleware(['ADMIN']));
 
 router.get('/template/:type', getTemplate);

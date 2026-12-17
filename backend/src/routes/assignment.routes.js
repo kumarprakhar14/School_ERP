@@ -8,6 +8,8 @@ import {
 } from '../controllers/assignmentController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
 import { upload } from '../utils/cloudinary.js';
 import { validate } from '../validators/validate.js';
 import { createAssignmentSchema } from '../validators/assignmentSchemas.js';
@@ -16,6 +18,7 @@ import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.ASSIGNMENTS));
 
 router.get('/', validate({ query: paginatedSearchQuerySchema }), getAssignments);
 router.get('/:assignmentId/submissions', roleMiddleware(['TEACHER', 'ADMIN']), getAssignmentSubmissions);

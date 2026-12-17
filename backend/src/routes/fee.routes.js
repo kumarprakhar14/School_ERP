@@ -6,6 +6,8 @@ import { getPaymentById } from '../controllers/payment.controller.js';
 import { generateUpiUri, submitPayment, getPendingPayments, verifyPayment } from '../controllers/paymentController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
 import { validate } from '../validators/validate.js';
 import {
   createInvoiceSchema,
@@ -21,6 +23,7 @@ import { upload } from '../utils/cloudinary.js';
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.FEES));
 
 router.get('/summary', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), validate({ query: feeSummaryQuerySchema }), getFeeSummary);
 router.get('/history', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), validate({ query: feeHistoryQuerySchema }), getTransactionHistory);
