@@ -9,9 +9,10 @@ export class BillingOrderService {
    * Initialize a new PaymentOrder
    */
   async createOrder({ schoolId, planPricingId, purpose, amount, currency, provider = 'DUMMY', metadata = {} }) {
-    // Basic validation
-    if (!schoolId || !planPricingId || !amount || !currency) {
-      throw new Error('Missing required fields for PaymentOrder');
+    // Basic validation (allow amount === 0 for free plans)
+    const numericAmount = amount == null ? NaN : Number(amount);
+    if (!schoolId || !planPricingId || amount == null || !Number.isFinite(numericAmount) || numericAmount < 0 || !currency) {
+      throw new Error('Missing or invalid required fields for PaymentOrder');
     }
 
     const order = await prisma.paymentOrder.create({

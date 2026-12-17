@@ -34,4 +34,15 @@ const schoolValidityMiddleware = async (req, res, next) => {
   }
 };
 
-export { schoolValidityMiddleware };
+const requireSchoolContext = (req, res, next) => {
+  if (!req.user?.schoolId) {
+    const status = req.user?.role === 'SUPER_ADMIN' ? 400 : 403;
+    return res.status(status).json({
+      message: 'A school context is required for this operation',
+      code: 'SCHOOL_CONTEXT_REQUIRED',
+    });
+  }
+  next();
+};
+
+export { schoolValidityMiddleware, requireSchoolContext };

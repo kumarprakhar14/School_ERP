@@ -1,20 +1,29 @@
 import { z } from 'zod';
+import { reqMsg } from './zodHelpers.js';
 
 const VALID_ROLES = ['TEACHER', 'STUDENT', 'ACCOUNTS', 'ADMIN', 'SUPER_ADMIN'];
 
 const profileDataSchema = z.object({
-  sectionId: z.string().uuid().nullable().optional(),
+  sectionId: z.string().uuid().optional(),
   admissionDate: z.string().optional(),
   designation: z.string().optional(),
   assignedSectionIds: z.array(z.string().uuid()).optional()
 }).optional();
 
 const createUserSchema = z.object({
-  name: z.string({ required_error: 'Name is required' }).min(1, 'Name cannot be empty'),
-  role: z.enum(VALID_ROLES, { required_error: 'Role is required', invalid_type_error: `Role must be one of: ${VALID_ROLES.join(', ')}` }),
+  name: z.string(reqMsg('Name is required')).min(1, 'Name cannot be empty'),
+  role: z.enum(VALID_ROLES, reqMsg('Role is required', `Role must be one of: ${VALID_ROLES.join(', ')}`)),
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   schoolId: z.string().uuid('Invalid school ID format').optional(),
   profileData: profileDataSchema
+}).superRefine((data, ctx) => {
+  if (data.role === 'STUDENT' && !data.profileData?.sectionId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['profileData', 'sectionId'],
+      message: 'Section ID is required when creating a student',
+    });
+  }
 });
 
 const updateUserSchema = z.object({

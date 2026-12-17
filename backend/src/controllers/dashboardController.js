@@ -5,7 +5,7 @@ const getDashboardStats = async (req, res, next) => {
     const schoolId = req.user.schoolId;
     const role = req.user.role;
 
-    if (role === 'ADMIN' || role === 'SUPER_ADMIN') {
+    if (role === 'ADMIN') {
       const stats = await dashboardService.getAdminDashboardStats(schoolId);
       return res.json(stats);
     }

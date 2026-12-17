@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import corsOptions from './config/cors.js';
 import morgan from 'morgan';
+import { ZodError } from 'zod';
 
 import apiRoutes from './routes/index.routes.js';
 import { requestContextMiddleware } from './middlewares/requestContext.middleware.js';
@@ -47,8 +48,9 @@ app.use((err, req, res, next) => {
   }
 
   // 2. Zod validation errors (from middleware or thrown manually)
-  if (err.name === 'ZodError') {
-    const fieldErrors = err.errors.map(e => ({
+  if (err.name === 'ZodError' || err instanceof ZodError) {
+    const issues = err.issues || err.errors || [];
+    const fieldErrors = issues.map(e => ({
       field: e.path.join('.'),
       message: e.message
     }));

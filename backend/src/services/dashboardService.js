@@ -404,6 +404,7 @@ class DashboardService {
       prisma.attendance.findFirst({
         where: {
           studentId: userId,
+          section: { class: { schoolId } },
           date: { gte: today, lt: nextDate }
         }
       }),

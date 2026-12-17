@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Edit2, Loader2, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, Loader2, CheckCircle2, ShieldAlert, X } from 'lucide-react';
 import { planService, featureService, planFeatureService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';

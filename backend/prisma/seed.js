@@ -1,5 +1,6 @@
 import prisma from '../src/utils/db.js';
 import bcrypt from 'bcryptjs';
+import { FEATURE_CATALOG, FEATURES } from '../src/config/features.js';
 
 async function main() {
   console.log('Starting seed...');
@@ -109,7 +110,7 @@ async function main() {
     }
   });
 
-  await prisma.subscriptionPlan.create({
+  const growthPlan = await prisma.subscriptionPlan.create({
     data: {
       name: 'Growth',
       description: 'Advanced modules and analytics.',
@@ -123,7 +124,7 @@ async function main() {
     }
   });
 
-  await prisma.subscriptionPlan.create({
+  const enterprisePlan = await prisma.subscriptionPlan.create({
     data: {
       name: 'Enterprise',
       description: 'All features, custom limits, priority support.',
@@ -139,7 +140,58 @@ async function main() {
     }
   });
 
-  console.log('Seed completed successfully! Generated dummy users, schools, and subscription plans.');
+  // CANONICAL FEATURES & PLAN FEATURE MAPPINGS
+  const createdFeatures = {};
+  for (const feat of FEATURE_CATALOG) {
+    createdFeatures[feat.key] = await prisma.feature.create({ data: feat });
+  }
+
+  const allPlans = await prisma.subscriptionPlan.findMany();
+  for (const plan of allPlans) {
+    for (const feat of FEATURE_CATALOG) {
+      let isEnabled = true;
+      let limitValue = null;
+      let limitUnit = null;
+
+      if (plan.id === freePlan.id) {
+        if ([FEATURES.REPORTS, FEATURES.BULK_IMPORT].includes(feat.key)) isEnabled = false;
+        if (feat.key === FEATURES.STUDENTS) { limitValue = 100; limitUnit = 'STUDENTS'; }
+        if (feat.key === FEATURES.TEACHERS) { limitValue = 15; limitUnit = 'TEACHERS'; }
+      } else if (plan.name === 'Starter') {
+        if (feat.key === FEATURES.BULK_IMPORT) isEnabled = false;
+        if (feat.key === FEATURES.STUDENTS) { limitValue = 500; limitUnit = 'STUDENTS'; }
+        if (feat.key === FEATURES.TEACHERS) { limitValue = 50; limitUnit = 'TEACHERS'; }
+      } else if (plan.id === growthPlan.id) {
+        if (feat.key === FEATURES.STUDENTS) { limitValue = 2000; limitUnit = 'STUDENTS'; }
+        if (feat.key === FEATURES.TEACHERS) { limitValue = 200; limitUnit = 'TEACHERS'; }
+      } else if (plan.id === enterprisePlan.id) {
+        limitValue = null;
+      }
+
+      await prisma.planFeature.create({
+        data: {
+          planId: plan.id,
+          featureId: createdFeatures[feat.key].id,
+          isEnabled,
+          limitValue,
+          limitUnit,
+        },
+      });
+    }
+  }
+
+  await prisma.schoolSubscription.create({
+    data: {
+      schoolId: school.id,
+      planId: growthPlan.id,
+      status: 'ACTIVE',
+      startsAt: new Date(),
+      expiresAt: school.validUntil,
+      notes: 'Seeded Growth subscription for Demo School',
+    },
+  });
+
+  console.log('Seed completed successfully! Generated dummy users, schools, plans, and canonical features.');
 }
 
 main()

@@ -89,13 +89,13 @@ export class FeeSummaryRepository {
           sec.name as "sectionName",
           COALESCE(SUM(f."totalAmount"), 0)::bigint as "totalAmount",
           COALESCE(SUM(sub.paid), 0)::bigint as "totalPaid",
-          (COALESCE(SUM(f."totalAmount"), 0) - COALESCE(SUM(sub.paid), 0))::bigint as "dueAmount",
-          MIN(CASE WHEN sub.paid IS NOT NULL AND sub.paid < f."totalAmount" THEN f."dueDate" END) as "earliestPending",
+          COALESCE(SUM(GREATEST(0, f."totalAmount" - COALESCE(sub.paid, 0))), 0)::bigint as "dueAmount",
+          MIN(CASE WHEN f.id IS NOT NULL AND COALESCE(sub.paid, 0) < f."totalAmount" THEN f."dueDate" END) as "earliestPending",
           CASE
             WHEN COUNT(f.id) = 0 THEN 'NO_FEES'
-            WHEN (COALESCE(SUM(f."totalAmount"),0) - COALESCE(SUM(sub.paid),0)) <= 0 THEN 'PAID'
-            WHEN MIN(CASE WHEN sub.paid IS NOT NULL AND sub.paid < f."totalAmount" THEN f."dueDate" END) IS NOT NULL
-                 AND MIN(CASE WHEN sub.paid IS NOT NULL AND sub.paid < f."totalAmount" THEN f."dueDate" END) < CURRENT_DATE
+            WHEN COALESCE(SUM(GREATEST(0, f."totalAmount" - COALESCE(sub.paid, 0))), 0) <= 0 THEN 'PAID'
+            WHEN MIN(CASE WHEN f.id IS NOT NULL AND COALESCE(sub.paid, 0) < f."totalAmount" THEN f."dueDate" END) IS NOT NULL
+                 AND MIN(CASE WHEN f.id IS NOT NULL AND COALESCE(sub.paid, 0) < f."totalAmount" THEN f."dueDate" END) < CURRENT_DATE
             THEN 'OVERDUE'
             WHEN COALESCE(SUM(sub.paid),0) > 0 THEN 'PARTIALLY_PAID'
             ELSE 'PENDING'
