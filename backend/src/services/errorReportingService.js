@@ -4,15 +4,16 @@ import crypto from 'crypto';
 import os from 'os';
 
 const SENSITIVE_KEYS = [
-  'password', 'confirmpassword', 'accesstoken', 'refreshtoken',
-  'authorization', 'cookie', 'otp', 'secret', 'apikey',
-  'creditcard', 'upi', 'session'
+  'password', 'confirmpassword', 'token', 'accesstoken', 'refreshtoken',
+  'authorization', 'bearer', 'cookie', 'otp', 'secret', 'apikey',
+  'privatekey', 'vapid', 'cloudinary', 'databaseurl', 'directurl', 'jwt',
+  'creditcard', 'upi', 'utr', 'referenceno', 'contactdetails', 'session'
 ];
 
 /**
  * Recursively sanitize sensitive fields in an object
  */
-const sanitizeData = (data) => {
+export const sanitizeData = (data) => {
   if (!data) return data;
   if (typeof data !== 'object') return data;
 
@@ -45,6 +46,11 @@ const generateFingerprint = (errorName, errorMessage, stackTrace) => {
   
   const rawFingerprint = `${errorName}|${errorMessage}|${firstFrame}`;
   return crypto.createHash('sha256').update(rawFingerprint).digest('hex');
+};
+
+export const signWebhookPayload = (payloadJson, secret, timestamp) => {
+  const signedContent = `${timestamp}.${payloadJson}`;
+  return `sha256=${crypto.createHmac('sha256', secret).update(signedContent).digest('hex')}`;
 };
 
 /**
@@ -105,13 +111,6 @@ export const reportError = async (err, contextStore) => {
         data: {
           occurrenceCount: { increment: 1 },
           lastSeenAt: new Date(),
-          requestBody,
-          queryParams,
-          routeParams,
-          userId,
-          userRole,
-          schoolId,
-          schoolName
         }
       });
     } else {
@@ -192,10 +191,20 @@ export const reportError = async (err, contextStore) => {
       if (!payload.serverMetadata.gitCommit) delete payload.serverMetadata.gitCommit;
 
       try {
+        const payloadJson = JSON.stringify(payload);
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const headers = { 'Content-Type': 'application/json' };
+        if (config.errorReportingWebhookSecret) {
+          headers['Authorization'] = `Bearer ${config.errorReportingWebhookSecret}`;
+          headers['X-Webhook-Timestamp'] = timestamp;
+          headers['X-Webhook-Signature'] = signWebhookPayload(payloadJson, config.errorReportingWebhookSecret, timestamp);
+        }
+
         const response = await fetch(config.errorReportingWebhookUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          headers,
+          body: payloadJson,
+          signal: AbortSignal.timeout(5000),
         });
 
         if (response.ok) {
