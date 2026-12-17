@@ -4,12 +4,17 @@ import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import { Calendar, CheckCircle2, XCircle, Search } from 'lucide-react';
 
+const getLocalTodayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 export default function Attendance() {
   const { user } = useAuthStore();
   const [classes, setClasses] = useState([]);
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSectionId, setSelectedSectionId] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => getLocalTodayStr());
   
   const [students, setStudents] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState({});
@@ -119,11 +124,31 @@ export default function Attendance() {
     }
   };
 
+  const clearFetchedAttendance = () => {
+    setStudents([]);
+    setAttendanceRecords({});
+    setIsLocked(false);
+    setIsSaved(false);
+    setHasUnsavedChanges(false);
+  };
+
+  const executeStateUpdate = async (endpoint, successMsg) => {
+    if (!selectedSectionId) {
+      toast.error('Please select a section first.');
+      return;
+    }
+    const payload = { sectionId: selectedSectionId, date };
+    await api.put(`/attendance/${endpoint}`, payload);
+    toast.success(successMsg);
+    await handleFetchStudents();
+  };
+
   const handleSave = async (shouldLock = false) => {
     if (!selectedSectionId) {
       toast.error('Please select a section first.');
       return;
     }
+    if (saving) return;
     setSaving(true);
     try {
       const records = Object.keys(attendanceRecords).map(studentId => ({
@@ -141,10 +166,10 @@ export default function Attendance() {
       await api.post('/attendance', payload);
       
       if (shouldLock) {
-        await handleStateUpdate('lock', 'Attendance Locked!');
+        await executeStateUpdate('lock', 'Attendance Locked!');
       } else {
         toast.success('Attendance saved temporarily! Remember to lock it.');
-        handleFetchStudents();
+        await handleFetchStudents();
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save attendance');
@@ -158,13 +183,14 @@ export default function Attendance() {
       toast.error('Please select a section first.');
       return;
     }
+    if (saving) return;
+    setSaving(true);
     try {
-      const payload = { sectionId: selectedSectionId, date };
-      await api.put(`/attendance/${endpoint}`, payload);
-      toast.success(successMsg);
-      handleFetchStudents(); // refresh
+      await executeStateUpdate(endpoint, successMsg);
     } catch (error) {
       toast.error(error.response?.data?.message || `Failed to ${endpoint} attendance`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -209,7 +235,7 @@ export default function Attendance() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Class</label>
               <select 
                 value={selectedClassId} 
-                onChange={e => { setSelectedClassId(e.target.value); setSelectedSectionId(''); }}
+                onChange={e => { setSelectedClassId(e.target.value); setSelectedSectionId(''); clearFetchedAttendance(); }}
                 className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
               >
                 <option value="">Select Class</option>
@@ -221,7 +247,7 @@ export default function Attendance() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Section</label>
               <select 
                 value={selectedSectionId} 
-                onChange={e => setSelectedSectionId(e.target.value)}
+                onChange={e => { setSelectedSectionId(e.target.value); clearFetchedAttendance(); }}
                 disabled={!selectedClassId}
                 className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white disabled:opacity-50"
               >
@@ -240,6 +266,7 @@ export default function Attendance() {
               onChange={e => {
                 const sectionId = e.target.value;
                 setSelectedSectionId(sectionId);
+                clearFetchedAttendance();
                 // Auto set selectedClassId so handleFetchStudents works
                 const cls = classes.find(c => c.sections.some(s => s.id === sectionId));
                 if (cls) setSelectedClassId(cls.id);
@@ -282,9 +309,9 @@ export default function Attendance() {
           <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
           <input 
             type="date" 
-            max={new Date().toISOString().split('T')[0]}
+            max={getLocalTodayStr()}
             value={date} 
-            onChange={e => setDate(e.target.value)}
+            onChange={e => { setDate(e.target.value); clearFetchedAttendance(); }}
             className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
           />
         </div>

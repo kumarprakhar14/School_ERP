@@ -137,19 +137,20 @@ export default function TimeTable() {
   const handleCellSave = async () => {
     if (!editingCell || !cellFormData.subjectId || !cellFormData.teacherId) return;
     setCellSaving(true);
+    const payload = {
+      classId: selectedClassId,
+      sectionId: selectedSectionId,
+      subjectId: cellFormData.subjectId,
+      teacherId: cellFormData.teacherId,
+      periodId: editingCell.periodId,
+      dayOfWeek: editingCell.day
+    };
     try {
-      // If editing an existing entry, delete it first, then create a new one
       if (editingCell.entry) {
-        await api.delete(`/timetable/${editingCell.entry.id}`);
+        await api.put(`/timetable/${editingCell.entry.id}`, payload);
+      } else {
+        await api.post('/timetable', payload);
       }
-      await api.post('/timetable', {
-        classId: selectedClassId,
-        sectionId: selectedSectionId,
-        subjectId: cellFormData.subjectId,
-        teacherId: cellFormData.teacherId,
-        periodId: editingCell.periodId,
-        dayOfWeek: editingCell.day
-      });
       toast.success(editingCell.entry ? 'Entry updated' : 'Entry added');
       setEditingCell(null);
       fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
@@ -366,7 +367,7 @@ export default function TimeTable() {
                   className="border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-full sm:w-64"
                 >
                   <option value="">Select Teacher...</option>
-                  {teachers.map(t => <option key={t.id} value={t.teacherProfile?.id}>{t.name}</option>)}
+                  {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
                 </select>
                 {selectedTeacherName && (
                   <div className="flex items-center text-xs text-purple-600 bg-purple-50 px-3 py-1.5 rounded-lg border border-purple-100 ml-auto">
@@ -548,7 +549,7 @@ export default function TimeTable() {
                                     className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
                                   >
                                     <option value="">Select Teacher...</option>
-                                    {teachers.map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
+                                    {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
                                   </select>
                                 </div>
 

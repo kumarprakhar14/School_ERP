@@ -22,7 +22,7 @@ const updatePeriodSchema = z.object({
 
 const createTimeTableEntrySchema = z.object({
   classId: z.string(reqMsg('Class ID is required')).uuid('Invalid class ID format'),
-  sectionId: z.string().uuid('Invalid section ID format').optional().nullable(),
+  sectionId: z.string(reqMsg('Section ID is required')).uuid('Invalid section ID format'),
   subjectId: z.string(reqMsg('Subject ID is required')).uuid('Invalid subject ID format'),
   teacherId: z.string(reqMsg('Teacher ID is required')).uuid('Invalid teacher ID format'),
   periodId: z.string(reqMsg('Period ID is required')).uuid('Invalid period ID format'),

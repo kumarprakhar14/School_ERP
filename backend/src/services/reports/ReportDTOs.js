@@ -5,14 +5,29 @@
 
 export class ReportDTOs {
   static formatAttendanceSummary(repositoryResult) {
+    const presentCount = Number(repositoryResult.presentCount || 0);
+    const absentCount = Number(repositoryResult.absentCount || 0);
+    const leaveCount = Number(repositoryResult.leaveCount || 0);
+    const workingDays = Number(repositoryResult.workingDays || 0);
+    const studentCount = Number(repositoryResult.studentCount || 0);
+    const totalMarked = presentCount + absentCount + leaveCount;
+
+    let attendancePercentage = null;
+    if (workingDays > 0) {
+      const expectedStudentDays = studentCount > 0
+        ? Math.max(workingDays * studentCount, totalMarked)
+        : totalMarked;
+      if (expectedStudentDays > 0) {
+        attendancePercentage = Math.min(100, parseFloat(((presentCount / expectedStudentDays) * 100).toFixed(2)));
+      }
+    }
+
     return {
-      workingDays: repositoryResult.workingDays,
-      presentCount: repositoryResult.presentCount,
-      absentCount: repositoryResult.absentCount,
-      leaveCount: repositoryResult.leaveCount,
-      attendancePercentage: repositoryResult.workingDays > 0 
-        ? parseFloat(((repositoryResult.presentCount / repositoryResult.workingDays) * 100).toFixed(2)) 
-        : null
+      workingDays,
+      presentCount,
+      absentCount,
+      leaveCount,
+      attendancePercentage,
     };
   }
 

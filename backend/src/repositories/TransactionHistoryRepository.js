@@ -21,6 +21,7 @@ export class TransactionHistoryRepository {
       const studentId = opts.studentId || null;
       const status = opts.status || null;
       const paymentMode = opts.paymentMode || null;
+      const typeFilter = opts.type ? String(opts.type).toUpperCase() : null;
       const fromDate = opts.fromDate ? new Date(opts.fromDate) : null;
       const toDate = opts.toDate ? new Date(opts.toDate) : null;
       const sortBy = opts.sortBy || 'date';
@@ -113,13 +114,18 @@ export class TransactionHistoryRepository {
       // Unfortunately param indexes for payWhere reused schoolParam1 but we pushed duplicates for others — indexes are correct as pushed
       // Rebuild invWhere payWhere strings already contain correct $n
 
-      const unionBase = `
+      const includeInvoices = !typeFilter || typeFilter === 'INVOICE';
+      const includePayments = !typeFilter || typeFilter === 'PAYMENT';
+
+      const invLeg = `
         SELECT f.id, 'Invoice'::text as type, f."invoiceNumber", f."totalAmount" as amount, f."createdAt" as date,
                f."dueDate", f.remarks, f.month, f.year,
                u.id as "studentId", u.name as "studentName", u."erpId" as "studentErpId",
                NULL as "paymentMode", NULL as "referenceNo", NULL as utr, NULL as "screenshotUrl", NULL as status,
                cr.name as "creatorName",
-               sp."sectionId" as "sectionId", sec."classId" as "classId"
+               sp."sectionId" as "sectionId", sec."classId" as "classId",
+               COALESCE((SELECT SUM(p.amount) FROM "Payment" p WHERE p."invoiceId" = f.id AND p.status = 'SUCCESS'), 0)::bigint as "paidAmount",
+               EXISTS (SELECT 1 FROM "Payment" p WHERE p."invoiceId" = f.id AND p.status = 'PENDING_VERIFICATION') as "hasPendingVerification"
         FROM "FeeInvoice" f
         JOIN "User" u ON f."studentId" = u.id
         LEFT JOIN "StudentProfile" sp ON sp."userId" = u.id
@@ -127,13 +133,16 @@ export class TransactionHistoryRepository {
         LEFT JOIN "Class" cls ON sec."classId" = cls.id
         LEFT JOIN "User" cr ON f."createdBy" = cr.id
         WHERE ${invWhere}
-        UNION ALL
+      `;
+      const payLeg = `
         SELECT p.id, 'Payment'::text as type, f2."invoiceNumber", p.amount, p."paidAt" as date,
                NULL as "dueDate", p.remarks, NULL as month, NULL as year,
                u2.id as "studentId", u2.name as "studentName", u2."erpId" as "studentErpId",
                p."paymentMode", p."referenceNo", p.utr, p."screenshotUrl", p.status,
                NULL as "creatorName",
-               sp2."sectionId" as "sectionId", sec2."classId" as "classId"
+               sp2."sectionId" as "sectionId", sec2."classId" as "classId",
+               NULL::bigint as "paidAmount",
+               NULL::boolean as "hasPendingVerification"
         FROM "Payment" p
         JOIN "FeeInvoice" f2 ON p."invoiceId" = f2.id
         JOIN "User" u2 ON f2."studentId" = u2.id
@@ -142,6 +151,12 @@ export class TransactionHistoryRepository {
         LEFT JOIN "Class" cls2 ON sec2."classId" = cls2.id
         WHERE ${payWhere}
       `;
+
+      const unionBase = includeInvoices && includePayments
+        ? `${invLeg} UNION ALL ${payLeg}`
+        : includeInvoices
+          ? invLeg
+          : payLeg;
 
       const orderBy = `ORDER BY ${sortExpr} ${order}, t.id ASC`;
 
@@ -175,6 +190,8 @@ export class TransactionHistoryRepository {
             type: 'Invoice',
             invoiceNumber: r.invoiceNumber,
             amount: Number(r.amount),
+            paidAmount: Number(r.paidAmount || 0),
+            hasPendingVerification: Boolean(r.hasPendingVerification),
             date: r.date,
             dueDate: r.dueDate,
             remarks: r.remarks,
