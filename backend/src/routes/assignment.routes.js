@@ -11,11 +11,12 @@ import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { upload } from '../utils/cloudinary.js';
 import { validate } from '../validators/validate.js';
 import { createAssignmentSchema } from '../validators/assignmentSchemas.js';
+import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-router.get('/', getAssignments);
+router.get('/', validate({ query: paginatedSearchQuerySchema }), getAssignments);
 router.get('/:assignmentId/submissions', roleMiddleware(['TEACHER', 'ADMIN']), getAssignmentSubmissions);
 // Validation runs after multer parses multipart form data
 router.post('/', roleMiddleware(['TEACHER', 'ADMIN']), upload.single('file'), validate({ body: createAssignmentSchema }), createAssignment);

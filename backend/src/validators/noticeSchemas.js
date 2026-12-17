@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { reqMsg } from './zodHelpers.js';
 
 const VALID_ROLES = ['STUDENT', 'TEACHER', 'ADMIN', 'ACCOUNTS', 'SUPER_ADMIN'];
 
 const createNoticeSchema = z.object({
-  title: z.string({ required_error: 'Title is required' }).min(1, 'Title cannot be empty'),
-  content: z.string({ required_error: 'Content is required' }).min(1, 'Content cannot be empty'),
+  title: z.string(reqMsg('Title is required')).min(1, 'Title cannot be empty'),
+  content: z.string(reqMsg('Content is required')).min(1, 'Content cannot be empty'),
   targetRoles: z.array(z.enum(VALID_ROLES)).optional().default([])
 });
 

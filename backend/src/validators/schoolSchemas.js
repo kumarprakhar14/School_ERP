@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { reqMsg } from './zodHelpers.js';
 
 const createSchoolSchema = z.object({
-  name: z.string({ required_error: 'School name is required' }).min(1, 'School name cannot be empty'),
-  code: z.string({ required_error: 'School code is required' }).min(1, 'School code cannot be empty'),
-  validUntil: z.string({ required_error: 'Valid until date is required' }),
+  name: z.string(reqMsg('School name is required')).min(1, 'School name cannot be empty'),
+  code: z.string(reqMsg('School code is required')).min(1, 'School code cannot be empty'),
+  validUntil: z.string(reqMsg('Valid until date is required')),
   themeColor: z.string().optional(),
   description: z.string().optional(),
   adminName: z.string().optional(),

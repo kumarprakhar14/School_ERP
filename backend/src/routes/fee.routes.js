@@ -8,13 +8,14 @@ import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createInvoiceSchema, recordPaymentSchema } from '../validators/feeSchemas.js';
+import { feeSummaryQuerySchema, feeHistoryQuerySchema } from '../validators/paginationSchemas.js';
 import { upload } from '../utils/cloudinary.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-router.get('/summary', getFeeSummary);
-router.get('/history', getTransactionHistory);
+router.get('/summary', validate({ query: feeSummaryQuerySchema }), getFeeSummary);
+router.get('/history', validate({ query: feeHistoryQuerySchema }), getTransactionHistory);
 router.get('/invoices/:id', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), getInvoiceById);
 router.get('/payments/:id', roleMiddleware(['ADMIN', 'ACCOUNTS', 'STUDENT']), getPaymentById);
 

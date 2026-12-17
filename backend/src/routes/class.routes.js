@@ -14,14 +14,15 @@ import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createClassSchema, createSectionSchema, updateClassSchema, updateSectionSchema } from '../validators/classSchemas.js';
+import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
 // All roles in the school can view classes/sections (useful for teachers/students)
 router.get('/', getClasses);
-router.get('/sections/:sectionId/students', getSectionStudents);
-router.get('/:classId/students', getClassStudents);
+router.get('/sections/:sectionId/students', validate({ query: paginatedSearchQuerySchema }), getSectionStudents);
+router.get('/:classId/students', validate({ query: paginatedSearchQuerySchema }), getClassStudents);
 
 // Only ADMIN can create classes and sections
 router.use(roleMiddleware(['ADMIN']));

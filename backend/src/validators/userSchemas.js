@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reqMsg } from './zodHelpers.js';
 
 const VALID_ROLES = ['TEACHER', 'STUDENT', 'ACCOUNTS', 'ADMIN', 'SUPER_ADMIN'];
 
@@ -10,8 +11,8 @@ const profileDataSchema = z.object({
 }).optional();
 
 const createUserSchema = z.object({
-  name: z.string({ required_error: 'Name is required' }).min(1, 'Name cannot be empty'),
-  role: z.enum(VALID_ROLES, { required_error: 'Role is required', invalid_type_error: `Role must be one of: ${VALID_ROLES.join(', ')}` }),
+  name: z.string(reqMsg('Name is required')).min(1, 'Name cannot be empty'),
+  role: z.enum(VALID_ROLES, reqMsg('Role is required', `Role must be one of: ${VALID_ROLES.join(', ')}`)),
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   schoolId: z.string().uuid('Invalid school ID format').optional(),
   profileData: profileDataSchema

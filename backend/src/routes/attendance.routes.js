@@ -5,11 +5,12 @@ import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { markAttendanceSchema, attendanceStateSchema } from '../validators/attendanceSchemas.js';
+import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-router.get('/', getAttendance);
+router.get('/', validate({ query: paginatedSearchQuerySchema }), getAttendance);
 router.post('/', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: markAttendanceSchema }), markAttendance);
 router.put('/lock', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: attendanceStateSchema }), lockAttendance);
 router.put('/unlock', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: attendanceStateSchema }), unlockAttendance);

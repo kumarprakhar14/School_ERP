@@ -11,6 +11,8 @@ import {
 } from '../controllers/reportsController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
+import { validate } from '../validators/validate.js';
+import { reportPaginationQuerySchema } from '../validators/paginationSchemas.js';
 
 const router = express.Router();
 
@@ -22,8 +24,8 @@ router.use(schoolValidityMiddleware);
 const attendanceRoles = ['ADMIN'];
 
 router.get('/attendance/summary', roleMiddleware(attendanceRoles), getAttendanceSummary);
-router.get('/attendance/ranking', roleMiddleware(attendanceRoles), getAttendanceRanking);
-router.get('/attendance/low-attendance', roleMiddleware(attendanceRoles), getLowAttendance);
+router.get('/attendance/ranking', roleMiddleware(attendanceRoles), validate({ query: reportPaginationQuerySchema }), getAttendanceRanking);
+router.get('/attendance/low-attendance', roleMiddleware(attendanceRoles), validate({ query: reportPaginationQuerySchema }), getLowAttendance);
 router.get('/attendance/chronic-absentees', roleMiddleware(attendanceRoles), getChronicAbsentees);
 router.get('/attendance/comparative', roleMiddleware(attendanceRoles), getComparativeAttendance);
 
@@ -33,6 +35,6 @@ const feeRoles = ['ADMIN', 'ACCOUNTS'];
 
 router.get('/fees/collection-summary', roleMiddleware(feeRoles), getFeeCollectionSummary);
 router.get('/fees/payment-methods', roleMiddleware(feeRoles), getFeePaymentMethods);
-router.get('/fees/defaulters', roleMiddleware(feeRoles), getFeeDefaulters);
+router.get('/fees/defaulters', roleMiddleware(feeRoles), validate({ query: reportPaginationQuerySchema }), getFeeDefaulters);
 
 export default router;

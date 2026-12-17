@@ -5,11 +5,12 @@ import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createNoticeSchema, updateNoticeSchema } from '../validators/noticeSchemas.js';
+import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-router.get('/', getNotices);
+router.get('/', validate({ query: paginatedSearchQuerySchema }), getNotices);
 router.post('/', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: createNoticeSchema }), createNotice);
 router.put('/:id', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: updateNoticeSchema }), updateNotice);
 router.delete('/:id', roleMiddleware(['ADMIN', 'TEACHER']), deleteNotice);

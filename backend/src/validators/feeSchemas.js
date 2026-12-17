@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { reqMsg } from './zodHelpers.js';
 
 const createInvoiceSchema = z.object({
-  studentId: z.string({ required_error: 'Student ID is required' }).uuid('Invalid student ID format'),
+  studentId: z.string(reqMsg('Student ID is required')).uuid('Invalid student ID format'),
   amount: z.union([z.number(), z.string()]).refine(val => {
     const num = Number(val);
     return !isNaN(num) && num > 0;
@@ -19,7 +20,7 @@ const createInvoiceSchema = z.object({
 });
 
 const recordPaymentSchema = z.object({
-  invoiceId: z.string({ required_error: 'Invoice ID is required' }).uuid('Invalid invoice ID format'),
+  invoiceId: z.string(reqMsg('Invoice ID is required')).uuid('Invalid invoice ID format'),
   amount: z.union([z.number(), z.string()]).refine(val => {
     const num = Number(val);
     return !isNaN(num) && num > 0;

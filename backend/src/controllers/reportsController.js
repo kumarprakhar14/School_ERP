@@ -1,10 +1,12 @@
 import attendanceReportService from '../services/reports/AttendanceReportService.js';
 import feeReportService from '../services/reports/FeeReportService.js';
 
+const getReportQuery = (req) => ({ ...req.query, ...(req.validatedQuery || {}) });
+
 export const getAttendanceSummary = async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
-    const result = await attendanceReportService.getSummary(schoolId, req.query);
+    const result = await attendanceReportService.getSummary(schoolId, getReportQuery(req));
     res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -14,7 +16,7 @@ export const getAttendanceSummary = async (req, res, next) => {
 export const getAttendanceRanking = async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
-    const result = await attendanceReportService.getRanking(schoolId, req.query);
+    const result = await attendanceReportService.getRanking(schoolId, getReportQuery(req));
     res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -24,7 +26,7 @@ export const getAttendanceRanking = async (req, res, next) => {
 export const getLowAttendance = async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
-    const result = await attendanceReportService.getLowAttendance(schoolId, req.query);
+    const result = await attendanceReportService.getLowAttendance(schoolId, getReportQuery(req));
     res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -73,7 +75,7 @@ export const getFeePaymentMethods = async (req, res, next) => {
 export const getFeeDefaulters = async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
-    const result = await feeReportService.getDefaulters(schoolId, req.query);
+    const result = await feeReportService.getDefaulters(schoolId, getReportQuery(req));
     res.status(200).json(result);
   } catch (error) {
     next(error);
