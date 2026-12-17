@@ -13,10 +13,17 @@ const authMiddleware = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, config.jwtSecret);
     
-    // Verify user is still active in database
+    // Verify user & school are still active and read authoritative role/schoolId from DB
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { isActive: true, isArchived: true, school: { select: { name: true } } }
+      select: {
+        id: true,
+        role: true,
+        schoolId: true,
+        isActive: true,
+        isArchived: true,
+        school: { select: { name: true, status: true, isArchived: true } }
+      }
     });
 
     if (!user) {
@@ -28,12 +35,27 @@ const authMiddleware = async (req, res, next) => {
     if (!user.isActive) {
       return res.status(401).json({ message: 'Your account has been disabled. Please contact administration.', code: 'ACCOUNT_DISABLED' });
     }
+    if (user.school?.isArchived) {
+      return res.status(401).json({ message: 'School account is archived. Please contact administration.', code: 'SCHOOL_ARCHIVED' });
+    }
+    if (user.school?.status === 'INACTIVE') {
+      return res.status(401).json({ message: 'School account is inactive. Please contact administration.', code: 'SCHOOL_INACTIVE' });
+    }
 
-    req.user = decoded; // { userId, role, schoolId }
+    const effectiveRole = user.role ?? decoded.role;
+    const effectiveSchoolId = user.schoolId !== undefined ? user.schoolId : decoded.schoolId;
+    const effectiveUserId = user.id ?? decoded.userId;
 
-    setContextValue('userId', decoded.userId);
-    setContextValue('userRole', decoded.role);
-    setContextValue('schoolId', decoded.schoolId);
+    req.user = {
+      ...decoded,
+      userId: effectiveUserId,
+      role: effectiveRole,
+      schoolId: effectiveSchoolId,
+    };
+
+    setContextValue('userId', effectiveUserId);
+    setContextValue('userRole', effectiveRole);
+    setContextValue('schoolId', effectiveSchoolId);
     if (user.school?.name) {
       setContextValue('schoolName', user.school.name);
     }

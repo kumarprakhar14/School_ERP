@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import billingController from '../controllers/billing.controller.js';
 import { authMiddleware as protect, roleMiddleware as authorize } from '../middlewares/authMiddleware.js';
+import { schoolActiveMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { billingOrdersQuerySchema } from '../validators/paginationSchemas.js';
 
@@ -8,6 +9,7 @@ const router = Router();
 
 // Super Admin & Admin routes
 router.use(protect);
+router.use(schoolActiveMiddleware);
 
 // Get all orders (Super Admin only)
 router.get('/orders', authorize(['SUPER_ADMIN']), validate({ query: billingOrdersQuerySchema }), billingController.getAllOrders);

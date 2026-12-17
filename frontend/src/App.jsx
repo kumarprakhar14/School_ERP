@@ -130,17 +130,27 @@ function App() {
             </Route>
 
             {/* Phase 3 & 4 routes */}
-            <Route path="students" element={<div className="text-gray-600 p-6">Students Module Coming Soon...</div>} />
-            <Route path="academics" element={<Academics />} />
-            <Route path="attendance" element={<Attendance />} />
-            <Route path="assignments" element={<Assignments />} />
-            <Route path="fees" element={<Fees />} />
-            <Route path="reports" element={<ReportsDashboard />} />
-            <Route path="timetable" element={<TimeTable />} />
-            <Route path="profile" element={<Profile />} />
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'ACCOUNTS']} />}>
+              <Route path="students" element={<div className="text-gray-600 p-6">Students Module Coming Soon...</div>} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'STUDENT']} />}>
+              <Route path="academics" element={<Academics />} />
+              <Route path="attendance" element={<Attendance />} />
+              <Route path="assignments" element={<Assignments />} />
+              <Route path="timetable" element={<TimeTable />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS', 'STUDENT']} />}>
+              <Route path="fees" element={<Fees />} />
+              <Route path="invoices/:invoiceId" element={<InvoicePage />} />
+              <Route path="payments/:paymentId" element={<PaymentReceiptPage />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS']} />}>
+              <Route path="reports" element={<ReportsDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'ACCOUNTS', 'STUDENT']} />}>
+              <Route path="profile" element={<Profile />} />
+            </Route>
             <Route path="notifications" element={<Notifications />} />
-            <Route path="invoices/:invoiceId" element={<InvoicePage />} />
-            <Route path="payments/:paymentId" element={<PaymentReceiptPage />} />
           </Route>
         </Route>
         

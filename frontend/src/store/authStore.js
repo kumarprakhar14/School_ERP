@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import api from '../lib/api';
+import api, { registerAuthSync } from '../lib/api';
 
 const useAuthStore = create((set, get) => ({
   user: null,
@@ -16,7 +16,8 @@ const useAuthStore = create((set, get) => ({
   login: async (erpId, password, schoolId) => {
     set({ isLoading: true });
     try {
-      const response = await api.post('/auth/login', { erpId, password, schoolId });
+      const payload = { erpId, password, ...(schoolId ? { schoolId } : {}) };
+      const response = await api.post('/auth/login', payload);
       const { token, refreshToken, user } = response.data;
       localStorage.setItem('token', token);
       if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
@@ -30,8 +31,13 @@ const useAuthStore = create((set, get) => ({
   },
 
   logout: () => {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (refreshToken) {
+      api.post('/auth/logout', { refreshToken }).catch(() => {});
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
+    delete api.defaults.headers.common['Authorization'];
     document.documentElement.style.removeProperty('--app-theme-color');
     set({ user: null, token: null, refreshToken: null });
   },
@@ -49,11 +55,25 @@ const useAuthStore = create((set, get) => ({
       set({ user, isInitialized: true });
     } catch (error) {
       console.error('Failed to fetch profile', error);
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      set({ user: null, token: null, refreshToken: null, isInitialized: true });
+      const status = error.response?.status;
+      if (status === 401 || status === 403) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        delete api.defaults.headers.common['Authorization'];
+        set({ user: null, token: null, refreshToken: null, isInitialized: true });
+      } else {
+        set({ isInitialized: true });
+      }
     }
   }
 }));
+
+registerAuthSync((token, refreshToken) => {
+  useAuthStore.setState((state) => ({
+    token,
+    refreshToken,
+    ...(token === null ? { user: null } : {}),
+  }));
+});
 
 export default useAuthStore;
