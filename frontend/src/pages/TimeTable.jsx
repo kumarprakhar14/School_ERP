@@ -472,7 +472,7 @@ export default function TimeTable() {
                                     </div>
                                     <div className="text-xs text-gray-600 flex items-center truncate">
                                       <BookOpen className="w-3 h-3 mr-1 flex-shrink-0" />
-                                      <span className="truncate">{entry.subject.name}</span>
+                                      <span className="truncate">{entry.subject?.name || '-'}</span>
                                     </div>
                                   </div>
                                 ))}
@@ -518,9 +518,9 @@ export default function TimeTable() {
                                         Teacher Collision
                                       </span>
                                     )}
-                                    <div className={`font-semibold text-sm mb-1 truncate ${isCollision ? 'text-red-900' : 'text-blue-900'}`}>{entry.subject.name}</div>
+                                    <div className={`font-semibold text-sm mb-1 truncate ${isCollision ? 'text-red-900' : 'text-blue-900'}`}>{entry.subject?.name || '-'}</div>
                                     {user?.role !== 'TEACHER' && (
-                                      <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher.user.name}</span></div>
+                                      <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher?.user?.name || '-'}</span></div>
                                     )}
                                     {user?.role !== 'STUDENT' && (
                                       <div className="text-xs text-gray-600 flex items-center truncate"><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>

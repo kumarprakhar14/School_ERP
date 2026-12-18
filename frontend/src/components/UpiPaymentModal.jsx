@@ -4,7 +4,7 @@ import { X, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import api from '../lib/api';
 import { toast } from 'sonner';
 
-export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
+export default function UpiPaymentModal({ invoiceId, expectedAmountPaise = null, onClose, onSuccess }) {
   const [step, setStep] = useState(1); // 1: QR, 2: Submit
   const [loading, setLoading] = useState(true);
   const [qrData, setQrData] = useState(null);
@@ -41,10 +41,20 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
 
     const loadUri = async () => {
       setLoading(true);
+      setQrData(null);
+      setQrImageUrl('');
       try {
         const res = await api.get(`/fees/upi/${invoiceId}/uri`);
         if (cancelled) return;
-        if (!validateUpiUri(res.data?.uri, res.data?.amount)) {
+        const amountToVerify = expectedAmountPaise ?? res.data?.amount;
+        if (
+          expectedAmountPaise != null &&
+          res.data?.amount != null &&
+          Number(res.data.amount) !== Number(expectedAmountPaise)
+        ) {
+          throw new Error('Invoice amount changed. Please refresh and try again.');
+        }
+        if (!validateUpiUri(res.data?.uri, amountToVerify)) {
           throw new Error('Invalid UPI payment URI returned by server.');
         }
         setQrData(res.data);
@@ -79,7 +89,7 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
       cancelled = true;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [invoiceId]);
+  }, [invoiceId, expectedAmountPaise]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

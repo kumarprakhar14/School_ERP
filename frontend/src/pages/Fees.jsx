@@ -13,6 +13,19 @@ import { DollarSign, CheckCircle, Clock, Plus, X, Search, AlertCircle, FileText,
 import UpiPaymentModal from '../components/UpiPaymentModal';
 import PaymentVerification from '../components/PaymentVerification';
 
+const formatDateInput = (value) => {
+  if (!value) return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.slice(0, 10);
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function Fees() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
@@ -386,7 +399,7 @@ export default function Fees() {
         amount: (fee.amount / 100).toString(),
         month: fee.month,
         year: fee.year,
-        dueDate: fee.dueDate ? new Date(fee.dueDate).toISOString().split('T')[0] : '',
+        dueDate: formatDateInput(fee.dueDate),
         remarks: fee.remarks || ''
       });
     } else {
@@ -865,7 +878,7 @@ export default function Fees() {
 
                               return (
                                 <button 
-                                  onClick={() => setSelectedInvoiceForUpi(fee.id)}
+                                  onClick={() => setSelectedInvoiceForUpi({ id: fee.id, expectedAmountPaise: Math.max(0, fee.amount - totalPaid) })}
                                   className="flex items-center text-emerald-600 hover:text-emerald-700 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors ml-auto"
                                 >
                                   <QrCode className="w-3.5 h-3.5 mr-1" /> Pay via UPI
@@ -982,7 +995,7 @@ export default function Fees() {
 
                             return (
                                 <button 
-                                  onClick={() => setSelectedInvoiceForUpi(fee.id)}
+                                  onClick={() => setSelectedInvoiceForUpi({ id: fee.id, expectedAmountPaise: Math.max(0, fee.amount - totalPaid) })}
                                   className="flex items-center text-emerald-600 hover:bg-emerald-50 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                                 >
                                   <QrCode className="w-3.5 h-3.5 mr-1" /> Pay via UPI
@@ -1006,7 +1019,8 @@ export default function Fees() {
 
       {selectedInvoiceForUpi && (
         <UpiPaymentModal 
-          invoiceId={selectedInvoiceForUpi} 
+          invoiceId={selectedInvoiceForUpi.id} 
+          expectedAmountPaise={selectedInvoiceForUpi.expectedAmountPaise}
           onClose={() => setSelectedInvoiceForUpi(null)}
           onSuccess={() => {
             setSelectedInvoiceForUpi(null);

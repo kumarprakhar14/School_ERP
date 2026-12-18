@@ -110,7 +110,7 @@ export default function ReportBugModal({ isOpen, onClose }) {
                   </label>
                   <p className="pl-1">or drag and drop</p>
                 </div>
-                <p className="text-xs text-gray-500">PNG, JPG up to 5MB</p>
+                <p className="text-xs text-gray-500">PNG, JPG, WebP up to 5MB</p>
               </div>
             </div>
 

@@ -269,7 +269,7 @@ export default function Attendance() {
                 clearFetchedAttendance();
                 // Auto set selectedClassId so handleFetchStudents works
                 const cls = classes.find(c => c.sections.some(s => s.id === sectionId));
-                if (cls) setSelectedClassId(cls.id);
+                setSelectedClassId(cls ? cls.id : '');
               }}
               className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
             >
@@ -403,13 +403,15 @@ export default function Attendance() {
               <>
                 <button 
                   onClick={() => handleStateUpdate('unlock', 'Attendance Unlocked!')}
-                  className="px-6 py-2.5 bg-gray-600 text-white rounded-xl font-medium hover:bg-gray-700 transition-colors shadow-sm"
+                  disabled={saving}
+                  className="px-6 py-2.5 bg-gray-600 text-white rounded-xl font-medium hover:bg-gray-700 transition-colors shadow-sm disabled:opacity-70"
                 >
                   Unlock
                 </button>
                 <button 
                   onClick={() => handleStateUpdate('save', 'Attendance Finalized!')}
-                  className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20"
+                  disabled={saving}
+                  className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20 disabled:opacity-70"
                 >
                   Final Save
                 </button>

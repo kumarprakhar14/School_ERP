@@ -259,7 +259,7 @@ export default function Navbar({ toggleSidebar }) {
               ) : (
                 <div className="overflow-y-auto p-2 space-y-4">
                   {Object.entries(searchResults).map(([category, items]) => {
-                    if (!items || items.length === 0) return null;
+                    if (!Array.isArray(items) || items.length === 0) return null;
                     return (
                       <div key={category}>
                         <h3 className="px-3 mb-1 text-xs font-bold text-gray-400 uppercase tracking-wider">

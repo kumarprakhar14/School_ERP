@@ -36,7 +36,7 @@ export function unwrapPaginated(res) {
     return { data: body.data, pagination: null, raw: body };
   }
 
-  // 1c) Canonical with legacy key + pagination e.g. { bugs: [...], pagination }
+  // 1d) Canonical with legacy key + pagination e.g. { bugs: [...], pagination }
   if (body && typeof body === 'object' && body.pagination && (Array.isArray(body.bugs) || Array.isArray(body.notifications))) {
     const data = body.bugs || body.notifications || body.data;
     return { data, pagination: body.pagination, raw: body };
