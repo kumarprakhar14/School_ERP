@@ -121,7 +121,7 @@ const getFeeSummary = async (req, res, next) => {
     const schoolId = req.user.schoolId;
 
     // If pagination params present, use DB-level paginated repository (new contract)
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.classId !== undefined || req.query.sectionId !== undefined;
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.studentId !== undefined || req.query.classId !== undefined || req.query.sectionId !== undefined;
     if (hasPagination) {
       const { FeeSummaryRepository } = await import('../repositories/FeeSummaryRepository.js');
       const query = { ...req.query, ...(req.validatedQuery || {}) };
@@ -133,7 +133,7 @@ const getFeeSummary = async (req, res, next) => {
       const sectionId = query.sectionId || null;
       const sortBy = query.sortBy || 'name';
       const order = query.order || 'asc';
-      const studentId = req.user.role === 'STUDENT' ? req.user.userId : null;
+      const studentId = req.user.role === 'STUDENT' ? req.user.userId : (query.studentId || null);
 
       const { data, total } = await FeeSummaryRepository.getPaginated(schoolId, { page, limit, q, status, classId, sectionId, sortBy, order, studentId });
 

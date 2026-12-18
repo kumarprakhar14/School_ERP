@@ -22,6 +22,7 @@ export default function Fees() {
   const [students, setStudents] = useState([]);
   const [studentSearchQuery, setStudentSearchQuery] = useState('');
   const [studentSummaryMap, setStudentSummaryMap] = useState({});
+  const [studentSummaryStatus, setStudentSummaryStatus] = useState({});
   const [selectedStudentInvoices, setSelectedStudentInvoices] = useState([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -40,6 +41,8 @@ export default function Fees() {
   const summaryReqIdRef = useRef(0);
   const historyReqIdRef = useRef(0);
   const outstandingReqIdRef = useRef(0);
+  const lastSummaryQueryRef = useRef(debouncedSearchSummary);
+  const lastHistoryQueryRef = useRef(debouncedSearchHistory);
 
   // Modal state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -139,19 +142,26 @@ export default function Fees() {
 
   const ensureStudentSummaryLoaded = async (studentId) => {
     if (!studentId) return;
-    if (feeSummary.some(x => x.student?.id === studentId) || studentSummaryMap[studentId]) return;
-    const stu = students.find(x => x.id === studentId);
-    const searchTerm = stu?.erpId || stu?.name;
-    if (!searchTerm) return;
+    if (feeSummary.some(x => x.student?.id === studentId) || studentSummaryMap[studentId]) {
+      setStudentSummaryStatus(prev => (prev[studentId] === 'loaded' ? prev : { ...prev, [studentId]: 'loaded' }));
+      return;
+    }
+    if (studentSummaryStatus[studentId] === 'loading') return;
+
+    setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'loading' }));
     try {
-      const res = await api.get('/fees/summary', { params: { q: searchTerm, limit: 10, page: 1 } });
+      const res = await api.get('/fees/summary', { params: { studentId, limit: 1, page: 1 } });
       const rows = unwrapPaginated(res).data || [];
       const match = rows.find(r => r.student?.id === studentId);
       if (match) {
         setStudentSummaryMap(prev => ({ ...prev, [studentId]: match }));
+        setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'loaded' }));
+      } else {
+        setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'error' }));
       }
     } catch (error) {
       console.error(error);
+      setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'error' }));
     }
   };
 
@@ -175,7 +185,11 @@ export default function Fees() {
       if (sPage === 1) {
         setFeeSummary(rows);
       } else {
-        setFeeSummary(prev => [...prev, ...rows]);
+        setFeeSummary(prev => {
+          const seen = new Set(prev.map(item => item.student?.id).filter(Boolean));
+          const uniqueNew = rows.filter(item => !item.student?.id || !seen.has(item.student.id));
+          return [...prev, ...uniqueNew];
+        });
       }
       setSummaryPagination(sumUnwrapped.pagination);
       if (rows.length > 0) {
@@ -213,7 +227,12 @@ export default function Fees() {
       if (hPage === 1) {
         setFeeHistory(histUnwrapped.data || []);
       } else {
-        setFeeHistory(prev => [...prev, ...(histUnwrapped.data || [])]);
+        const nextRows = histUnwrapped.data || [];
+        setFeeHistory(prev => {
+          const seen = new Set(prev.map(item => `${item.type}-${item.id}`));
+          const uniqueNew = nextRows.filter(item => !seen.has(`${item.type}-${item.id}`));
+          return [...prev, ...uniqueNew];
+        });
       }
       setHistoryPagination(histUnwrapped.pagination);
     } catch (error) {
@@ -236,6 +255,12 @@ export default function Fees() {
   // Fetch Summary when user, page, search, or status changes
   useEffect(() => {
     if (!user) return;
+    if (lastSummaryQueryRef.current !== debouncedSearchSummary && summaryPage !== 1) {
+      lastSummaryQueryRef.current = debouncedSearchSummary;
+      setSummaryPage(1);
+      return;
+    }
+    lastSummaryQueryRef.current = debouncedSearchSummary;
     fetchSummaryData({ summaryPage, debouncedSearchSummary, statusFilter });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, summaryPage, debouncedSearchSummary, statusFilter]);
@@ -243,6 +268,12 @@ export default function Fees() {
   // Fetch History when user, page, search, or type changes
   useEffect(() => {
     if (!user) return;
+    if (lastHistoryQueryRef.current !== debouncedSearchHistory && historyPage !== 1) {
+      lastHistoryQueryRef.current = debouncedSearchHistory;
+      setHistoryPage(1);
+      return;
+    }
+    lastHistoryQueryRef.current = debouncedSearchHistory;
     fetchHistoryData({ historyPage, debouncedSearchHistory, typeFilter });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, historyPage, debouncedSearchHistory, typeFilter]);
@@ -287,6 +318,7 @@ export default function Fees() {
 
   const refreshAfterMutation = () => {
     setStudentSummaryMap({});
+    setStudentSummaryStatus({});
     if (summaryPage === 1) {
       fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
     } else {
@@ -431,6 +463,7 @@ export default function Fees() {
     const s = students.find(x => x.id === selectedStudentId);
     if (!s) return null;
     const summary = feeSummary.find(x => x.student.id === selectedStudentId) || studentSummaryMap[selectedStudentId];
+    const loadState = studentSummaryStatus[selectedStudentId];
     
     return (
       <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2 shadow-inner">
@@ -448,6 +481,8 @@ export default function Fees() {
             <span className={`text-sm font-mono font-bold ${summary.dueAmount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
               ₹{(summary.dueAmount / 100).toFixed(2)}
             </span>
+          ) : loadState === 'error' ? (
+            <span className="text-xs text-gray-500 italic">Balance unavailable</span>
           ) : (
             <span className="text-xs text-gray-400 italic">Loading balance...</span>
           )}
@@ -535,7 +570,7 @@ export default function Fees() {
                     type="text" 
                     placeholder="Search student or ERP ID..." 
                     value={searchSummary}
-                    onChange={(e) => { setSummaryPage(1); setSearchSummary(e.target.value); }}
+                    onChange={(e) => setSearchSummary(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
@@ -672,7 +707,7 @@ export default function Fees() {
                     type="text" 
                     placeholder="Search student, ERP ID, Ref No, or Invoice..." 
                     value={searchHistory}
-                    onChange={(e) => { setHistoryPage(1); setSearchHistory(e.target.value); }}
+                    onChange={(e) => setSearchHistory(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>

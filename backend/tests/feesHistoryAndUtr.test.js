@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 
 import prisma from '../src/utils/db.js';
 import { TransactionHistoryRepository } from '../src/repositories/TransactionHistoryRepository.js';
-import { updatePayment } from '../src/controllers/feeController.js';
+import { updatePayment, getFeeSummary } from '../src/controllers/feeController.js';
 import { updatePaymentSchema } from '../src/validators/feeSchemas.js';
+import { feeSummaryQuerySchema } from '../src/validators/paginationSchemas.js';
 
 test('TransactionHistoryRepository maps invoice paymentCount and allPaymentsAmount', async () => {
   const origQueryRawUnsafe = prisma.$queryRawUnsafe;
@@ -105,5 +106,47 @@ test('updatePayment persists edited UTR, rejects duplicate active UTR, and prese
     assert.equal('utr' in omitted.savedData, false);
   } finally {
     prisma.$transaction = origTx;
+  }
+});
+
+test('getFeeSummary supports studentId filter for ADMIN/ACCOUNTS while locking STUDENT to self', async () => {
+  const validId = '11111111-1111-4111-8111-111111111111';
+  const selfId = '22222222-2222-4222-8222-222222222222';
+  assert.equal(feeSummaryQuerySchema.safeParse({ studentId: validId }).success, true);
+  assert.equal(feeSummaryQuerySchema.safeParse({ studentId: 'not-a-uuid' }).success, false);
+
+  const origQueryRawUnsafe = prisma.$queryRawUnsafe;
+  const capturedParams = [];
+  prisma.$queryRawUnsafe = async (sql, ...params) => {
+    if (sql.includes('COUNT(*)::int as total')) {
+      capturedParams.push(params);
+      return [{ total: 0 }];
+    }
+    return [];
+  };
+
+  try {
+    const run = async (role, userId) => {
+      let err = null;
+      await getFeeSummary(
+        {
+          user: { role, userId, schoolId: 'sch-1' },
+          query: { studentId: validId, limit: '1', page: '1' },
+          validatedQuery: { studentId: validId, limit: 1, page: 1 },
+        },
+        { setHeader() {}, json() {} },
+        (e) => { err = e; }
+      );
+      assert.equal(err, null);
+    };
+
+    await run('ADMIN', 'admin-1');
+    assert.ok(capturedParams[0].includes(validId));
+
+    await run('STUDENT', selfId);
+    assert.ok(capturedParams[1].includes(selfId));
+    assert.equal(capturedParams[1].includes(validId), false);
+  } finally {
+    prisma.$queryRawUnsafe = origQueryRawUnsafe;
   }
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
@@ -15,6 +15,7 @@ export default function Academics() {
   const [expandedSection, setExpandedSection] = useState(null);
   const [sectionStudents, setSectionStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const sectionReqIdRef = useRef(0);
 
   // Modals
   const [showClassModal, setShowClassModal] = useState(false);
@@ -60,19 +61,29 @@ export default function Academics() {
 
   const handleSectionClick = async (sectionId) => {
     if (expandedSection === sectionId) {
+      sectionReqIdRef.current += 1;
       setExpandedSection(null);
+      setSectionStudents([]);
+      setLoadingStudents(false);
       return;
     }
+    const reqId = ++sectionReqIdRef.current;
     setExpandedSection(sectionId);
+    setSectionStudents([]);
     setLoadingStudents(true);
     try {
       const res = await api.get(`/classes/sections/${sectionId}/students`);
-      setSectionStudents(res.data);
+      if (reqId !== sectionReqIdRef.current) return;
+      setSectionStudents(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
+      if (reqId !== sectionReqIdRef.current) return;
       console.error('Failed to fetch students', error);
+      setSectionStudents([]);
       toast.error('Failed to load students');
     } finally {
-      setLoadingStudents(false);
+      if (reqId === sectionReqIdRef.current) {
+        setLoadingStudents(false);
+      }
     }
   };
 

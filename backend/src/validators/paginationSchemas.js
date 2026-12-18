@@ -28,6 +28,7 @@ export const feeSummaryQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   search: z.string().trim().max(100).optional(),
   status: z.enum(['NO_FEES', 'PAID', 'PARTIALLY_PAID', 'PENDING', 'OVERDUE']).optional(),
+  studentId: z.string().uuid().optional(),
   classId: z.string().uuid().optional(),
   sectionId: z.string().uuid().optional(),
   sortBy: z.enum(['name', 'totalAmount', 'dueAmount', 'dueDate', 'status']).optional(),

@@ -241,8 +241,22 @@ export default function TimeTable() {
     }
   };
 
-  const getEntry = (day, periodId) => {
-    return timetable.find(t => t.dayOfWeek === day && t.periodId === periodId);
+  const getEntries = (day, periodId) => {
+    return timetable.filter(t => t.dayOfWeek === day && t.periodId === periodId);
+  };
+
+  const getCollidingTeacherIds = (entries) => {
+    const counts = new Map();
+    entries.forEach(entry => {
+      const teacherKey = entry.teacherId || entry.teacher?.id || entry.teacher?.user?.id;
+      if (!teacherKey) return;
+      counts.set(teacherKey, (counts.get(teacherKey) || 0) + 1);
+    });
+    const colliding = new Set();
+    counts.forEach((count, key) => {
+      if (count > 1) colliding.add(key);
+    });
+    return colliding;
   };
 
   const isCellEditing = (day, periodId) => {
@@ -428,22 +442,40 @@ export default function TimeTable() {
 
                     {/* Day cells */}
                     {days.map(day => {
-                      const entry = getEntry(day, period.id);
+                      const entries = getEntries(day, period.id);
+                      const collidingTeacherIds = getCollidingTeacherIds(entries);
                       const isEditing = isCellEditing(day, period.id);
 
                       if (viewMode === 'teacher') {
+                        const hasTeacherCollision = entries.length > 1;
                         // --- TEACHER VIEW CELL ---
                         return (
                           <td key={`${period.id}-${day}`} className="p-1.5 border-r border-gray-100 last:border-0 align-top">
-                            {entry ? (
-                              <div className="bg-gradient-to-br from-purple-50 to-violet-50/50 p-2.5 rounded-xl border border-purple-100/50 h-full min-h-[80px] overflow-hidden">
-                                <div className="font-semibold text-purple-900 text-sm mb-1 truncate">
-                                  {entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}
-                                </div>
-                                <div className="text-xs text-gray-600 flex items-center truncate">
-                                  <BookOpen className="w-3 h-3 mr-1 flex-shrink-0" />
-                                  <span className="truncate">{entry.subject.name}</span>
-                                </div>
+                            {entries.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {entries.map((entry, idx) => (
+                                  <div
+                                    key={entry.id || `${period.id}-${day}-${idx}`}
+                                    className={`p-2.5 rounded-xl border min-h-[80px] overflow-hidden ${
+                                      hasTeacherCollision
+                                        ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
+                                        : 'bg-gradient-to-br from-purple-50 to-violet-50/50 border-purple-100/50'
+                                    }`}
+                                  >
+                                    {hasTeacherCollision && (
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wide">
+                                        Collision
+                                      </span>
+                                    )}
+                                    <div className={`font-semibold text-sm mb-1 truncate ${hasTeacherCollision ? 'text-red-900' : 'text-purple-900'}`}>
+                                      {entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}
+                                    </div>
+                                    <div className="text-xs text-gray-600 flex items-center truncate">
+                                      <BookOpen className="w-3 h-3 mr-1 flex-shrink-0" />
+                                      <span className="truncate">{entry.subject.name}</span>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             ) : (
                               <div className="h-full min-h-[80px] rounded-xl border border-dashed border-gray-200 bg-gray-50/30 flex items-center justify-center text-gray-400 text-xs">
@@ -457,27 +489,45 @@ export default function TimeTable() {
                       // --- CLASS VIEW CELL ---
                       return (
                         <td key={`${period.id}-${day}`} className="p-1.5 border-r border-gray-100 last:border-0 align-top relative">
-                          {entry ? (
-                            /* Filled cell */
-                            <div
-                              onClick={(e) => handleCellClick(day, period.id, entry, e)}
-                              className={`
-                                bg-gradient-to-br from-blue-50 to-indigo-50/50 p-2.5 rounded-xl border h-full min-h-[80px] overflow-hidden
-                                transition-all duration-150
-                                ${canEdit
-                                  ? 'cursor-pointer border-blue-100/50 hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 hover:from-blue-100/80 hover:to-indigo-100/60 active:scale-[0.98]'
-                                  : 'border-blue-100/50'
-                                }
-                                ${isEditing ? 'ring-2 ring-blue-400 border-blue-300 shadow-md shadow-blue-100/50' : ''}
-                              `}
-                            >
-                              <div className="font-semibold text-blue-900 text-sm mb-1 truncate">{entry.subject.name}</div>
-                              {user?.role !== 'TEACHER' && (
-                                <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher.user.name}</span></div>
-                              )}
-                              {user?.role !== 'STUDENT' && (
-                                <div className="text-xs text-gray-600 flex items-center truncate"><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>
-                              )}
+                          {entries.length > 0 ? (
+                            <div className="space-y-1.5">
+                              {entries.map((entry, idx) => {
+                                const teacherKey = entry.teacherId || entry.teacher?.id || entry.teacher?.user?.id;
+                                const isCollision = Boolean(teacherKey && collidingTeacherIds.has(teacherKey));
+                                const isEntryEditing = isEditing && (!editingCell?.entry || editingCell.entry.id === entry.id);
+                                return (
+                                  <div
+                                    key={entry.id || `${period.id}-${day}-${idx}`}
+                                    onClick={(e) => handleCellClick(day, period.id, entry, e)}
+                                    className={`
+                                      p-2.5 rounded-xl border min-h-[80px] overflow-hidden
+                                      transition-all duration-150
+                                      ${isCollision
+                                        ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
+                                        : 'bg-gradient-to-br from-blue-50 to-indigo-50/50 border-blue-100/50'
+                                      }
+                                      ${canEdit
+                                        ? 'cursor-pointer hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 active:scale-[0.98]'
+                                        : ''
+                                      }
+                                      ${isEntryEditing ? 'ring-2 ring-blue-400 border-blue-300 shadow-md shadow-blue-100/50' : ''}
+                                    `}
+                                  >
+                                    {isCollision && (
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wide">
+                                        Teacher Collision
+                                      </span>
+                                    )}
+                                    <div className={`font-semibold text-sm mb-1 truncate ${isCollision ? 'text-red-900' : 'text-blue-900'}`}>{entry.subject.name}</div>
+                                    {user?.role !== 'TEACHER' && (
+                                      <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher.user.name}</span></div>
+                                    )}
+                                    {user?.role !== 'STUDENT' && (
+                                      <div className="text-xs text-gray-600 flex items-center truncate"><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           ) : (
                             /* Empty cell */
