@@ -34,7 +34,9 @@ const useAuthStore = create((set, get) => ({
   logout: () => {
     const token = localStorage.getItem('token');
     const refreshToken = localStorage.getItem('refreshToken');
-    unsubscribeFromPush(token).catch(() => {});
+    if (token) {
+      unsubscribeFromPush(token).catch(() => {});
+    }
     if (refreshToken) {
       api.post('/auth/logout', { refreshToken }).catch(() => {});
     }

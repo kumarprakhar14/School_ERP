@@ -11,9 +11,16 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const hasExplicitAuth =
+    typeof config.headers?.has === 'function'
+      ? config.headers.has('Authorization')
+      : Boolean(config.headers?.Authorization || config.headers?.authorization);
+
+  if (!hasExplicitAuth) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });
@@ -62,7 +69,11 @@ api.interceptors.response.use(
 
     if (error.response && error.response.status === 401) {
       const requestUrl = originalRequest?.url || '';
-      if (requestUrl.includes('/auth/login') || requestUrl.includes('/auth/logout')) {
+      if (
+        originalRequest?._skipAuthRefresh ||
+        requestUrl.includes('/auth/login') ||
+        requestUrl.includes('/auth/logout')
+      ) {
         return Promise.reject(error);
       }
 

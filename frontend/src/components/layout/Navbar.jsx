@@ -6,7 +6,7 @@ import ConfirmDialog from '../ui/ConfirmDialog';
 import useDebounce from '../../hooks/useDebounce';
 import api from '../../lib/api';
 import { resolveNotificationRoute } from '../../lib/resolveNotificationRoute';
-import { subscribeToPush, getPermissionState } from '../../lib/pushNotification';
+import { subscribeToPush, getPermissionState, checkExistingSubscription } from '../../lib/pushNotification';
 import { toast } from 'sonner';
 
 const getRelativeTime = (dateString) => {
@@ -60,6 +60,7 @@ export default function Navbar({ toggleSidebar }) {
   const [pushPermission, setPushPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   );
+  const [isPushSubscribed, setIsPushSubscribed] = useState(true);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,7 +107,11 @@ export default function Navbar({ toggleSidebar }) {
   }, []);
 
   const handleNotificationClick = () => {
-    setShowNotifications((prev) => !prev);
+    const next = !showNotifications;
+    setShowNotifications(next);
+    if (next && pushPermission === 'granted') {
+      checkExistingSubscription().then(setIsPushSubscribed).catch(() => setIsPushSubscribed(false));
+    }
   };
 
   const handleMarkAllRead = async () => {
@@ -329,7 +334,7 @@ export default function Navbar({ toggleSidebar }) {
 
               <div className="max-h-[350px] overflow-y-auto overscroll-contain">
                 {/* Push Permission Prompt */}
-                {pushPermission === 'default' && (
+                {(pushPermission === 'default' || (pushPermission === 'granted' && !isPushSubscribed)) && (
                   <div className="px-4 py-3 bg-blue-50/50 border-b border-blue-100 flex flex-col items-start gap-2">
                     <p className="text-xs text-blue-800 leading-snug">
                       Enable browser notifications to receive notices and reminders instantly.
@@ -339,6 +344,7 @@ export default function Navbar({ toggleSidebar }) {
                         const result = await subscribeToPush();
                         setPushPermission(getPermissionState());
                         if (result.success) {
+                          setIsPushSubscribed(true);
                           toast.success('Notifications enabled successfully!');
                         } else if (result.message) {
                           toast.error(result.message);
