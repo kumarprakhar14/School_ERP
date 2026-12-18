@@ -7,7 +7,7 @@ import { FEATURES } from '../config/features.js';
 import {
   getSubjects, createSubject, deleteSubject,
   getPeriods, createPeriod, updatePeriod, deletePeriod,
-  getTimeTable, createTimeTableEntry, deleteTimeTableEntry
+  getTimeTable, createTimeTableEntry, updateTimeTableEntry, deleteTimeTableEntry
 } from '../controllers/timeTableController.js';
 import { validate } from '../validators/validate.js';
 import { createSubjectSchema, createPeriodSchema, updatePeriodSchema, createTimeTableEntrySchema } from '../validators/timetableSchemas.js';
@@ -32,6 +32,7 @@ router.put('/periods/:id', validate({ body: updatePeriodSchema }), updatePeriod)
 router.delete('/periods/:id', deletePeriod);
 
 router.post('/', validate({ body: createTimeTableEntrySchema }), createTimeTableEntry);
+router.put('/:id', validate({ body: createTimeTableEntrySchema }), updateTimeTableEntry);
 router.delete('/:id', deleteTimeTableEntry);
 
 export default router;

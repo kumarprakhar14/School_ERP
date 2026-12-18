@@ -149,7 +149,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                {activeSub.status === 'ACTIVE' && (
+                {['ACTIVE', 'TRIAL', 'GRACE_PERIOD'].includes(activeSub.status) && (
                   <button onClick={() => setActionModal({ show: true, action: 'suspend', title: 'Suspend Subscription' })} className="px-3 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-sm font-medium hover:bg-amber-100 transition-colors flex items-center"><Pause className="w-3.5 h-3.5 mr-1.5"/> Suspend</button>
                 )}
                 {activeSub.status === 'SUSPENDED' && (
@@ -159,7 +159,14 @@ export default function SchoolSubscriptionTab({ schoolId }) {
               </div>
             </div>
           ) : (
-            <div className="text-center py-6 text-gray-500">No active subscription found.</div>
+            <div className="text-center py-6 text-gray-500">
+              <p>No active subscription found.</p>
+              {scheduledSub && (
+                <p className="text-xs text-indigo-600 mt-2 font-medium">
+                  Scheduled next plan: {scheduledSub.plan.name} (starts {new Date(scheduledSub.startsAt).toLocaleDateString()})
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>

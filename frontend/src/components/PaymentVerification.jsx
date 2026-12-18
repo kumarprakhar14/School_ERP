@@ -51,10 +51,11 @@ export default function PaymentVerification() {
   };
 
   const filteredPayments = payments.filter(p => {
+    const q = search.toLowerCase();
     return (
-      p.invoice?.student?.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.invoice?.student?.erpId.toLowerCase().includes(search.toLowerCase()) ||
-      p.utr?.toLowerCase().includes(search.toLowerCase())
+      p.invoice?.student?.name?.toLowerCase().includes(q) ||
+      p.invoice?.student?.erpId?.toLowerCase().includes(q) ||
+      p.utr?.toLowerCase().includes(q)
     );
   });
 

@@ -4,12 +4,12 @@ import { subscribe, unsubscribe } from '../controllers/pushNotificationControlle
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { subscribeSchema } from '../validators/pushNotificationSchemas.js';
+import { subscribeSchema, unsubscribeSchema } from '../validators/pushNotificationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
 router.post('/subscribe', validate({ body: subscribeSchema }), subscribe);
-router.post('/unsubscribe', unsubscribe);
+router.post('/unsubscribe', validate({ body: unsubscribeSchema }), unsubscribe);
 
 export default router;

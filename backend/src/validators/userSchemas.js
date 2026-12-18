@@ -15,6 +15,7 @@ const createUserSchema = z.object({
   role: z.enum(VALID_ROLES, reqMsg('Role is required', `Role must be one of: ${VALID_ROLES.join(', ')}`)),
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   schoolId: z.string().uuid('Invalid school ID format').optional(),
+  contactDetails: z.string().optional().nullable(),
   profileData: profileDataSchema
 }).superRefine((data, ctx) => {
   if (data.role === 'STUDENT' && !data.profileData?.sectionId) {

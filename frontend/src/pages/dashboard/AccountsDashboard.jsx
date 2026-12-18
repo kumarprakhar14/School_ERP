@@ -67,7 +67,19 @@ export default function AccountsDashboard() {
     );
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[300px] bg-white rounded-3xl border border-gray-100 p-8 text-center">
+        <p className="text-gray-700 font-semibold mb-3">Failed to load accounts dashboard.</p>
+        <button
+          onClick={fetchDashboard}
+          className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700 transition-colors"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   // Formatting helpers
   const formatMoney = (cents) => `₹${(cents / 100).toLocaleString('en-IN')}`;
@@ -354,9 +366,9 @@ export default function AccountsDashboard() {
                 <FileText className="w-6 h-6 text-blue-500 mb-2 group-hover:scale-110 transition-transform" />
                 <span className="text-xs font-semibold text-gray-700">Generate Invoice</span>
               </button>
-              <button onClick={() => navigate('/admin/import')} className="flex flex-col items-center justify-center p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-indigo-300 hover:bg-indigo-50 transition-all group">
-                <UploadCloud className="w-6 h-6 text-indigo-500 mb-2 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-semibold text-gray-700">Import Data</span>
+              <button onClick={() => navigate('/reports')} className="flex flex-col items-center justify-center p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-indigo-300 hover:bg-indigo-50 transition-all group">
+                <Activity className="w-6 h-6 text-indigo-500 mb-2 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-semibold text-gray-700">Fee Reports</span>
               </button>
             </div>
           </div>
@@ -455,7 +467,7 @@ export default function AccountsDashboard() {
                     `}>
                       {activity.type === 'PAYMENT_RECEIVED' && <DollarSign className="w-4 h-4" />}
                       {activity.type === 'INVOICE_GENERATED' && <FileText className="w-4 h-4" />}
-                      {activity.type === 'FEE_STRUCTURE_UPDATED' && <Activity className="w-4 h-4" />}
+                      {(activity.type === 'FEE_STRUCTURE_CREATED' || activity.type === 'FEE_STRUCTURE_UPDATED') && <Activity className="w-4 h-4" />}
                     </div>
                     <div className="ml-3 pb-1">
                       <p className="text-sm text-gray-800 leading-tight">{activity.description}</p>

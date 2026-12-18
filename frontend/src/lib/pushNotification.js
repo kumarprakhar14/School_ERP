@@ -74,9 +74,14 @@ export async function subscribeToPush() {
     return { success: false, message: 'Push notifications are not supported in this browser.' };
   }
 
+  if (!VAPID_PUBLIC_KEY) {
+    return { success: false, message: 'Push notifications are not configured on this client.' };
+  }
+
   try {
-    // 1. Register Service Worker
-    const registration = await navigator.serviceWorker.register('/serviceWorker.js', { scope: '/' });
+    // 1. Register Service Worker and await active registration
+    await navigator.serviceWorker.register('/serviceWorker.js', { scope: '/' });
+    const registration = await navigator.serviceWorker.ready;
 
     // 2. Request Permission
     const permission = await Notification.requestPermission();
@@ -111,8 +116,11 @@ export async function subscribeToPush() {
  * 
  * @returns {Promise<{success: boolean, message?: string}>}
  */
-export async function unsubscribeFromPush() {
+export async function unsubscribeFromPush(authTokenOverride = null) {
   try {
+    if (!('serviceWorker' in navigator)) {
+      return { success: true };
+    }
     const registration = await navigator.serviceWorker.getRegistration('/');
     if (!registration) {
       return { success: true };
@@ -123,11 +131,13 @@ export async function unsubscribeFromPush() {
       return { success: true };
     }
 
-    // Unsubscribe from browser
-    await subscription.unsubscribe();
-
-    // Notify backend
-    await api.post('/push/unsubscribe', { endpoint: subscription.endpoint });
+    // Notify backend first while auth token is still valid, then unsubscribe locally
+    const headers = authTokenOverride ? { Authorization: `Bearer ${authTokenOverride}` } : undefined;
+    try {
+      await api.post('/push/unsubscribe', { endpoint: subscription.endpoint }, headers ? { headers } : undefined);
+    } finally {
+      await subscription.unsubscribe();
+    }
 
     return { success: true };
   } catch (error) {

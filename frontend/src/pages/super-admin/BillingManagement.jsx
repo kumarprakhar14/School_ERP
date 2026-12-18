@@ -1,20 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CreditCard, Search, Loader2, Calendar, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import useDebounce from '../../hooks/useDebounce';
 
 export default function BillingManagement() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 350);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const reqIdRef = useRef(0);
 
-  const fetchOrders = async (pageNum = 1) => {
+  const fetchOrders = async (pageNum = 1, q = debouncedSearch) => {
+    const reqId = ++reqIdRef.current;
     if (pageNum === 1) setLoading(true);
     try {
-      const res = await api.get(`/billing/orders?page=${pageNum}&limit=20`);
+      const params = { page: pageNum, limit: 20 };
+      if (q && q.trim()) params.q = q.trim();
+      const res = await api.get('/billing/orders', { params });
+      if (reqId !== reqIdRef.current) return;
       const { data, pagination } = res.data;
       if (pageNum === 1) {
         setOrders(data || []);
@@ -25,13 +32,16 @@ export default function BillingManagement() {
     } catch (err) {
       toast.error('Failed to load billing orders');
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchOrders(page);
-  }, [page]);
+    fetchOrders(page, debouncedSearch);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, debouncedSearch]);
 
   const getStatusBadge = (status) => {
     switch(status) {
@@ -44,10 +54,7 @@ export default function BillingManagement() {
     }
   };
 
-  const filteredOrders = orders.filter(o => 
-    o.school.name.toLowerCase().includes(search.toLowerCase()) || 
-    o.id.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredOrders = orders;
 
   if (loading && page === 1) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>;
 
@@ -59,7 +66,7 @@ export default function BillingManagement() {
           <h1 className="text-2xl font-bold text-gray-900 flex items-center"><CreditCard className="w-6 h-6 mr-3 text-indigo-600"/> Billing & Payments</h1>
           <p className="text-gray-500 mt-2 max-w-3xl text-sm">Global overview of all payment orders, transactions, and subscription purchases across all schools.</p>
         </div>
-        <button onClick={() => { setPage(1); fetchOrders(1); }} className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl flex items-center font-medium transition-colors shadow-sm text-sm">
+        <button onClick={() => { if (page === 1) fetchOrders(1, debouncedSearch); else setPage(1); }} className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl flex items-center font-medium transition-colors shadow-sm text-sm">
           <RefreshCw className="w-4 h-4 mr-2" /> Refresh
         </button>
       </div>
@@ -72,7 +79,7 @@ export default function BillingManagement() {
               type="text" 
               placeholder="Search by school or order ID..." 
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setPage(1); setSearch(e.target.value); }}
               className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
             />
           </div>

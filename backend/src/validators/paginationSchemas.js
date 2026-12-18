@@ -42,6 +42,7 @@ export const feeHistoryQuerySchema = z.object({
   studentId: z.string().uuid().optional(),
   status: z.enum(['SUCCESS', 'PENDING_VERIFICATION', 'REJECTED']).optional(),
   paymentMode: z.string().trim().max(20).optional(),
+  type: z.enum(['INVOICE', 'PAYMENT', 'Invoice', 'Payment']).optional(),
   fromDate: z.string().optional(),
   toDate: z.string().optional(),
   sortBy: z.enum(['date', 'amount', 'invoiceNumber']).optional().default('date'),

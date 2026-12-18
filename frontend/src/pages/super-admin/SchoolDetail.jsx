@@ -539,7 +539,7 @@ export default function SchoolDetail() {
       ) : activeTab === 'subscription' ? (
         <SchoolSubscriptionTab schoolId={id} />
       ) : (
-        <SchoolBillingTab schoolId={id} />
+        <SchoolBillingTab schoolId={id} onBillingUpdated={fetchSchoolDetails} />
       )}
 
       {/* MODALS */}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import api from '../lib/api';
@@ -20,7 +20,11 @@ export default function Fees() {
   const [feeSummary, setFeeSummary] = useState([]);
   const [feeHistory, setFeeHistory] = useState([]);
   const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [studentSearchQuery, setStudentSearchQuery] = useState('');
+  const [studentSummaryMap, setStudentSummaryMap] = useState({});
+  const [selectedStudentInvoices, setSelectedStudentInvoices] = useState([]);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(true);
   
   const [searchSummary, setSearchSummary] = useState('');
   const [searchHistory, setSearchHistory] = useState('');
@@ -32,6 +36,9 @@ export default function Fees() {
   const [historyPagination, setHistoryPagination] = useState(null);
   const debouncedSearchSummary = useDebounce(searchSummary, 350);
   const debouncedSearchHistory = useDebounce(searchHistory, 350);
+  const debouncedStudentQuery = useDebounce(studentSearchQuery, 300);
+  const summaryReqIdRef = useRef(0);
+  const historyReqIdRef = useRef(0);
 
   // Modal state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -56,10 +63,12 @@ export default function Fees() {
 
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-  const fetchStudentsData = async () => {
+  const fetchStudentsData = async (q = '') => {
     if (user?.role === 'ADMIN' || user?.role === 'ACCOUNTS') {
       try {
-        const studentsRes = await api.get('/users', { params: { role: 'STUDENT', limit: 100 } });
+        const params = { role: 'STUDENT', limit: 50 };
+        if (q && q.trim()) params.q = q.trim();
+        const studentsRes = await api.get('/users', { params });
         const unwrappedStudents = unwrapPaginated(studentsRes);
         const arr = unwrappedStudents.data || studentsRes.data;
         const formattedStudents = (Array.isArray(arr) ? arr : []).map(student => {
@@ -68,50 +77,105 @@ export default function Fees() {
           const sectionName = section?.name || '';
           return { ...student, classDetails: section ? `${className} ${sectionName}`.trim() : '' };
         });
-        setStudents(formattedStudents);
+        setStudents(prev => {
+          const selectedIds = new Set([invoiceForm.studentId, paymentForm.studentId].filter(Boolean));
+          const preserved = prev.filter(s => selectedIds.has(s.id) && !formattedStudents.some(f => f.id === s.id));
+          return [...preserved, ...formattedStudents];
+        });
       } catch (error) {
         console.error(error);
       }
     }
   };
 
+  const fetchStudentOutstandingInvoices = async (studentId) => {
+    if (!studentId) {
+      setSelectedStudentInvoices([]);
+      return;
+    }
+    try {
+      const res = await api.get('/fees/history', {
+        params: { studentId, type: 'INVOICE', limit: 100, page: 1 }
+      });
+      const unwrapped = unwrapPaginated(res);
+      setSelectedStudentInvoices(Array.isArray(unwrapped.data) ? unwrapped.data : []);
+    } catch (error) {
+      console.error(error);
+      setSelectedStudentInvoices([]);
+    }
+  };
+
+  const ensureStudentSummaryLoaded = async (studentId) => {
+    if (!studentId) return;
+    if (feeSummary.some(x => x.student?.id === studentId) || studentSummaryMap[studentId]) return;
+    const stu = students.find(x => x.id === studentId);
+    const searchTerm = stu?.erpId || stu?.name;
+    if (!searchTerm) return;
+    try {
+      const res = await api.get('/fees/summary', { params: { q: searchTerm, limit: 10, page: 1 } });
+      const rows = unwrapPaginated(res).data || [];
+      const match = rows.find(r => r.student?.id === studentId);
+      if (match) {
+        setStudentSummaryMap(prev => ({ ...prev, [studentId]: match }));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const fetchSummaryData = async (opts = {}) => {
+    const reqId = ++summaryReqIdRef.current;
     const sPage = opts.summaryPage ?? summaryPage;
     const qSummary = opts.debouncedSearchSummary ?? debouncedSearchSummary;
     const sStatus = opts.statusFilter ?? statusFilter;
     
-    if (sPage === 1) setLoading(true);
+    if (sPage === 1) setSummaryLoading(true);
     try {
       const summaryParams = { page: sPage, limit: 20 };
       if (qSummary) summaryParams.q = qSummary;
       if (sStatus && sStatus !== 'ALL') summaryParams.status = sStatus;
       
       const summaryRes = await api.get('/fees/summary', { params: summaryParams });
+      if (reqId !== summaryReqIdRef.current) return;
       const sumUnwrapped = unwrapPaginated(summaryRes);
+      const rows = sumUnwrapped.data || [];
       
       if (sPage === 1) {
-        setFeeSummary(sumUnwrapped.data || []);
+        setFeeSummary(rows);
       } else {
-        setFeeSummary(prev => [...prev, ...(sumUnwrapped.data || [])]);
+        setFeeSummary(prev => [...prev, ...rows]);
       }
       setSummaryPagination(sumUnwrapped.pagination);
+      if (rows.length > 0) {
+        setStudentSummaryMap(prev => {
+          const next = { ...prev };
+          rows.forEach(r => { if (r.student?.id) next[r.student.id] = r; });
+          return next;
+        });
+      }
     } catch (error) {
       console.error(error);
     } finally {
-      setLoading(false);
+      if (reqId === summaryReqIdRef.current) {
+        setSummaryLoading(false);
+      }
     }
   };
 
   const fetchHistoryData = async (opts = {}) => {
+    const reqId = ++historyReqIdRef.current;
     const hPage = opts.historyPage ?? historyPage;
     const qHistory = opts.debouncedSearchHistory ?? debouncedSearchHistory;
+    const hType = opts.typeFilter ?? typeFilter;
     
-    if (hPage === 1) setLoading(true);
+    if (hPage === 1) setHistoryLoading(true);
     try {
       const historyParams = { page: hPage, limit: 20 };
       if (qHistory) historyParams.q = qHistory;
+      if (hType && hType !== 'ALL') historyParams.type = hType;
       
       const historyRes = await api.get('/fees/history', { params: historyParams });
+      if (reqId !== historyReqIdRef.current) return;
       const histUnwrapped = unwrapPaginated(historyRes);
       
       if (hPage === 1) {
@@ -123,37 +187,51 @@ export default function Fees() {
     } catch (error) {
       console.error(error);
     } finally {
-      setLoading(false);
+      if (reqId === historyReqIdRef.current) {
+        setHistoryLoading(false);
+      }
     }
   };
 
-  // Initial Data
+  // Search students for combobox
   useEffect(() => {
-    fetchStudentsData();
-    fetchSummaryData({ summaryPage: 1 });
-    fetchHistoryData({ historyPage: 1 });
+    if (user) {
+      fetchStudentsData(debouncedStudentQuery);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, debouncedStudentQuery]);
 
-  // Reset pages when filters change
+  // Fetch Summary when user, page, search, or status changes
   useEffect(() => {
-    setSummaryPage(1);
-  }, [debouncedSearchSummary, statusFilter]);
-  useEffect(() => {
-    setHistoryPage(1);
-  }, [debouncedSearchHistory]);
-
-  // Fetch Summary when page, search, or status changes
-  useEffect(() => {
+    if (!user) return;
     fetchSummaryData({ summaryPage, debouncedSearchSummary, statusFilter });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summaryPage, debouncedSearchSummary, statusFilter]);
+  }, [user, summaryPage, debouncedSearchSummary, statusFilter]);
 
-  // Fetch History when page or search changes
+  // Fetch History when user, page, search, or type changes
   useEffect(() => {
-    fetchHistoryData({ historyPage, debouncedSearchHistory });
+    if (!user) return;
+    fetchHistoryData({ historyPage, debouncedSearchHistory, typeFilter });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [historyPage, debouncedSearchHistory]);
+  }, [user, historyPage, debouncedSearchHistory, typeFilter]);
+
+  // Fetch full outstanding invoices & summary whenever modal student selection changes
+  useEffect(() => {
+    if (paymentForm.studentId) {
+      fetchStudentOutstandingInvoices(paymentForm.studentId);
+      ensureStudentSummaryLoaded(paymentForm.studentId);
+    } else {
+      setSelectedStudentInvoices([]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentForm.studentId]);
+
+  useEffect(() => {
+    if (invoiceForm.studentId) {
+      ensureStudentSummaryLoaded(invoiceForm.studentId);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invoiceForm.studentId]);
 
   const resetForms = () => {
     setInvoiceForm({ studentId: '', amount: '', month: new Date().getMonth() + 1, year: new Date().getFullYear(), dueDate: '', remarks: '' });
@@ -174,6 +252,20 @@ export default function Fees() {
     setShowAddModal(true);
   };
 
+  const refreshAfterMutation = () => {
+    setStudentSummaryMap({});
+    if (summaryPage === 1) {
+      fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
+    } else {
+      setSummaryPage(1);
+    }
+    if (historyPage === 1) {
+      fetchHistoryData({ historyPage: 1, debouncedSearchHistory, typeFilter });
+    } else {
+      setHistoryPage(1);
+    }
+  };
+
   const handleCreateInvoice = async (e) => {
     e.preventDefault();
     try {
@@ -186,8 +278,7 @@ export default function Fees() {
       }
       setShowAddModal(false);
       resetForms();
-      fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
-      fetchHistoryData({ historyPage: 1, debouncedSearchHistory });
+      refreshAfterMutation();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save invoice');
     }
@@ -205,8 +296,7 @@ export default function Fees() {
       }
       setShowAddModal(false);
       resetForms();
-      fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
-      fetchHistoryData({ historyPage: 1, debouncedSearchHistory });
+      refreshAfterMutation();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save payment');
     }
@@ -231,8 +321,8 @@ export default function Fees() {
         studentId: fee.student.id,
         invoiceId: '',
         amount: (fee.amount / 100).toString(),
-        paymentMode: fee.paymentMode || '',
-        referenceNo: fee.referenceNo || '',
+        paymentMode: fee.paymentMode || (fee.utr ? 'UPI' : ''),
+        referenceNo: fee.referenceNo || fee.utr || '',
         remarks: fee.remarks || ''
       });
     }
@@ -268,9 +358,8 @@ export default function Fees() {
       }
       setShowDeleteConfirm(false);
       setRecordToDelete(null);
-      fetchStudentsData();
-      fetchSummaryData({ summaryPage: 1 });
-      fetchHistoryData({ historyPage: 1 });
+      fetchStudentsData(debouncedStudentQuery);
+      refreshAfterMutation();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to delete record');
     }
@@ -278,29 +367,24 @@ export default function Fees() {
 
   // Server-driven when paginated, fallback client filter during transition
   const filteredSummary = feeSummary;
+  const filteredHistory = feeHistory;
 
-  // History type filtering remains client-side (applies to whatever is loaded)
-  const filteredHistory = feeHistory.filter(h => {
-    if (typeFilter !== 'ALL' && h.type?.toUpperCase() !== typeFilter) return false;
-    return true;
-  });
-
-  const selectedStudentInvoices = feeHistory.filter(h => h.type === 'Invoice' && h.student?.id === paymentForm.studentId);
-  const outstandingInvoices = selectedStudentInvoices.filter(inv => {
-    const paymentsForInvoice = feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === inv.invoiceNumber && h.status !== 'REJECTED');
-    const totalPaidForInvoice = paymentsForInvoice.reduce((sum, p) => sum + p.amount, 0);
-    return totalPaidForInvoice < inv.amount;
-  }).map(inv => {
-    const paymentsForInvoice = feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === inv.invoiceNumber && h.status !== 'REJECTED');
-    const totalPaidForInvoice = paymentsForInvoice.reduce((sum, p) => sum + p.amount, 0);
-    return { ...inv, outstandingAmount: inv.amount - totalPaidForInvoice };
-  });
+  const outstandingInvoices = selectedStudentInvoices
+    .map(inv => {
+      const paid = typeof inv.paidAmount === 'number'
+        ? inv.paidAmount
+        : feeHistory
+            .filter(h => h.type === 'Payment' && h.invoiceNumber === inv.invoiceNumber && h.status === 'SUCCESS')
+            .reduce((sum, p) => sum + p.amount, 0);
+      return { ...inv, outstandingAmount: Math.max(0, inv.amount - paid) };
+    })
+    .filter(inv => inv.outstandingAmount > 0);
 
   const renderStudentDetailsCard = (selectedStudentId) => {
     if (!selectedStudentId) return null;
     const s = students.find(x => x.id === selectedStudentId);
     if (!s) return null;
-    const summary = feeSummary.find(x => x.student.id === selectedStudentId);
+    const summary = feeSummary.find(x => x.student.id === selectedStudentId) || studentSummaryMap[selectedStudentId];
     
     return (
       <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2 shadow-inner">
@@ -314,23 +398,27 @@ export default function Fees() {
         </div>
         <div className="flex justify-between items-center pt-2 border-t border-gray-200 mt-1">
           <span className="text-sm font-medium text-gray-700">Outstanding Fees</span>
-          <span className={`text-sm font-mono font-bold ${summary?.dueAmount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-            ₹{((summary?.dueAmount || 0) / 100).toFixed(2)}
-          </span>
+          {summary ? (
+            <span className={`text-sm font-mono font-bold ${summary.dueAmount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+              ₹{(summary.dueAmount / 100).toFixed(2)}
+            </span>
+          ) : (
+            <span className="text-xs text-gray-400 italic">Loading balance...</span>
+          )}
         </div>
       </div>
     );
   };
 
   const renderComboboxItem = (s) => {
-    const summary = feeSummary.find(x => x.student.id === s.id);
-    const dueAmount = summary?.dueAmount || 0;
+    const summary = feeSummary.find(x => x.student.id === s.id) || studentSummaryMap[s.id];
+    const dueAmount = summary?.dueAmount;
     
     return (
       <div className="flex flex-col w-full pr-2">
         <div className="flex justify-between items-center">
           <span className="font-bold text-gray-900">{s.name}</span>
-          {dueAmount > 0 ? (
+          {dueAmount === undefined ? null : dueAmount > 0 ? (
             <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100">Due: ₹{(dueAmount / 100).toFixed(2)}</span>
           ) : (
             <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">No Dues</span>
@@ -401,7 +489,7 @@ export default function Fees() {
                     type="text" 
                     placeholder="Search student or ERP ID..." 
                     value={searchSummary}
-                    onChange={(e) => setSearchSummary(e.target.value)}
+                    onChange={(e) => { setSummaryPage(1); setSearchSummary(e.target.value); }}
                     className="w-full pl-9 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
@@ -415,7 +503,7 @@ export default function Fees() {
                   ].map(opt => (
                     <button
                       key={opt.val}
-                      onClick={() => setStatusFilter(statusFilter === opt.val ? 'ALL' : opt.val)}
+                      onClick={() => { setSummaryPage(1); setStatusFilter(statusFilter === opt.val ? 'ALL' : opt.val); }}
                       className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
                         statusFilter === opt.val 
                           ? opt.active + ' shadow-sm' 
@@ -429,7 +517,7 @@ export default function Fees() {
                 </div>
               </div>
               
-              {loading && summaryPage === 1 ? (
+              {summaryLoading && summaryPage === 1 ? (
                 <div className="flex justify-center p-12">
                   <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
                 </div>
@@ -480,7 +568,7 @@ export default function Fees() {
                             <span className="text-gray-400 text-xs">-</span>
                           )
                         ) : (
-                          <button onClick={() => { setSearchHistory(summary.student.erpId); setActiveTab('history'); }} className="text-emerald-600 hover:text-emerald-700 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors">
+                          <button onClick={() => { setHistoryPage(1); setSearchHistory(summary.student.erpId); setActiveTab('history'); }} className="text-emerald-600 hover:text-emerald-700 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors">
                             View History
                           </button>
                         )
@@ -516,7 +604,7 @@ export default function Fees() {
                             </button>
                           ) : null
                         ) : (
-                          <button onClick={() => { setSearchHistory(summary.student.erpId); setActiveTab('history'); }} className="w-full text-center text-emerald-600 hover:text-emerald-700 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-lg transition-colors">
+                          <button onClick={() => { setHistoryPage(1); setSearchHistory(summary.student.erpId); setActiveTab('history'); }} className="w-full text-center text-emerald-600 hover:text-emerald-700 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-lg transition-colors">
                             View History
                           </button>
                         )}
@@ -538,7 +626,7 @@ export default function Fees() {
                     type="text" 
                     placeholder="Search student, ERP ID, Ref No, or Invoice..." 
                     value={searchHistory}
-                    onChange={(e) => setSearchHistory(e.target.value)}
+                    onChange={(e) => { setHistoryPage(1); setSearchHistory(e.target.value); }}
                     className="w-full pl-9 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
@@ -549,7 +637,7 @@ export default function Fees() {
                   ].map(opt => (
                     <button
                       key={opt.val}
-                      onClick={() => setTypeFilter(typeFilter === opt.val ? 'ALL' : opt.val)}
+                      onClick={() => { setHistoryPage(1); setTypeFilter(typeFilter === opt.val ? 'ALL' : opt.val); }}
                       className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
                         typeFilter === opt.val 
                           ? opt.active + ' shadow-sm' 
@@ -563,7 +651,7 @@ export default function Fees() {
                 </div>
               </div>
 
-              {loading && historyPage === 1 ? (
+              {historyLoading && historyPage === 1 ? (
                 <div className="flex justify-center p-12">
                   <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
                 </div>
@@ -653,11 +741,12 @@ export default function Fees() {
                             </button>
                             {(() => {
                               if (fee.type !== 'Invoice') return null;
-                              const payments = feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && (h.status === 'SUCCESS' || !h.status));
-                              const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+                              const totalPaid = typeof fee.paidAmount === 'number'
+                                ? fee.paidAmount
+                                : feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && (h.status === 'SUCCESS' || !h.status)).reduce((sum, p) => sum + p.amount, 0);
                               if (totalPaid >= fee.amount) return <span className="text-emerald-600 text-xs font-bold">Paid</span>;
                               
-                              const pendingPayment = feeHistory.find(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'PENDING_VERIFICATION');
+                              const pendingPayment = fee.hasPendingVerification ?? feeHistory.some(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'PENDING_VERIFICATION');
                               if (pendingPayment) {
                                 return <span className="text-amber-600 text-xs font-bold px-3 py-1.5 bg-amber-50 rounded-lg flex items-center justify-center border border-amber-200 w-fit ml-auto"><Clock className="w-3.5 h-3.5 mr-1" /> Verification Pending</span>;
                               }
@@ -740,11 +829,12 @@ export default function Fees() {
                             <FileText className="w-3.5 h-3.5 mr-1" /> View Document
                           </button>
                           {fee.type === 'Invoice' && (() => {
-                            const payments = feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && (h.status === 'SUCCESS' || !h.status));
-                            const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+                            const totalPaid = typeof fee.paidAmount === 'number'
+                              ? fee.paidAmount
+                              : feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && (h.status === 'SUCCESS' || !h.status)).reduce((sum, p) => sum + p.amount, 0);
                             if (totalPaid >= fee.amount) return <span className="text-emerald-600 text-xs font-bold px-3 py-1.5">Paid</span>;
                             
-                            const pendingPayment = feeHistory.find(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'PENDING_VERIFICATION');
+                            const pendingPayment = fee.hasPendingVerification ?? feeHistory.some(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'PENDING_VERIFICATION');
                             if (pendingPayment) {
                               return (
                                   <span className="flex items-center text-amber-600 text-xs font-bold bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200"><Clock className="w-3.5 h-3.5 mr-1" /> Verification Pending</span>
@@ -781,8 +871,7 @@ export default function Fees() {
           onClose={() => setSelectedInvoiceForUpi(null)}
           onSuccess={() => {
             setSelectedInvoiceForUpi(null);
-            fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
-            fetchHistoryData({ historyPage: 1, debouncedSearchHistory });
+            refreshAfterMutation();
           }}
         />
       )}
@@ -825,6 +914,7 @@ export default function Fees() {
                         options={students}
                         value={invoiceForm.studentId}
                         onChange={(val) => setInvoiceForm({...invoiceForm, studentId: val})}
+                        onSearchChange={setStudentSearchQuery}
                         disabled={isEditing}
                         placeholder="Select Student..."
                         searchPlaceholder="Search by name or ERP ID..."
@@ -882,6 +972,7 @@ export default function Fees() {
                         options={students}
                         value={paymentForm.studentId}
                         onChange={(val) => setPaymentForm({...paymentForm, studentId: val, invoiceId: ''})}
+                        onSearchChange={setStudentSearchQuery}
                         disabled={isEditing}
                         placeholder="Select Student..."
                         searchPlaceholder="Search by name or ERP ID..."
@@ -923,6 +1014,7 @@ export default function Fees() {
                       <select required value={paymentForm.paymentMode} onChange={e => setPaymentForm({...paymentForm, paymentMode: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
                         <option value="">Select Mode...</option>
                         <option value="CASH">Cash</option>
+                        <option value="UPI">UPI</option>
                         <option value="ONLINE">Online Transfer</option>
                         <option value="CHEQUE">Cheque</option>
                         <option value="CARD">Credit/Debit Card</option>

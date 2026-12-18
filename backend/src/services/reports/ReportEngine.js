@@ -1,4 +1,5 @@
 import prisma from '../../utils/db.js';
+import { BadRequestError } from '../../errors/index.js';
 
 export class ReportEngine {
   /**
@@ -45,20 +46,24 @@ export class ReportEngine {
           break;
         case 'Custom Range':
           if (!query.startDate || !query.endDate) {
-            throw new Error('startDate and endDate are required for Custom Range.');
+            throw new BadRequestError('startDate and endDate are required for Custom Range.');
           }
           startDate = new Date(query.startDate);
           endDate = new Date(query.endDate);
           break;
         default:
-          throw new Error('Invalid preset');
+          throw new BadRequestError('Invalid preset');
       }
     } else {
       if (!query.startDate || !query.endDate) {
-        throw new Error('startDate and endDate or a valid preset are required.');
+        throw new BadRequestError('startDate and endDate or a valid preset are required.');
       }
       startDate = new Date(query.startDate);
       endDate = new Date(query.endDate);
+    }
+
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      throw new BadRequestError('Invalid startDate or endDate.');
     }
 
     // Normalize: startDate to start-of-day UTC, endDate to end-of-day UTC
@@ -68,11 +73,11 @@ export class ReportEngine {
     // System Protection: Max window of 5 years
     const FIVE_YEARS_MS = 5 * 365 * 24 * 60 * 60 * 1000;
     if (endDate.getTime() - startDate.getTime() > FIVE_YEARS_MS) {
-      throw new Error('Report date range exceeds the maximum allowed limit of 5 years.');
+      throw new BadRequestError('Report date range exceeds the maximum allowed limit of 5 years.');
     }
 
     if (startDate > endDate) {
-      throw new Error('startDate cannot be after endDate.');
+      throw new BadRequestError('startDate cannot be after endDate.');
     }
 
     return {

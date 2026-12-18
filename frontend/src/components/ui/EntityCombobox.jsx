@@ -26,7 +26,8 @@ export default function EntityCombobox({
   renderItem,
   placeholder = "Select an option...", 
   searchPlaceholder = "Search...",
-  disabled = false
+  disabled = false,
+  onSearchChange
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -81,7 +82,11 @@ export default function EntityCombobox({
               className="w-full pl-2 pr-4 py-1.5 bg-transparent border-none text-sm focus:ring-0 outline-none text-gray-900 placeholder:text-gray-400" 
               placeholder={searchPlaceholder}
               value={query}
-              onChange={e => setQuery(e.target.value)}
+              onChange={e => {
+                const nextQ = e.target.value;
+                setQuery(nextQ);
+                if (onSearchChange) onSearchChange(nextQ);
+              }}
               autoFocus
             />
           </div>

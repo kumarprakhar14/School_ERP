@@ -237,7 +237,7 @@ const getTransactionHistory = async (req, res, next) => {
       studentId = req.user.userId;
     }
 
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.paymentMode !== undefined || req.query.fromDate !== undefined || req.query.toDate !== undefined;
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.paymentMode !== undefined || req.query.type !== undefined || req.query.fromDate !== undefined || req.query.toDate !== undefined;
     if (hasPagination) {
       const { TransactionHistoryRepository } = await import('../repositories/TransactionHistoryRepository.js');
       const query = { ...req.query, ...(req.validatedQuery || {}) };
@@ -246,12 +246,13 @@ const getTransactionHistory = async (req, res, next) => {
       const q = query.q || query.search || '';
       const status = query.status || null;
       const paymentMode = query.paymentMode || null;
+      const type = query.type || null;
       const fromDate = query.fromDate || null;
       const toDate = query.toDate || null;
       const sortBy = query.sortBy || 'date';
       const order = query.order || 'desc';
 
-      const { data, total } = await TransactionHistoryRepository.getPaginated(schoolId, { page, limit, q, studentId, status, paymentMode, fromDate, toDate, sortBy, order });
+      const { data, total } = await TransactionHistoryRepository.getPaginated(schoolId, { page, limit, q, studentId, status, paymentMode, type, fromDate, toDate, sortBy, order });
 
       res.setHeader('X-Total-Count', String(total));
       res.setHeader('X-Total-Pages', String(Math.ceil(total / limit)));
@@ -276,11 +277,18 @@ const getTransactionHistory = async (req, res, next) => {
 
     let history = [];
     invoices.forEach(inv => {
+      const paidAmount = inv.payments
+        .filter(p => p.status === 'SUCCESS' || !p.status)
+        .reduce((sum, p) => sum + p.amount, 0);
+      const hasPendingVerification = inv.payments.some(p => p.status === 'PENDING_VERIFICATION');
+
       history.push({
         id: inv.id,
         type: 'Invoice',
         invoiceNumber: inv.invoiceNumber,
         amount: inv.totalAmount,
+        paidAmount,
+        hasPendingVerification,
         date: inv.createdAt,
         dueDate: inv.dueDate,
         remarks: inv.remarks,

@@ -5,10 +5,13 @@ import api from '../../lib/api';
 import { toast } from 'sonner';
 import { User, Phone, AlertCircle, Edit2, Camera, Trash2, Save, School, Shield, Briefcase, BookOpen, Layers, Star } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import useAuthStore from '../../store/authStore';
 
 export default function AdminUserProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const currentUser = useAuthStore(state => state.user);
+  const isSelf = currentUser?.id === id;
   
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -88,7 +91,7 @@ export default function AdminUserProfile() {
       const profileData = {};
       if (formData.role === 'TEACHER') {
         profileData.designation = formData.designation;
-        profileData.assignedSectionIds = formData.teacherSectionIds?.length > 0 ? formData.teacherSectionIds : undefined;
+        profileData.assignedSectionIds = formData.teacherSectionIds ?? [];
       } else if (formData.role === 'STUDENT') {
         profileData.sectionId = formData.sectionId || undefined;
       }
@@ -303,7 +306,17 @@ export default function AdminUserProfile() {
                     </div>
                   )}
 
-                  {renderEditableField('role', 'Role', formData.role, 'select', <Shield className="w-5 h-5" />)}
+                  {isSelf ? (
+                    <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
+                      <Shield className="w-5 h-5 mr-3 text-gray-400" />
+                      <div>
+                        <p className="text-xs text-gray-500">Role (Cannot edit own role)</p>
+                        <p className="font-medium text-gray-500">{formData.role}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    renderEditableField('role', 'Role', formData.role, 'select', <Shield className="w-5 h-5" />)
+                  )}
                 </div>
               </div>
             </div>

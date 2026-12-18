@@ -8,6 +8,7 @@ import apiRoutes from './routes/index.routes.js';
 import { requestContextMiddleware } from './middlewares/requestContext.middleware.js';
 import { reportError } from './services/errorReportingService.js';
 import { getContext } from './utils/requestContext.js';
+import { cleanupUploadedFiles } from './utils/cloudinary.js';
 
 const app = express();
 
@@ -38,8 +39,17 @@ app.use((err, req, res, next) => {
   // Always log the full error for server-side debugging
   console.error(`[ERROR] ${req.method} ${req.originalUrl}:`, err);
 
+  cleanupUploadedFiles(req).catch(() => {});
+
   if (err.message?.startsWith("CORS:")) {
     return res.status(403).json({ error: err.message });
+  }
+
+  if (err.name === 'MulterError') {
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Uploaded file exceeds the allowed size limit.'
+      : err.message;
+    return res.status(400).json({ message });
   }
 
   // 1. Our own AppError subclasses (isOperational = true) — safe to send message to client

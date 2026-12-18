@@ -1,6 +1,13 @@
 import prisma from '../utils/db.js';
 import bcrypt from 'bcryptjs';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  computePasswordSignature,
+  revokeRefreshToken,
+  isRefreshTokenRevoked,
+} from '../utils/jwt.js';
 import { NotFoundError, UnauthorizedError } from '../errors/index.js';
 
 const USER_SELECT_FIELDS = {
@@ -19,7 +26,8 @@ const USER_SELECT_FIELDS = {
 
 const login = async (req, res, next) => {
   try {
-    const { erpId, password } = req.body;
+    const { erpId, password, schoolId: rawSchoolId } = req.body;
+    const schoolId = rawSchoolId && String(rawSchoolId).trim() ? String(rawSchoolId).trim() : null;
 
     const selectFields = {
       ...USER_SELECT_FIELDS,
@@ -28,24 +36,46 @@ const login = async (req, res, next) => {
       isArchived: true
     };
 
-    let user;
-    user = await prisma.user.findFirst({
-      where: { erpId },
-      select: selectFields
-    });
-
-    if (!user) {
-      throw new UnauthorizedError('Invalid credentials');
+    let user = null;
+    if (schoolId) {
+      user = await prisma.user.findFirst({
+        where: { erpId, schoolId },
+        select: selectFields,
+      });
+      if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+        throw new UnauthorizedError('Invalid credentials');
+      }
+    } else {
+      const candidates = await prisma.user.findMany({
+        where: { erpId },
+        select: selectFields,
+      });
+      if (!candidates.length) {
+        throw new UnauthorizedError('Invalid credentials');
+      }
+      const matched = [];
+      for (const candidate of candidates) {
+        if (await bcrypt.compare(password, candidate.passwordHash)) {
+          matched.push(candidate);
+        }
+      }
+      if (matched.length === 0) {
+        throw new UnauthorizedError('Invalid credentials');
+      }
+      if (matched.length > 1) {
+        throw new UnauthorizedError('Multiple accounts share this ERP ID. Please specify schoolId.');
+      }
+      user = matched[0];
     }
-    
+
     if (user.isArchived) {
       throw new UnauthorizedError('Account is archived. Please contact administration.');
     }
-    
+
     if (!user.isActive) {
       throw new UnauthorizedError('Account is disabled. Please contact administration.');
     }
-    
+
     if (user.school) {
       if (user.school.isArchived) {
         throw new UnauthorizedError('School account is archived. Please contact administration.');
@@ -60,14 +90,9 @@ const login = async (req, res, next) => {
       }
     }
 
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
-
-    if (!isMatch) {
-      throw new UnauthorizedError('Invalid credentials');
-    }
-
+    const pwSig = computePasswordSignature(user.passwordHash);
     const token = generateAccessToken(user.id, user.schoolId, user.role);
-    const refreshToken = generateRefreshToken(user.id, user.schoolId, user.role);
+    const refreshToken = generateRefreshToken(user.id, user.schoolId, user.role, { pwSig });
 
     res.json({
       message: 'Login successful',
@@ -121,30 +146,81 @@ const getMe = async (req, res, next) => {
 
 const refreshToken = async (req, res, next) => {
   try {
-    const { token: expiredToken, refreshToken: incomingRefreshToken } = req.body;
+    const { refreshToken: incomingRefreshToken } = req.body;
 
     if (!incomingRefreshToken) {
       return res.status(401).json({ message: 'Refresh token is required' });
     }
 
     const decoded = verifyRefreshToken(incomingRefreshToken);
-    
+
     if (!decoded) {
       return res.status(401).json({ message: 'Invalid or expired refresh token' });
     }
 
-    // Optionally check if user is still active in DB
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: { isActive: true, isArchived: true }
-    });
-
-    if (!user || !user.isActive || user.isArchived) {
-      return res.status(401).json({ message: 'User account is not valid' });
+    if (decoded.jti && isRefreshTokenRevoked(decoded.jti)) {
+      return res.status(401).json({ message: 'Refresh token has already been used or revoked', code: 'TOKEN_REVOKED' });
     }
 
-    const newToken = generateAccessToken(decoded.userId, decoded.schoolId, decoded.role);
-    const newRefreshToken = generateRefreshToken(decoded.userId, decoded.schoolId, decoded.role);
+    // Fetch authoritative user & school state from DB (never trust stale JWT role/schoolId)
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: {
+        id: true,
+        role: true,
+        schoolId: true,
+        passwordHash: true,
+        isActive: true,
+        isArchived: true,
+        school: {
+          select: {
+            status: true,
+            isArchived: true,
+            validUntil: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return res.status(401).json({ message: 'User not found', code: 'USER_NOT_FOUND' });
+    }
+    if (user.isArchived) {
+      return res.status(401).json({ message: 'Account is archived', code: 'ACCOUNT_ARCHIVED' });
+    }
+    if (!user.isActive) {
+      return res.status(401).json({ message: 'User account is disabled', code: 'ACCOUNT_DISABLED' });
+    }
+
+    const currentPwSig = computePasswordSignature(user.passwordHash);
+    if (decoded.pwSig && currentPwSig && decoded.pwSig !== currentPwSig) {
+      return res.status(401).json({ message: 'Session invalidated due to credential change', code: 'INVALID_TOKEN' });
+    }
+
+    if (user.school) {
+      if (user.school.isArchived) {
+        return res.status(401).json({ message: 'School account is archived', code: 'SCHOOL_ARCHIVED' });
+      }
+      if (user.school.status === 'INACTIVE') {
+        return res.status(401).json({ message: 'School account is inactive', code: 'SCHOOL_INACTIVE' });
+      }
+      if (user.school.validUntil && new Date(user.school.validUntil) < new Date()) {
+        if (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN') {
+          return res.status(401).json({ message: 'School subscription has expired', code: 'SCHOOL_EXPIRED' });
+        }
+      }
+    }
+
+    // Rotate refresh token (invalidate the presented token's JTI)
+    if (decoded.jti) {
+      revokeRefreshToken(decoded.jti, decoded.exp);
+    }
+
+    const effectiveRole = user.role ?? decoded.role;
+    const effectiveSchoolId = user.schoolId !== undefined ? user.schoolId : decoded.schoolId;
+
+    const newToken = generateAccessToken(user.id, effectiveSchoolId, effectiveRole);
+    const newRefreshToken = generateRefreshToken(user.id, effectiveSchoolId, effectiveRole, { pwSig: currentPwSig });
 
     res.json({ token: newToken, refreshToken: newRefreshToken });
   } catch (error) {
@@ -152,7 +228,19 @@ const refreshToken = async (req, res, next) => {
   }
 };
 
-export { login,
-  getMe,
-  refreshToken
- };
+const logout = async (req, res, next) => {
+  try {
+    const incomingRefreshToken = req.body?.refreshToken;
+    if (incomingRefreshToken) {
+      const decoded = verifyRefreshToken(incomingRefreshToken);
+      if (decoded?.jti) {
+        revokeRefreshToken(decoded.jti, decoded.exp);
+      }
+    }
+    res.json({ message: 'Logged out successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { login, getMe, refreshToken, logout };

@@ -16,7 +16,7 @@ export default function PushNotification() {
   useEffect(() => {
     if (!isSupported) return;
 
-    if (permission === 'granted' || isSubscribed) {
+    if (isSubscribed) {
       setShouldShow(false);
       return;
     }
@@ -26,7 +26,7 @@ export default function PushNotification() {
       return;
     }
 
-    if (permission === 'default') {
+    if (permission === 'default' || (permission === 'granted' && !isSubscribed)) {
       const dismissStateStr = localStorage.getItem('notificationBannerDismissState');
       if (!dismissStateStr) {
         setShouldShow(true);

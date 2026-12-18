@@ -25,7 +25,7 @@ const subscribe = async (req, res, next) => {
  */
 const unsubscribe = async (req, res, next) => {
   try {
-    const { endpoint } = req.body;
+    const endpoint = req.body?.endpoint;
     const { userId } = req.user;
 
     if (!endpoint) {

@@ -12,11 +12,9 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
 
   useEffect(() => {
     fetchSummary();
-    if (lowPage !== 1) {
-      setLowPage(1);
-    } else {
-      fetchLowAttendance(1);
-    }
+    setLowPage(1);
+    fetchLowAttendance(1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 
   useEffect(() => {

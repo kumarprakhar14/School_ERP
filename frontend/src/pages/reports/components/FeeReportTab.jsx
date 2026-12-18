@@ -12,11 +12,9 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
 
   useEffect(() => {
     fetchSummary();
-    if (defaultersPage !== 1) {
-      setDefaultersPage(1);
-    } else {
-      fetchDefaulters(1);
-    }
+    setDefaultersPage(1);
+    fetchDefaulters(1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 
   useEffect(() => {
@@ -135,7 +133,7 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
               <p className="text-gray-500 text-sm text-center">No payment data available.</p>
             ) : (
               <div className="space-y-5">
-                {paymentMethods.sort((a, b) => b.amount - a.amount).map((pm, idx) => {
+                {[...paymentMethods].sort((a, b) => b.amount - a.amount).map((pm, idx) => {
                   const total = paymentMethods.reduce((sum, item) => sum + item.amount, 0);
                   const percent = total > 0 ? (pm.amount / total) * 100 : 0;
                   const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-purple-500', 'bg-amber-500', 'bg-pink-500'];

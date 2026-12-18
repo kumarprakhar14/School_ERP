@@ -5,6 +5,15 @@ import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import { BookOpen, Plus, FileText, Calendar } from 'lucide-react';
 
+const getSafeHref = (url) => {
+  try {
+    const parsed = new URL(String(url || '').trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
 export default function Assignments() {
   const { user } = useAuthStore();
   const [assignments, setAssignments] = useState([]);
@@ -159,8 +168,8 @@ export default function Assignments() {
                   {assign.teacher?.name ? `By ${assign.teacher.name} • ` : ''}Class {assign.section?.class?.name || assign.class?.name || 'N/A'} {assign.section ? `(${assign.section.name})` : ''}
                 </div>
                 
-                {assign.fileUrl && (
-                  <a href={assign.fileUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center">
+                {getSafeHref(assign.fileUrl) && (
+                  <a href={getSafeHref(assign.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center">
                     <FileText className="w-4 h-4 mr-1" /> View Resource
                   </a>
                 )}
@@ -210,9 +219,13 @@ export default function Assignments() {
                                 <p className="text-sm font-bold text-gray-900">{sub.student?.name}</p>
                                 <p className="text-xs text-gray-500 font-mono">{sub.student?.erpId}</p>
                               </div>
-                              <a href={sub.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex items-center">
-                                <FileText className="w-3 h-3 mr-1" /> View
-                              </a>
+                              {getSafeHref(sub.fileUrl) ? (
+                                <a href={getSafeHref(sub.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex items-center">
+                                  <FileText className="w-3 h-3 mr-1" /> View
+                                </a>
+                              ) : (
+                                <span className="text-xs text-gray-400 italic">Invalid URL</span>
+                              )}
                             </div>
                           ))}
                         </div>
