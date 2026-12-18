@@ -110,6 +110,10 @@ model School {
   featureOverrides SchoolFeatureOverride[]
   paymentOrders PaymentOrder[]
   academicCalendarOverrides AcademicCalendarOverride[]
+  feeStructures FeeStructure[]
+  feeInvoices   FeeInvoice[]
+  payments      Payment[]
+  importJobs    ImportJob[]
 }
 
 model SchoolSettings {
@@ -393,6 +397,7 @@ model Notice {
 model FeeStructure {
   id         String @id @default(uuid())
   schoolId   String
+  school     School @relation(fields: [schoolId], references: [id])
   name       String
   isActive   Boolean @default(true)
   createdAt  DateTime @default(now())
@@ -412,6 +417,7 @@ model FeeInvoice {
   id            String   @id @default(uuid())
   invoiceNumber String   @unique
   schoolId      String
+  school        School   @relation(fields: [schoolId], references: [id])
   studentId     String
   student       User     @relation("FeeInvoiceStudent", fields: [studentId], references: [id])
   month         Int
@@ -435,6 +441,7 @@ model FeeInvoice {
 model Payment {
   id            String     @id @default(uuid())
   schoolId      String
+  school        School     @relation(fields: [schoolId], references: [id])
   invoiceId     String
   invoice       FeeInvoice @relation(fields: [invoiceId], references: [id])
   amount        Int
@@ -471,6 +478,7 @@ model BugReport {
 model ImportJob {
   id                 String    @id @default(uuid())
   schoolId           String
+  school             School    @relation(fields: [schoolId], references: [id])
   type               String
   status             String
   totalRows          Int       @default(0)

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import Layout from './components/layout/Layout';
@@ -33,9 +33,10 @@ import Fees from './pages/Fees';
 import Profile from './pages/Profile';
 import TimeTable from './pages/TimeTable';
 import Notifications from './pages/Notifications';
-import InvoicePage from './pages/InvoicePage';
-import PaymentReceiptPage from './pages/PaymentReceiptPage';
 import ReportsDashboard from './pages/reports/ReportsDashboard';
+
+const InvoicePage = lazy(() => import('./pages/InvoicePage'));
+const PaymentReceiptPage = lazy(() => import('./pages/PaymentReceiptPage'));
 
 function DashboardRouter() {
   const user = useAuthStore(state => state.user);
@@ -142,8 +143,34 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS', 'STUDENT']} />}>
               <Route path="fees" element={<Fees />} />
-              <Route path="invoices/:invoiceId" element={<InvoicePage />} />
-              <Route path="payments/:paymentId" element={<PaymentReceiptPage />} />
+              <Route
+                path="invoices/:invoiceId"
+                element={
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center min-h-[60vh]">
+                        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                      </div>
+                    }
+                  >
+                    <InvoicePage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="payments/:paymentId"
+                element={
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center min-h-[60vh]">
+                        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                      </div>
+                    }
+                  >
+                    <PaymentReceiptPage />
+                  </Suspense>
+                }
+              />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS']} />}>
               <Route path="reports" element={<ReportsDashboard />} />

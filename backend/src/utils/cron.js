@@ -1,15 +1,43 @@
 import cron from 'cron';
+import http from 'http';
 import https from 'https';
 import { config } from '../config/env.js';
-import prisma from './db.js'; // Assuming db is here
+import prisma from './db.js';
+
+export function pingServer(apiUrl = config.apiUrl) {
+    if (!apiUrl) return null;
+
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(apiUrl);
+    } catch (e) {
+        console.error('Invalid API URL for pingJob:', e.message);
+        return null;
+    }
+
+    const client = parsedUrl.protocol === 'http:'
+        ? http
+        : parsedUrl.protocol === 'https:'
+            ? https
+            : null;
+
+    if (!client) {
+        console.error('Unsupported protocol for pingJob:', parsedUrl.protocol);
+        return null;
+    }
+
+    const req = client.get(parsedUrl, { timeout: 10000 }, (res) => {
+        res.resume();
+        if (res.statusCode === 200) console.log("GET request sent successfully");
+        else console.log("GET request failed", res.statusCode);
+    });
+    req.on("timeout", () => req.destroy(new Error("Ping request timed out")));
+    req.on("error", (e) => console.error("Error while sending request", e));
+    return req;
+}
 
 const pingJob = new cron.CronJob("*/14 * * * *", function () {
-    https
-        .get(config.apiUrl, (res) => {
-            if (res.statusCode === 200) console.log("GET request sent successfully");
-            else console.log("GET request failed", res.statusCode);
-        })
-        .on("error", (e) => console.error("Error while sending request", e));
+    pingServer();
 });
 
 // Run daily at midnight to auto-save locked attendances older than 48 hours
