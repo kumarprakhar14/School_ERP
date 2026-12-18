@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function FallbackDashboard({ onRetry }) {

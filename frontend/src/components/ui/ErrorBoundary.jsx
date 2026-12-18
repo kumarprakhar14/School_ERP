@@ -7,7 +7,7 @@ class ErrorBoundary extends React.Component {
     this.state = { hasError: false, error: null, errorInfo: null };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError() {
     // Update state so the next render will show the fallback UI.
     return { hasError: true };
   }
@@ -35,7 +35,7 @@ class ErrorBoundary extends React.Component {
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
             <p className="text-gray-500 text-sm mb-6">
-              A critical error occurred while rendering this component. The development team has been notified.
+              An unexpected error occurred while rendering this view. Please reload the page or report this issue if it persists.
             </p>
             
             {import.meta.env.DEV && this.state.error && (

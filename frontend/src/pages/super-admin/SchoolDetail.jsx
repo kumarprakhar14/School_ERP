@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
@@ -36,14 +36,6 @@ export default function SchoolDetail() {
   // Tabs
   const [activeTab, setActiveTab] = useState('overview');
 
-  useEffect(() => {
-    fetchSchoolDetails();
-  }, [id]);
-
-  useEffect(() => {
-    fetchAdmins(adminsPage);
-  }, [id, adminsPage]);
-
   const fetchSchoolDetails = async () => {
     setLoading(true);
     try {
@@ -56,7 +48,7 @@ export default function SchoolDetail() {
         themeColor: schoolRes.data.settings?.themeColor || '#3b82f6',
         description: schoolRes.data.settings?.description || ''
       });
-    } catch (error) {
+    } catch {
       toast.error('Failed to load school details');
       navigate('/super-admin/schools');
     } finally {
@@ -78,6 +70,14 @@ export default function SchoolDetail() {
       console.error('Failed to load admins', error);
     }
   };
+
+  useEffect(() => {
+    fetchSchoolDetails();
+  }, [id]);
+
+  useEffect(() => {
+    fetchAdmins(adminsPage);
+  }, [id, adminsPage]);
 
   const handleUpdateSchool = async () => {
     setIsSubmitting(true);

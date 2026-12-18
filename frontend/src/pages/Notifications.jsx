@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../lib/api';
-import { Bell, Clock, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Bell, Clock, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { resolveNotificationRoute } from '../lib/resolveNotificationRoute';
 import useAuthStore from '../store/authStore';

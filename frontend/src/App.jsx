@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import Layout from './components/layout/Layout';
 import Login from './pages/Login';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import useAuthStore from './store/authStore';
 import { getSafeRedirectPath } from './lib/sanitizeRedirect';
 
@@ -81,9 +82,16 @@ function PublicRoute({ children }) {
 import UserGuide from './pages/UserGuide';
 import NotFound from './pages/NotFound';
 
+function StudentsRouteRedirect() {
+  const user = useAuthStore(state => state.user);
+  if (user?.role === 'ADMIN') return <Navigate to="/admin/users" replace />;
+  if (user?.role === 'ACCOUNTS') return <Navigate to="/fees" replace />;
+  return <Navigate to="/academics" replace />;
+}
+
 function App() {
   return (
-    <>
+    <ErrorBoundary>
       <Toaster 
         position="top-center"
         toastOptions={{
@@ -133,7 +141,7 @@ function App() {
 
             {/* Phase 3 & 4 routes */}
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'ACCOUNTS']} />}>
-              <Route path="students" element={<div className="text-gray-600 p-6">Students Module Coming Soon...</div>} />
+              <Route path="students" element={<StudentsRouteRedirect />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'STUDENT']} />}>
               <Route path="academics" element={<Academics />} />
@@ -186,7 +194,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Router>
-    </>
+    </ErrorBoundary>
   );
 }
 

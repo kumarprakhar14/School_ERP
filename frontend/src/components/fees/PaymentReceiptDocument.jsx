@@ -1,4 +1,3 @@
-import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 
 const styles = StyleSheet.create({
@@ -63,7 +62,6 @@ const PaymentReceiptDocument = ({ data, qrUrl }) => {
     paymentMode,
     referenceNo,
     utr,
-    paidAt,
     createdAt,
     remarks,
     status,

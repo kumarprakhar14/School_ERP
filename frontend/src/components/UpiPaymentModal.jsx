@@ -13,7 +13,13 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
   const [utr, setUtr] = useState('');
   const [screenshot, setScreenshot] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile] = useState(() => {
+    const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+    if (/android|ipad|playbook|silk/i.test(userAgent) || /iphone|ipod/i.test(userAgent)) {
+      return true;
+    }
+    return ('ontouchstart' in window) && window.innerWidth <= 768;
+  });
 
   const validateUpiUri = (uri, expectedPaise) => {
     if (typeof uri !== 'string' || !uri.startsWith('upi://pay?')) return false;
@@ -32,15 +38,6 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
 
   useEffect(() => {
     let cancelled = false;
-    const checkMobile = () => {
-      const userAgent = navigator.userAgent || navigator.vendor || window.opera;
-      if (/android|ipad|playbook|silk/i.test(userAgent) || /iphone|ipod/i.test(userAgent)) {
-        return true;
-      }
-      // Also check for touch capability + narrow screen as fallback for some tablets
-      return ('ontouchstart' in window) && window.innerWidth <= 768;
-    };
-    setIsMobile(checkMobile());
 
     const loadUri = async () => {
       setLoading(true);
@@ -221,7 +218,7 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
                     <input 
                       type="file" 
                       className="hidden" 
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       onChange={(e) => setScreenshot(e.target.files[0])}
                     />
                   </label>

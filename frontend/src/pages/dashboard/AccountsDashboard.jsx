@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import useAuthStore from '../../store/authStore';
 import { 
   DollarSign, AlertCircle, TrendingUp, CreditCard, Clock, 
-  CheckCircle, ChevronRight, FileText, UploadCloud, Bell, Activity, Plus
+  CheckCircle, ChevronRight, FileText, Bell, Activity
 } from 'lucide-react';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import PushNotification from '../../components/PushNotification';
@@ -41,10 +41,6 @@ export default function AccountsDashboard() {
   const [loading, setLoading] = useState(true);
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
 
-  useEffect(() => {
-    fetchDashboardStats();
-  }, []);
-
   const fetchDashboardStats = async () => {
     try {
       const [response, calRes] = await Promise.all([
@@ -58,6 +54,10 @@ export default function AccountsDashboard() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchDashboardStats();
+  }, []);
 
   if (loading) {
     return (

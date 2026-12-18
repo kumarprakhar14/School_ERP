@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Edit2, Trash2, Tag, Loader2, Check, X, Layers } from 'lucide-react';
+import { Plus, Edit2, Trash2, Tag, Loader2, X, Layers } from 'lucide-react';
 import { planService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 
@@ -35,7 +35,7 @@ export default function SubscriptionPlans() {
       setIsLoading(true);
       const res = await planService.getPlans();
       setPlans(res.data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load subscription plans');
     } finally {
       setIsLoading(false);
@@ -70,7 +70,7 @@ export default function SubscriptionPlans() {
       toast.success('Pricing added');
       setIsPricingModalOpen(false);
       fetchPlans();
-    } catch (error) {
+    } catch {
       toast.error('Failed to add pricing');
     }
   };
@@ -92,7 +92,7 @@ export default function SubscriptionPlans() {
       await planService.deletePricing(planId, pricingId);
       toast.success('Pricing deleted');
       fetchPlans();
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete pricing');
     }
   };

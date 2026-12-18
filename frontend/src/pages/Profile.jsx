@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -18,13 +18,21 @@ export default function Profile() {
   
   // Local state for edits
   const [formData, setFormData] = useState({});
-  const [profilePic, setProfilePic] = useState(null);
   const [previewPicUrl, setPreviewPicUrl] = useState(null);
   const [showImageModal, setShowImageModal] = useState(false);
 
   // Editing state for inline edits
   const [editingField, setEditingField] = useState(null);
   const editInputRef = useRef(null);
+  const previewBlobUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -62,8 +70,12 @@ export default function Profile() {
         toast.error('Image size should be less than 2MB');
         return;
       }
-      setProfilePic(file);
-      setPreviewPicUrl(URL.createObjectURL(file));
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+      }
+      const nextPreviewUrl = URL.createObjectURL(file);
+      previewBlobUrlRef.current = nextPreviewUrl;
+      setPreviewPicUrl(nextPreviewUrl);
       
       const formDataToSend = new FormData();
       formDataToSend.append('profilePic', file);
@@ -88,8 +100,8 @@ export default function Profile() {
     setIsSubmitting(true);
     try {
       const payload = {};
-      if (formData.name !== user.name) payload.name = formData.name;
-      if (formData.contactDetails !== user.contactDetails) payload.contactDetails = formData.contactDetails;
+      if ((formData.name ?? '') !== (user.name ?? '')) payload.name = formData.name;
+      if ((formData.contactDetails ?? '') !== (user.contactDetails ?? '')) payload.contactDetails = formData.contactDetails;
       if (formData.password) payload.password = formData.password;
 
       if (Object.keys(payload).length === 0) {
@@ -157,7 +169,11 @@ export default function Profile() {
             </div>
           ) : (
             <div className="font-medium flex items-center justify-between">
-              <span>{fieldKey === 'password' && !formData.password ? '••••••••' : (fieldKey === 'password' ? '••••••••' : (formData[fieldKey] || value || 'Not provided'))}</span>
+              <span>
+                {fieldKey === 'password'
+                  ? '••••••••'
+                  : ((Object.prototype.hasOwnProperty.call(formData, fieldKey) ? formData[fieldKey] : value) || 'Not provided')}
+              </span>
               {isEditable && isAdmin && (
                 <button 
                   onClick={() => setEditingField(fieldKey)}
@@ -200,7 +216,7 @@ export default function Profile() {
               {isAdmin && (
                 <label className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full shadow-lg cursor-pointer hover:bg-blue-700 transition-colors z-10 border-2 border-white">
                   <Camera className="w-5 h-5" />
-                  <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isSubmitting} />
+                  <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={isSubmitting} />
                 </label>
               )}
             </div>

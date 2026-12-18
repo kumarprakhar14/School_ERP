@@ -16,7 +16,7 @@
  * @param {string|null} userRole   - e.g., 'ADMIN', 'TEACHER', 'STUDENT', 'ACCOUNTS'
  * @returns {string} react-router path
  */
-export const resolveNotificationRoute = (entityType, entityId, userRole) => {
+export const resolveNotificationRoute = (entityType, entityId) => {
   switch (entityType) {
     case 'notice':
       return '/';
@@ -25,10 +25,10 @@ export const resolveNotificationRoute = (entityType, entityId, userRole) => {
       return '/assignments';
 
     case 'invoice':
-      return '/fees';
+      return entityId ? `/invoices/${entityId}` : '/fees';
 
     case 'payment':
-      return '/fees';
+      return entityId ? `/payments/${entityId}` : '/fees';
 
     default:
       return '/notifications';

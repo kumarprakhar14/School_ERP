@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
@@ -26,6 +26,28 @@ export default function Attendance() {
 
   const [teacherTimetable, setTeacherTimetable] = useState([]);
 
+  const fetchTimetable = async () => {
+    try {
+      const res = await api.get('/timetable');
+      setTeacherTimetable(res.data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const fetchClasses = async () => {
+    try {
+      const res = await api.get('/classes');
+      setClasses(res.data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const fetchMyAttendance = async () => {
+    // For student view
+  };
+
   useEffect(() => {
     if (user?.role === 'ADMIN') {
       fetchClasses();
@@ -48,28 +70,6 @@ export default function Attendance() {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [hasUnsavedChanges, isLocked, isSaved]);
-
-  const fetchTimetable = async () => {
-    try {
-      const res = await api.get('/timetable');
-      setTeacherTimetable(res.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchClasses = async () => {
-    try {
-      const res = await api.get('/classes');
-      setClasses(res.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchMyAttendance = async () => {
-    // For student view
-  };
 
   const handleFetchStudents = async () => {
     if (!selectedClassId) return;

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { CreditCard, Search, Loader2, Calendar, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { CreditCard, Search, Loader2, Calendar, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
@@ -29,7 +29,7 @@ export default function BillingManagement() {
         setOrders(prev => [...prev, ...(data || [])]);
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
-    } catch (err) {
+    } catch {
       toast.error('Failed to load billing orders');
     } finally {
       if (reqId === reqIdRef.current) {

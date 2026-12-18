@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import academicCalendarApi from '../../services/api/academicCalendar';
 import { Calendar, Plus, Edit2, Trash2, X, Info } from 'lucide-react';
@@ -29,10 +29,6 @@ export default function AcademicCalendar() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [selectedToDelete, setSelectedToDelete] = useState(null);
 
-  useEffect(() => {
-    fetchOverrides();
-  }, [filterMonth]);
-
   const fetchOverrides = async () => {
     setLoading(true);
     try {
@@ -53,6 +49,10 @@ export default function AcademicCalendar() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchOverrides();
+  }, [filterMonth]);
 
   const resetForm = () => {
     setFormData({
@@ -141,7 +141,7 @@ export default function AcademicCalendar() {
       await academicCalendarApi.deleteOverride(selectedToDelete.id);
       toast.success('Calendar override deleted successfully');
       fetchOverrides();
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete override');
     } finally {
       setIsSubmitting(false);

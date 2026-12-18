@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
@@ -22,18 +22,14 @@ export default function UserManagement() {
   const [hasMore, setHasMore] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  // Debounce search query
+  // Debounce search query and reset page together to avoid double-fetch race
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
+      setPage(1);
     }, 500);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  // Reset page when filter or search changes
-  useEffect(() => {
-    setPage(1);
-  }, [filter, debouncedSearch]);
 
   // Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -45,20 +41,13 @@ export default function UserManagement() {
 
   const [showPrimaryConfirm, setShowPrimaryConfirm] = useState(false);
   const [selectedAdminForPrimary, setSelectedAdminForPrimary] = useState(null);
+  const [lifecycleConfirm, setLifecycleConfirm] = useState(null);
 
   const amIPrimary = currentUser?.isPrimary;
 
   const resetForm = () => {
     setFormData({ name: '', password: '', role: 'STUDENT', designation: '', sectionId: '', classId: '', teacherSectionIds: [] });
   };
-
-  useEffect(() => {
-    fetchUsers(page);
-  }, [page, filter, debouncedSearch]);
-
-  useEffect(() => {
-    fetchClasses();
-  }, []);
 
   const fetchClasses = async () => {
     try {
@@ -94,6 +83,14 @@ export default function UserManagement() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchUsers(page);
+  }, [page, filter, debouncedSearch]);
+
+  useEffect(() => {
+    fetchClasses();
+  }, []);
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
@@ -147,8 +144,7 @@ export default function UserManagement() {
     }
   };
 
-  const handleLifecycleAction = async (e, userId, action) => {
-    e.stopPropagation();
+  const performLifecycleAction = async (userId, action) => {
     try {
       await api.patch(`/users/${userId}/${action}`);
       toast.success(`User ${action}d successfully`);
@@ -166,6 +162,15 @@ export default function UserManagement() {
     } catch (error) {
       toast.error(error.response?.data?.message || `Failed to ${action} user`);
     }
+  };
+
+  const handleLifecycleAction = (e, userObj, action) => {
+    e.stopPropagation();
+    if (action === 'archive') {
+      setLifecycleConfirm({ userId: userObj.id, name: userObj.name, action });
+      return;
+    }
+    performLifecycleAction(userObj.id, action);
   };
 
   const getRoleColor = (role) => {
@@ -219,7 +224,10 @@ export default function UserManagement() {
             ].map(opt => (
               <button
                 key={opt.val}
-                onClick={() => setFilter(filter === opt.val ? '' : opt.val)}
+                onClick={() => {
+                  setFilter(filter === opt.val ? '' : opt.val);
+                  setPage(1);
+                }}
                 className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
                   filter === opt.val 
                     ? opt.active + ' shadow-sm' 
@@ -310,16 +318,16 @@ export default function UserManagement() {
                     {!user.isPrimary && (
                       <div className="flex gap-1 ml-2">
                         {user.isArchived ? (
-                          <button onClick={(e) => handleLifecycleAction(e, user.id, 'restore')} className="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Restore</button>
+                          <button onClick={(e) => handleLifecycleAction(e, user, 'restore')} className="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Restore</button>
                         ) : (
-                          <button onClick={(e) => handleLifecycleAction(e, user.id, 'archive')} className="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Archive</button>
+                          <button onClick={(e) => handleLifecycleAction(e, user, 'archive')} className="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Archive</button>
                         )}
                         
                         {!user.isArchived && (
                           user.isActive ? (
-                            <button onClick={(e) => handleLifecycleAction(e, user.id, 'disable')} className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
+                            <button onClick={(e) => handleLifecycleAction(e, user, 'disable')} className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
                           ) : (
-                            <button onClick={(e) => handleLifecycleAction(e, user.id, 'enable')} className="px-3 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
+                            <button onClick={(e) => handleLifecycleAction(e, user, 'enable')} className="px-3 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
                           )
                         )}
                       </div>
@@ -386,16 +394,16 @@ export default function UserManagement() {
                   {!user.isPrimary && (
                     <div className="flex gap-2 w-full">
                       {user.isArchived ? (
-                        <button onClick={(e) => handleLifecycleAction(e, user.id, 'restore')} className="flex-1 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Restore</button>
+                        <button onClick={(e) => handleLifecycleAction(e, user, 'restore')} className="flex-1 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Restore</button>
                       ) : (
-                        <button onClick={(e) => handleLifecycleAction(e, user.id, 'archive')} className="flex-1 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Archive</button>
+                        <button onClick={(e) => handleLifecycleAction(e, user, 'archive')} className="flex-1 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Archive</button>
                       )}
                       
                       {!user.isArchived && (
                         user.isActive ? (
-                          <button onClick={(e) => handleLifecycleAction(e, user.id, 'disable')} className="flex-1 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
+                          <button onClick={(e) => handleLifecycleAction(e, user, 'disable')} className="flex-1 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
                         ) : (
-                          <button onClick={(e) => handleLifecycleAction(e, user.id, 'enable')} className="flex-1 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
+                          <button onClick={(e) => handleLifecycleAction(e, user, 'enable')} className="flex-1 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
                         )
                       )}
                     </div>
@@ -518,6 +526,20 @@ export default function UserManagement() {
         message={`Are you sure you want to make ${selectedAdminForPrimary?.name} the Primary Admin? You will lose primary admin privileges.`}
         confirmText="Confirm Transfer"
         isDestructive={false}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(lifecycleConfirm)}
+        onCancel={() => setLifecycleConfirm(null)}
+        onConfirm={async () => {
+          if (!lifecycleConfirm) return;
+          await performLifecycleAction(lifecycleConfirm.userId, lifecycleConfirm.action);
+          setLifecycleConfirm(null);
+        }}
+        title="Archive User"
+        message={`Are you sure you want to archive ${lifecycleConfirm?.name || 'this user'}? Archived users will be excluded from active school operations until restored.`}
+        confirmText="Archive"
+        confirmColor="red"
       />
     </div>
   );

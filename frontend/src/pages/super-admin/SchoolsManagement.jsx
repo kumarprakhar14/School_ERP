@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
-import { Plus, Building2, Calendar, Users, X, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, Building2, Users, X, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 
 export default function SchoolsManagement() {
@@ -26,10 +26,6 @@ export default function SchoolsManagement() {
     adminPassword: ''
   });
 
-  useEffect(() => {
-    fetchSchools(page);
-  }, [page]);
-
   const fetchSchools = async (pageNum = 1) => {
     if (pageNum === 1) setLoading(true);
     try {
@@ -49,6 +45,10 @@ export default function SchoolsManagement() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSchools(page);
+  }, [page]);
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();

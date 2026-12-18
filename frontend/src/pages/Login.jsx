@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { getSafeRedirectPath } from '../lib/sanitizeRedirect';
@@ -8,7 +8,7 @@ import Wordmark from '../components/Wordmark';
 export default function Login() {
   const [erpId, setErpId] = useState('');
   const [password, setPassword] = useState('');
-  const [schoolId, setSchoolId] = useState('');
+  const [schoolId] = useState('');
   const [error, setError] = useState('');
   const [showGratitude, setShowGratitude] = useState(true);
   

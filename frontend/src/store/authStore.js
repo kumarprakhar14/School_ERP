@@ -72,7 +72,7 @@ const useAuthStore = create((set, get) => ({
 }));
 
 registerAuthSync((token, refreshToken) => {
-  useAuthStore.setState((state) => ({
+  useAuthStore.setState(() => ({
     token,
     refreshToken,
     ...(token === null ? { user: null } : {}),

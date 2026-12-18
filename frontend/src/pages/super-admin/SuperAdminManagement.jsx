@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import { createPortal } from 'react-dom';
-import { Shield, User, X, Trash2, Key, Star, ShieldAlert } from 'lucide-react';
+import { User, X, Trash2, Star, ShieldAlert } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import useAuthStore from '../../store/authStore';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
@@ -17,16 +17,11 @@ export default function SuperAdminManagement() {
   
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPrimaryConfirm, setShowPrimaryConfirm] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   
   const [formData, setFormData] = useState({ name: '', password: '', contactDetails: '' });
-
-  useEffect(() => {
-    fetchAdmins(page);
-  }, [page]);
 
   const fetchAdmins = async (pageNum = 1) => {
     if (pageNum === 1) setLoading(true);
@@ -46,12 +41,16 @@ export default function SuperAdminManagement() {
       if (updatedMe && currentUser.isPrimary !== updatedMe.isPrimary) {
         useAuthStore.setState({ user: { ...currentUser, isPrimary: updatedMe.isPrimary } });
       }
-    } catch (error) {
+    } catch {
       toast.error('Failed to load administrators');
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchAdmins(page);
+  }, [page]);
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();

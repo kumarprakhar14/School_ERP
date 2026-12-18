@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import ReportFilterBar from './components/ReportFilterBar.jsx';
 import AttendanceReportTab from './components/AttendanceReportTab.jsx';
 import FeeReportTab from './components/FeeReportTab.jsx';

@@ -1,4 +1,3 @@
-import React from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
 /**
@@ -61,7 +60,7 @@ export default function ResponsiveTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {data.map((item, rowIndex) => (
+              {data.map((item) => (
                 <tr 
                   key={keyExtractor(item)} 
                   className={`hover:bg-gray-50/30 transition-colors group ${onRowClick ? 'cursor-pointer' : ''}`}

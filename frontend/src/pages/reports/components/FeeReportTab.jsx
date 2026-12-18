@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { reportsApi } from '../../../services/api/reports';
 import { Banknote, TrendingUp, TrendingDown, CreditCard, AlertOctagon } from 'lucide-react';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
@@ -9,19 +9,6 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
   const [defaulters, setDefaulters] = useState([]);
   const [defaultersPage, setDefaultersPage] = useState(1);
   const [defaultersHasMore, setDefaultersHasMore] = useState(true);
-
-  useEffect(() => {
-    fetchSummary();
-    setDefaultersPage(1);
-    fetchDefaulters(1);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
-
-  useEffect(() => {
-    if (defaultersPage > 1) {
-      fetchDefaulters(defaultersPage);
-    }
-  }, [defaultersPage]);
 
   const fetchSummary = async () => {
     try {
@@ -44,15 +31,28 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
       const res = await reportsApi.getFeeDefaulters({ ...filters, page: pageNum, limit: 10 });
       const { data, pagination } = res.data ? res : { data: res.data || res, pagination: res.pagination };
       if (pageNum === 1) {
-        setDefaulters(data || []);
+        setDefaulters(data);
       } else {
-        setDefaulters(prev => [...prev, ...(data || [])]);
+        setDefaulters(prev => [...prev, ...data]);
       }
       setDefaultersHasMore(pageNum < (pagination?.totalPages || 1));
     } catch (error) {
-      console.error(error);
+      onError(error);
     }
   };
+
+  useEffect(() => {
+    fetchSummary();
+    setDefaultersPage(1);
+    fetchDefaulters(1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
+
+  useEffect(() => {
+    if (defaultersPage > 1) {
+      fetchDefaulters(defaultersPage);
+    }
+  }, [defaultersPage]);
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);

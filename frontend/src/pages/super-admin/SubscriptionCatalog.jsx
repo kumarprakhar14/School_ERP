@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Package, CheckCircle2, AlertCircle, RefreshCw, XCircle, ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
@@ -19,7 +19,7 @@ export default function SubscriptionCatalog() {
       if (res.data.length > 0 && !expandedPlan) {
         setExpandedPlan(res.data[0].id);
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to load subscription catalog');
     } finally {
       setLoading(false);

@@ -1,16 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect } from 'react';
 import api from '../../lib/api';
-import { toast } from 'sonner';
-import { Plus, Building2, Calendar, Users, MoreVertical, X } from 'lucide-react';
+import { Building2, Calendar, Users } from 'lucide-react';
 
 export default function SuperAdminDashboard() {
   const [schools, setSchools] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchSchools();
-  }, []);
 
   const fetchSchools = async () => {
     try {
@@ -22,6 +16,10 @@ export default function SuperAdminDashboard() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSchools();
+  }, []);
 
 
 

@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
-import { User, Phone, AlertCircle, Edit2, Camera, Trash2, Save, School, Shield, Briefcase, BookOpen, Layers, Star } from 'lucide-react';
-import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { User, Phone, Edit2, Camera, Save, School, Shield, Briefcase, BookOpen, Layers, Star } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 
 export default function AdminUserProfile() {
@@ -16,7 +15,6 @@ export default function AdminUserProfile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [classes, setClasses] = useState([]);
   
   // Local state for edits
@@ -28,17 +26,15 @@ export default function AdminUserProfile() {
   // Editing state for inline edits
   const [editingField, setEditingField] = useState(null);
   const editInputRef = useRef(null);
+  const previewBlobUrlRef = useRef(null);
 
   useEffect(() => {
-    fetchUser();
-    fetchClasses();
-  }, [id]);
-
-  useEffect(() => {
-    if (editingField && editInputRef.current) {
-      editInputRef.current.focus();
-    }
-  }, [editingField]);
+    return () => {
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   const fetchClasses = async () => {
     try {
@@ -72,13 +68,24 @@ export default function AdminUserProfile() {
       
       setFormData(initialData);
       setPreviewPicUrl(res.data.profilePicUrl);
-    } catch (error) {
+    } catch {
       toast.error('Failed to fetch user details');
       navigate('/admin/users');
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchUser();
+    fetchClasses();
+  }, [id]);
+
+  useEffect(() => {
+    if (editingField && editInputRef.current) {
+      editInputRef.current.focus();
+    }
+  }, [editingField]);
 
   const handleUpdate = async () => {
     setIsSubmitting(true);
@@ -225,10 +232,15 @@ export default function AdminUserProfile() {
               </div>
               <label className="absolute bottom-0 right-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white cursor-pointer shadow-md hover:bg-blue-700 transition-colors border-2 border-white z-10">
                 <Camera className="w-5 h-5" />
-                <input type="file" className="hidden" accept="image/*" onChange={(e) => {
+                <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
                   if (e.target.files[0]) {
+                    if (previewBlobUrlRef.current) {
+                      URL.revokeObjectURL(previewBlobUrlRef.current);
+                    }
+                    const nextUrl = URL.createObjectURL(e.target.files[0]);
+                    previewBlobUrlRef.current = nextUrl;
                     setProfilePic(e.target.files[0]);
-                    setPreviewPicUrl(URL.createObjectURL(e.target.files[0]));
+                    setPreviewPicUrl(nextUrl);
                   }
                 }} />
               </label>

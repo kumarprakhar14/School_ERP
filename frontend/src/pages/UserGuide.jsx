@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { BookOpen, Shield, Users, UserCheck, GraduationCap, Calculator, Menu, X, ArrowLeft, Sun, Moon } from 'lucide-react';
@@ -72,12 +72,12 @@ const UserGuide = () => {
   };
 
   const MarkdownComponents = {
-    h2: ({node, ...props}) => {
+    h2: ({ node: _node, ...props }) => {
       const text = extractText(props.children);
       const id = text.toLowerCase().replace(/[^\w]+/g, '-').replace(/(^-|-$)/g, '');
       return <h2 id={id} className="scroll-mt-24" {...props} />;
     },
-    h3: ({node, ...props}) => {
+    h3: ({ node: _node, ...props }) => {
       const text = extractText(props.children);
       const id = text.toLowerCase().replace(/[^\w]+/g, '-').replace(/(^-|-$)/g, '');
       return <h3 id={id} className="scroll-mt-24" {...props} />;
