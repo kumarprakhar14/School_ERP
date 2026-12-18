@@ -278,9 +278,11 @@ const getTransactionHistory = async (req, res, next) => {
     let history = [];
     invoices.forEach(inv => {
       const paidAmount = inv.payments
-        .filter(p => p.status === 'SUCCESS' || !p.status)
+        .filter(p => p.status === 'SUCCESS')
         .reduce((sum, p) => sum + p.amount, 0);
       const hasPendingVerification = inv.payments.some(p => p.status === 'PENDING_VERIFICATION');
+      const paymentCount = inv.payments.length;
+      const allPaymentsAmount = inv.payments.reduce((sum, p) => sum + p.amount, 0);
 
       history.push({
         id: inv.id,
@@ -289,6 +291,8 @@ const getTransactionHistory = async (req, res, next) => {
         amount: inv.totalAmount,
         paidAmount,
         hasPendingVerification,
+        paymentCount,
+        allPaymentsAmount,
         date: inv.createdAt,
         dueDate: inv.dueDate,
         remarks: inv.remarks,
@@ -382,7 +386,9 @@ const deleteInvoice = async (req, res, next) => {
 const updatePayment = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { amount, paymentMode, referenceNo, remarks } = req.body;
+    const { amount, paymentMode, referenceNo, utr, remarks } = req.body;
+    const hasUtrField = Object.prototype.hasOwnProperty.call(req.body, 'utr');
+    const normalizedUtr = hasUtrField ? (typeof utr === 'string' && utr.trim() ? utr.trim() : null) : undefined;
     const schoolId = req.user.schoolId;
     const newAmountPaise = Math.round(Number(amount) * 100);
 
@@ -392,6 +398,16 @@ const updatePayment = async (req, res, next) => {
         include: { invoice: true },
       });
       if (!payment) throw new NotFoundError('Payment not found');
+
+      if (normalizedUtr && payment.status !== 'REJECTED') {
+        const duplicateUtr = await tx.payment.findFirst({
+          where: { schoolId, utr: normalizedUtr, status: { not: 'REJECTED' }, id: { not: id } },
+          select: { id: true },
+        });
+        if (duplicateUtr) {
+          throw new BadRequestError('A payment with this UTR number has already been submitted');
+        }
+      }
 
       if (payment.status === 'SUCCESS') {
         const otherPaidAgg = await tx.payment.aggregate({
@@ -404,14 +420,19 @@ const updatePayment = async (req, res, next) => {
         }
       }
 
+      const data = {
+        amount: newAmountPaise,
+        paymentMode: paymentMode || null,
+        referenceNo: referenceNo || null,
+        remarks,
+      };
+      if (normalizedUtr !== undefined) {
+        data.utr = normalizedUtr;
+      }
+
       return tx.payment.update({
         where: { id },
-        data: {
-          amount: newAmountPaise,
-          paymentMode: paymentMode || null,
-          referenceNo: referenceNo || null,
-          remarks,
-        },
+        data,
       });
     });
     res.json(updated);
