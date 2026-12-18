@@ -7,13 +7,19 @@ const academicCalendarApi = {
   },
   
   getStatusForDate: async (date) => {
-    const response = await api.get(`/academic-calendar/status?date=${date}`);
+    const response = await api.get(`/academic-calendar/status?date=${encodeURIComponent(date)}`);
     return response.data;
   },
 
   listOverrides: async (filters = {}) => {
-    const params = new URLSearchParams(filters).toString();
-    const response = await api.get(`/academic-calendar${params ? `?${params}` : ''}`);
+    const params = new URLSearchParams();
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        params.append(key, String(value));
+      }
+    });
+    const query = params.toString();
+    const response = await api.get(`/academic-calendar${query ? `?${query}` : ''}`);
     return response.data;
   },
 

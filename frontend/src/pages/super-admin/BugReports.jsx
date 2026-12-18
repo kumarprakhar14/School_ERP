@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Building2, Bug, Clock, CheckCircle2, AlertCircle, RefreshCcw, Search, Image as ImageIcon, X } from 'lucide-react';
+import { Building2, Bug, Clock, CheckCircle2, AlertCircle, RefreshCcw, Search, Image as ImageIcon } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 
@@ -11,28 +11,28 @@ export default function BugReports() {
   const [filter, setFilter] = useState('ALL');
   const [selectedImage, setSelectedImage] = useState(null);
 
-  useEffect(() => {
-    fetchBugs();
-  }, []);
-
   const fetchBugs = async () => {
     try {
       setLoading(true);
       const res = await api.get('/bugs');
       setBugs(res.data.bugs || []);
-    } catch (error) {
+    } catch {
       toast.error('Failed to fetch bug reports');
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    fetchBugs();
+  }, []);
+
   const updateStatus = async (id, newStatus) => {
     try {
       await api.patch(`/bugs/${id}/status`, { status: newStatus });
       toast.success(`Status updated to ${newStatus}`);
       setBugs(bugs.map(b => b.id === id ? { ...b, status: newStatus } : b));
-    } catch (error) {
+    } catch {
       toast.error('Failed to update status');
     }
   };

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldAlert, AlertTriangle, Plus, X, Search, CheckCircle2, XCircle, Power, Loader2, Archive } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ShieldAlert, AlertTriangle, X, Search, CheckCircle2, XCircle, Power, Loader2, Archive } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
@@ -26,7 +26,7 @@ export default function GlobalFeatureFlags() {
       ]);
       setFlags(flagsRes.data);
       setFeatures(featuresRes.data);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load global flags');
     } finally {
       setLoading(false);
@@ -56,7 +56,7 @@ export default function GlobalFeatureFlags() {
       await api.put(`/subscriptions/global-flags/${id}/archive`);
       toast.success('Global flag archived');
       fetchData();
-    } catch (err) {
+    } catch {
       toast.error('Failed to archive flag');
     }
   };

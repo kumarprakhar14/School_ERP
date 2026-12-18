@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
@@ -66,23 +66,6 @@ export default function TimeTable() {
     return () => document.removeEventListener('keydown', handleEscape);
   }, [editingCell]);
 
-  useEffect(() => {
-    fetchInitialData();
-  }, []);
-
-  // Fetch timetable based on view mode and filters
-  useEffect(() => {
-    if (user?.role === 'STUDENT' || user?.role === 'TEACHER') {
-      fetchTimetable();
-    } else if (viewMode === 'class' && selectedClassId) {
-      fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
-    } else if (viewMode === 'teacher' && selectedTeacherId) {
-      fetchTimetable({ teacherId: selectedTeacherId });
-    } else {
-      setTimetable([]);
-    }
-  }, [selectedClassId, selectedSectionId, selectedTeacherId, viewMode, user?.role]);
-
   const fetchInitialData = async () => {
     try {
       if (user?.role === 'ADMIN') {
@@ -120,14 +103,32 @@ export default function TimeTable() {
     }
   };
 
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
+
+  // Fetch timetable based on view mode and filters
+  useEffect(() => {
+    if (user?.role === 'STUDENT' || user?.role === 'TEACHER') {
+      fetchTimetable();
+    } else if (viewMode === 'class' && selectedClassId) {
+      fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
+    } else if (viewMode === 'teacher' && selectedTeacherId) {
+      fetchTimetable({ teacherId: selectedTeacherId });
+    } else {
+      setTimetable([]);
+    }
+  }, [selectedClassId, selectedSectionId, selectedTeacherId, viewMode, user?.role]);
+
   // --- Inline cell editing handlers (class view only) ---
 
-  const handleCellClick = (day, periodId, entry) => {
+  const handleCellClick = (day, periodId, entry, e) => {
     if (user?.role !== 'ADMIN') return;
     if (viewMode !== 'class') return; // No inline editing in teacher view
     if (!selectedClassId || !selectedSectionId) return;
 
-    setEditingCell({ day, periodId, entry: entry || null });
+    const rect = e?.currentTarget?.getBoundingClientRect?.() || null;
+    setEditingCell({ day, periodId, entry: entry || null, rect });
     setCellFormData({
       subjectId: entry?.subjectId || '',
       teacherId: entry?.teacherId || ''
@@ -241,12 +242,6 @@ export default function TimeTable() {
   };
 
   const getEntry = (day, periodId) => {
-    return timetable.find(t => t.dayOfWeek === day && t.periodId === periodId);
-  };
-
-  // For teacher view: a teacher can have multiple entries in the same period+day (if data is bad),
-  // but normally it's one. We use find for consistency.
-  const getTeacherEntry = (day, periodId) => {
     return timetable.find(t => t.dayOfWeek === day && t.periodId === periodId);
   };
 
@@ -465,7 +460,7 @@ export default function TimeTable() {
                           {entry ? (
                             /* Filled cell */
                             <div
-                              onClick={() => handleCellClick(day, period.id, entry)}
+                              onClick={(e) => handleCellClick(day, period.id, entry, e)}
                               className={`
                                 bg-gradient-to-br from-blue-50 to-indigo-50/50 p-2.5 rounded-xl border h-full min-h-[80px] overflow-hidden
                                 transition-all duration-150
@@ -487,7 +482,7 @@ export default function TimeTable() {
                           ) : (
                             /* Empty cell */
                             <div
-                              onClick={() => handleCellClick(day, period.id, null)}
+                              onClick={(e) => handleCellClick(day, period.id, null, e)}
                               className={`
                                 h-full min-h-[80px] rounded-xl border border-dashed flex items-center justify-center
                                 transition-all duration-150
@@ -509,77 +504,6 @@ export default function TimeTable() {
                             </div>
                           )}
 
-                          {/* Inline popover editor */}
-                          {isEditing && (
-                            <div
-                              ref={popoverRef}
-                              className="absolute z-50 left-1/2 -translate-x-1/2 top-full mt-1 w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                              style={{ minWidth: '240px' }}
-                              onClick={e => e.stopPropagation()}
-                            >
-                              {/* Popover header */}
-                              <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-                                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                  {dayLabels[day]} · {period.name}
-                                </span>
-                                <button onClick={() => setEditingCell(null)} className="p-0.5 text-gray-400 hover:text-gray-600 rounded">
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
-                              {/* Popover body */}
-                              <div className="p-3 space-y-3">
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-600 mb-1">Subject</label>
-                                  <select
-                                    value={cellFormData.subjectId}
-                                    onChange={e => setCellFormData({ ...cellFormData, subjectId: e.target.value })}
-                                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
-                                    autoFocus
-                                  >
-                                    <option value="">Select Subject...</option>
-                                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                  </select>
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-600 mb-1">Teacher</label>
-                                  <select
-                                    value={cellFormData.teacherId}
-                                    onChange={e => setCellFormData({ ...cellFormData, teacherId: e.target.value })}
-                                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
-                                  >
-                                    <option value="">Select Teacher...</option>
-                                    {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
-                                  </select>
-                                </div>
-
-                                {/* Action buttons */}
-                                <div className="flex items-center gap-2 pt-1">
-                                  <button
-                                    onClick={handleCellSave}
-                                    disabled={!cellFormData.subjectId || !cellFormData.teacherId || cellSaving}
-                                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                                  >
-                                    {cellSaving ? (
-                                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    ) : (
-                                      <Check className="w-3.5 h-3.5" />
-                                    )}
-                                    {editingCell.entry ? 'Update' : 'Save'}
-                                  </button>
-                                  {editingCell.entry && (
-                                    <button
-                                      onClick={handleCellDelete}
-                                      className="flex items-center justify-center p-2 text-red-500 hover:text-white hover:bg-red-500 border border-red-200 hover:border-red-500 rounded-lg transition-all"
-                                      title="Delete entry"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
                         </td>
                       );
                     })}
@@ -592,6 +516,97 @@ export default function TimeTable() {
             </table>
           </div>
         )
+      )}
+
+      {/* Portal popover editor so overflow-x-auto never clips edge cells */}
+      {editingCell && createPortal(
+        (() => {
+          const rect = editingCell.rect;
+          const popoverWidth = 256;
+          const estimatedHeight = 236;
+          const left = rect
+            ? Math.min(
+                Math.max(12, rect.left + rect.width / 2 - popoverWidth / 2),
+                window.innerWidth - popoverWidth - 12
+              )
+            : Math.max(12, (window.innerWidth - popoverWidth) / 2);
+          const fitsBelow = rect ? rect.bottom + estimatedHeight + 12 <= window.innerHeight : true;
+          const top = rect
+            ? (fitsBelow ? rect.bottom + 6 : Math.max(12, rect.top - estimatedHeight - 6))
+            : 120;
+
+          return (
+            <div
+              ref={popoverRef}
+              className="fixed z-[90] w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              style={{ top: `${top}px`, left: `${left}px` }}
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Popover header */}
+              <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  {dayLabels[editingCell.day]} · {periods.find(p => p.id === editingCell.periodId)?.name || ''}
+                </span>
+                <button onClick={() => setEditingCell(null)} className="p-0.5 text-gray-400 hover:text-gray-600 rounded">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Popover body */}
+              <div className="p-3 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Subject</label>
+                  <select
+                    value={cellFormData.subjectId}
+                    onChange={e => setCellFormData({ ...cellFormData, subjectId: e.target.value })}
+                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
+                    autoFocus
+                  >
+                    <option value="">Select Subject...</option>
+                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Teacher</label>
+                  <select
+                    value={cellFormData.teacherId}
+                    onChange={e => setCellFormData({ ...cellFormData, teacherId: e.target.value })}
+                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
+                  >
+                    <option value="">Select Teacher...</option>
+                    {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
+                  </select>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={handleCellSave}
+                    disabled={!cellFormData.subjectId || !cellFormData.teacherId || cellSaving}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                  >
+                    {cellSaving ? (
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5" />
+                    )}
+                    {editingCell.entry ? 'Update' : 'Save'}
+                  </button>
+                  {editingCell.entry && (
+                    <button
+                      onClick={handleCellDelete}
+                      className="flex items-center justify-center p-2 text-red-500 hover:text-white hover:bg-red-500 border border-red-200 hover:border-red-500 rounded-lg transition-all"
+                      title="Delete entry"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })(),
+        document.body
       )}
 
       {/* ADD SUBJECT MODAL */}

@@ -1,4 +1,27 @@
 import prisma from '../utils/db.js';
+import { BadRequestError } from '../errors/index.js';
+
+const parseUtcDate = (dateInput) => {
+  if (typeof dateInput === 'string') {
+    const trimmed = dateInput.trim();
+    const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (dateOnlyMatch) {
+      const y = Number(dateOnlyMatch[1]);
+      const m = Number(dateOnlyMatch[2]);
+      const d = Number(dateOnlyMatch[3]);
+      const utc = new Date(Date.UTC(y, m - 1, d));
+      if (utc.getUTCFullYear() !== y || utc.getUTCMonth() !== m - 1 || utc.getUTCDate() !== d) {
+        throw new BadRequestError('Invalid date');
+      }
+      return utc;
+    }
+  }
+  const date = new Date(dateInput);
+  if (isNaN(date.getTime())) {
+    throw new BadRequestError('Invalid date');
+  }
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+};
 
 class AcademicCalendarService {
   /**
@@ -12,9 +35,7 @@ class AcademicCalendarService {
    * @returns {Promise<{date: string, status: string, reason?: string}>}
    */
   async getEffectiveStatus(schoolId, dateString) {
-    const date = new Date(dateString);
-    // Ensure the date is just the date component (midnight UTC) for consistent comparison
-    const searchDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const searchDate = parseUtcDate(dateString);
 
     // Find any override that encompasses this date
     const override = await prisma.academicCalendarOverride.findFirst({
@@ -47,10 +68,8 @@ class AcademicCalendarService {
    * Fetches overrides once to prevent N+1 queries.
    */
   async _resolveRange(schoolId, startDateString, endDateString) {
-    const startDate = new Date(startDateString);
-    const endDate = new Date(endDateString);
-    const start = new Date(Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()));
-    const end = new Date(Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()));
+    const start = parseUtcDate(startDateString);
+    const end = parseUtcDate(endDateString);
 
     const overrides = await prisma.academicCalendarOverride.findMany({
       where: {
@@ -101,12 +120,9 @@ class AcademicCalendarService {
    * Create a new academic calendar override.
    */
   async createOverride(schoolId, data, userId) {
-    const startDate = new Date(data.startDate);
-    const endDate = new Date(data.endDate);
-    
     // Normalize to UTC midnight
-    const normalizedStartDate = new Date(Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()));
-    const normalizedEndDate = new Date(Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()));
+    const normalizedStartDate = parseUtcDate(data.startDate);
+    const normalizedEndDate = parseUtcDate(data.endDate);
 
     // Check for overlapping overrides
     const overlapping = await prisma.academicCalendarOverride.findFirst({
@@ -153,12 +169,10 @@ class AcademicCalendarService {
     let normalizedEndDate = existing.endDate;
 
     if (data.startDate) {
-      const start = new Date(data.startDate);
-      normalizedStartDate = new Date(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()));
+      normalizedStartDate = parseUtcDate(data.startDate);
     }
     if (data.endDate) {
-      const end = new Date(data.endDate);
-      normalizedEndDate = new Date(Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()));
+      normalizedEndDate = parseUtcDate(data.endDate);
     }
 
     // Check for overlaps excluding the current override
@@ -218,10 +232,8 @@ class AcademicCalendarService {
     const where = { schoolId };
 
     if (filters.startDate && filters.endDate) {
-      const start = new Date(filters.startDate);
-      const end = new Date(filters.endDate);
-      where.startDate = { gte: new Date(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) };
-      where.endDate = { lte: new Date(Date.UTC(end.getFullYear(), end.getMonth(), end.getDate())) };
+      where.startDate = { gte: parseUtcDate(filters.startDate) };
+      where.endDate = { lte: parseUtcDate(filters.endDate) };
     }
 
     return await prisma.academicCalendarOverride.findMany({

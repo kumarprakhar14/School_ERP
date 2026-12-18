@@ -161,11 +161,17 @@ test('createUser rejects student sectionId or teacher assignedSectionIds from an
 
 test('markAttendance rejects studentIds not belonging to section/school before starting transaction', async () => {
   const origSectionFindFirst = prisma.section.findFirst;
+  const origTeacherProfileFind = prisma.teacherProfile.findUnique;
+  const origTeacherAssignFind = prisma.teacherAssignment.findFirst;
+  const origTimetableFind = prisma.timeTableEntry.findFirst;
   const origUserFindMany = prisma.user.findMany;
   const origTx = prisma.$transaction;
   let txCalled = false;
 
   prisma.section.findFirst = async () => ({ id: 'sec-a' });
+  prisma.teacherProfile.findUnique = async () => ({ id: 'tp-1' });
+  prisma.teacherAssignment.findFirst = async () => ({ id: 'ta-1' });
+  prisma.timeTableEntry.findFirst = async () => null;
   prisma.user.findMany = async () => [{ id: 'stu-1' }]; // missing stu-foreign
   prisma.$transaction = async () => { txCalled = true; };
 
@@ -190,6 +196,9 @@ test('markAttendance rejects studentIds not belonging to section/school before s
     assert.equal(txCalled, false);
   } finally {
     prisma.section.findFirst = origSectionFindFirst;
+    prisma.teacherProfile.findUnique = origTeacherProfileFind;
+    prisma.teacherAssignment.findFirst = origTeacherAssignFind;
+    prisma.timeTableEntry.findFirst = origTimetableFind;
     prisma.user.findMany = origUserFindMany;
     prisma.$transaction = origTx;
   }

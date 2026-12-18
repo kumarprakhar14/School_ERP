@@ -22,8 +22,16 @@ export class TransactionHistoryRepository {
       const status = opts.status || null;
       const paymentMode = opts.paymentMode || null;
       const typeFilter = opts.type ? String(opts.type).toUpperCase() : null;
-      const fromDate = opts.fromDate ? new Date(opts.fromDate) : null;
-      const toDate = opts.toDate ? new Date(opts.toDate) : null;
+      const fromDate = opts.fromDate
+        ? (/^\d{4}-\d{2}-\d{2}$/.test(String(opts.fromDate).trim())
+            ? new Date(`${String(opts.fromDate).trim()}T00:00:00.000Z`)
+            : new Date(opts.fromDate))
+        : null;
+      const toDate = opts.toDate
+        ? (/^\d{4}-\d{2}-\d{2}$/.test(String(opts.toDate).trim())
+            ? new Date(`${String(opts.toDate).trim()}T23:59:59.999Z`)
+            : new Date(opts.toDate))
+        : null;
       const sortBy = opts.sortBy || 'date';
       const order = (opts.order || 'desc').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
@@ -114,7 +122,7 @@ export class TransactionHistoryRepository {
       // Unfortunately param indexes for payWhere reused schoolParam1 but we pushed duplicates for others — indexes are correct as pushed
       // Rebuild invWhere payWhere strings already contain correct $n
 
-      const includeInvoices = !typeFilter || typeFilter === 'INVOICE';
+      const includeInvoices = (!typeFilter || typeFilter === 'INVOICE') && !status && !paymentMode;
       const includePayments = !typeFilter || typeFilter === 'PAYMENT';
 
       const invLeg = `

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
@@ -152,7 +152,8 @@ export default function FeeImportWizard() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (error) {
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch {
       toast.error('Failed to download template');
     }
   };

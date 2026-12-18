@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Bell, Search, User, LogOut, ChevronDown, Settings as SettingsIcon, Menu } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { useNavigate, Link } from 'react-router-dom';
@@ -27,18 +27,22 @@ const getRelativeTime = (dateString) => {
   return date.toLocaleDateString();
 };
 
-const routeMapper = (type, id, role) => {
+const routeMapper = (type, id, role, item = null) => {
   switch (type) {
     case 'school': return `/super-admin/schools/${id}`;
+    case 'admin':
+      if (role === 'SUPER_ADMIN') {
+        return item?.schoolId ? `/super-admin/schools/${item.schoolId}` : '/super-admin/schools';
+      }
+      return role === 'ADMIN' ? `/admin/users/${id}` : null;
     case 'student':
     case 'teacher':
-    case 'admin':
     case 'accounts':
-      return role === 'ADMIN' ? `/admin/users/${id}` : '#'; // Fallback if other roles lack a public profile view
+      return role === 'ADMIN' ? `/admin/users/${id}` : null;
     case 'notice': return '/'; // The dashboard holds the notice board
     case 'assignment': return '/assignments';
-    case 'invoice': return '/fees';
-    case 'payment': return '/fees';
+    case 'invoice': return `/invoices/${id}`;
+    case 'payment': return `/payments/${id}`;
     default: return '/';
   }
 };
@@ -53,7 +57,9 @@ export default function Navbar({ toggleSidebar }) {
   // Notification state
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [pushPermission, setPushPermission] = useState('default');
+  const [pushPermission, setPushPermission] = useState(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
+  );
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,6 +76,16 @@ export default function Navbar({ toggleSidebar }) {
   const searchContainerRef = useRef();
   const abortControllerRef = useRef(null);
 
+  const fetchNotifications = async () => {
+    try {
+      const res = await api.get('/notifications?limit=5');
+      setNotifications(Array.isArray(res.data?.notifications) ? res.data.notifications : []);
+      setUnreadCount(res.data?.unreadCount ?? 0);
+    } catch (err) {
+      console.error('Failed to fetch notifications', err);
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (notifRef.current && !notifRef.current.contains(event.target)) {
@@ -84,40 +100,24 @@ export default function Navbar({ toggleSidebar }) {
     };
     document.addEventListener('mousedown', handleClickOutside);
 
-    // Initial setups
-    if ('Notification' in window) {
-      setPushPermission(Notification.permission);
-    }
     fetchNotifications();
 
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.get('/notifications?limit=5');
-      setNotifications(Array.isArray(res.data?.notifications) ? res.data.notifications : []);
-      setUnreadCount(res.data?.unreadCount ?? 0);
-    } catch (err) {
-      console.error('Failed to fetch notifications', err);
-    }
+  const handleNotificationClick = () => {
+    setShowNotifications((prev) => !prev);
   };
 
-  const handleNotificationClick = async () => {
-    const nextState = !showNotifications;
-    setShowNotifications(nextState);
-
-    if (nextState && unreadCount > 0) {
-      try {
-        const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id);
-        if (unreadIds.length > 0) {
-          await api.put('/notifications/read', { ids: unreadIds });
-          setUnreadCount(prev => Math.max(0, prev - unreadIds.length));
-          setNotifications(prev => prev.map(n => unreadIds.includes(n.id) ? { ...n, isRead: true } : n));
-        }
-      } catch (err) {
-        console.error('Failed to mark as read', err);
-      }
+  const handleMarkAllRead = async () => {
+    if (unreadCount <= 0) return;
+    try {
+      await api.put('/notifications/read');
+      setUnreadCount(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch (err) {
+      console.error('Failed to mark all notifications as read', err);
+      toast.error('Failed to mark notifications as read');
     }
   };
 
@@ -136,17 +136,18 @@ export default function Navbar({ toggleSidebar }) {
     }
 
     const fetchSearch = async () => {
-      setIsSearching(true);
-      setShowSearchResults(true);
-
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
-      abortControllerRef.current = new AbortController();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      setIsSearching(true);
+      setShowSearchResults(true);
 
       try {
         const response = await api.get(`/search?q=${encodeURIComponent(debouncedQuery)}`, {
-          signal: abortControllerRef.current.signal
+          signal: controller.signal
         });
         setSearchResults(response.data);
 
@@ -160,17 +161,28 @@ export default function Navbar({ toggleSidebar }) {
         setFlatResults(flat);
         setSelectedIndex(-1);
       } catch (error) {
-        if (error.name !== 'CanceledError') {
+        const isCancelled =
+          error?.name === 'CanceledError' ||
+          error?.name === 'AbortError' ||
+          error?.code === 'ERR_CANCELED';
+        if (!isCancelled) {
           console.error('Search error:', error);
           setSearchResults({});
           setFlatResults([]);
         }
       } finally {
-        setIsSearching(false);
+        if (abortControllerRef.current === controller && !controller.signal.aborted) {
+          setIsSearching(false);
+        }
       }
     };
 
     fetchSearch();
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [debouncedQuery]);
 
   const handleKeyDown = (e) => {
@@ -193,11 +205,16 @@ export default function Navbar({ toggleSidebar }) {
   };
 
   const handleSelectResult = (item) => {
+    const targetRoute = routeMapper(item.type, item.id, user?.role, item);
+    if (!targetRoute) {
+      toast.info('Detailed profile view is restricted for your role.');
+      return;
+    }
     setShowSearchResults(false);
     setSearchQuery('');
     setSearchResults(null);
     setFlatResults([]);
-    navigate(routeMapper(item.type, item.id, user?.role));
+    navigate(targetRoute);
   };
 
   return (
@@ -297,7 +314,16 @@ export default function Navbar({ toggleSidebar }) {
               <div className="px-4 py-3 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-xl">
                 <h3 className="text-sm font-bold text-gray-900">Notifications</h3>
                 {unreadCount > 0 && (
-                  <span className="text-xs text-blue-600 font-semibold">{unreadCount} unread</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-blue-600 font-semibold">{unreadCount} unread</span>
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-[11px] font-semibold text-gray-600 hover:text-blue-600 underline"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
                 )}
               </div>
 

@@ -14,10 +14,6 @@ export default function PaymentVerification() {
   
   const [verifyConfirm, setVerifyConfirm] = useState({ isOpen: false, payment: null, action: null });
 
-  useEffect(() => {
-    fetchPendingPayments(page);
-  }, [page]);
-
   const fetchPendingPayments = async (pageNum = 1) => {
     if (pageNum === 1) setLoading(true);
     try {
@@ -36,6 +32,10 @@ export default function PaymentVerification() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchPendingPayments(page);
+  }, [page]);
 
   const handleVerify = async () => {
     try {

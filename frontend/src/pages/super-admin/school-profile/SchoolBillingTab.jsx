@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { CreditCard, Loader2, PlayCircle, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import api from '../../../lib/api';
 import { toast } from 'sonner';
@@ -34,7 +34,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
       if (pageNum === 1) setPlans(plansRes.data);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load billing data');
     } finally {
       setLoading(false);

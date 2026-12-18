@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../../lib/api';
 import { Save, Settings as SettingsIcon, Upload, Trash2 } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
@@ -9,11 +9,8 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
+  const logoBlobUrlRef = useRef(null);
   const fetchProfile = useAuthStore(state => state.fetchProfile);
-
-  useEffect(() => {
-    fetchSettings();
-  }, []);
 
   const fetchSettings = async () => {
     try {
@@ -29,6 +26,15 @@ export default function Settings() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSettings();
+    return () => {
+      if (logoBlobUrlRef.current) {
+        URL.revokeObjectURL(logoBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -67,8 +73,13 @@ export default function Settings() {
         toast.error('Image size should be less than 2MB');
         return;
       }
+      if (logoBlobUrlRef.current) {
+        URL.revokeObjectURL(logoBlobUrlRef.current);
+      }
+      const nextUrl = URL.createObjectURL(file);
+      logoBlobUrlRef.current = nextUrl;
       setLogoFile(file);
-      setSettings({ ...settings, logoUrl: URL.createObjectURL(file) });
+      setSettings({ ...settings, logoUrl: nextUrl });
     }
   };
 
@@ -129,7 +140,7 @@ export default function Settings() {
                 </div>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handleFileChange}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   title="Upload Logo"

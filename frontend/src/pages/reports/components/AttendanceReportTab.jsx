@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { reportsApi } from '../../../services/api/reports';
 import { Users, UserX, CalendarClock, Target, AlertTriangle, TrendingUp, Loader2 } from 'lucide-react';
 import InfiniteScroll from 'react-infinite-scroll-component';
@@ -9,19 +9,6 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
   const [lowAttendance, setLowAttendance] = useState([]);
   const [lowPage, setLowPage] = useState(1);
   const [lowHasMore, setLowHasMore] = useState(true);
-
-  useEffect(() => {
-    fetchSummary();
-    setLowPage(1);
-    fetchLowAttendance(1);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
-
-  useEffect(() => {
-    if (lowPage > 1) {
-      fetchLowAttendance(lowPage);
-    }
-  }, [lowPage]);
 
   const fetchSummary = async () => {
     try {
@@ -44,15 +31,28 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
       const res = await reportsApi.getLowAttendance({ ...filters, threshold: 75, page: pageNum, limit: 10 });
       const { data, pagination } = res.data ? res : { data: res.data || res, pagination: res.pagination };
       if (pageNum === 1) {
-        setLowAttendance(data || []);
+        setLowAttendance(data);
       } else {
-        setLowAttendance(prev => [...prev, ...(data || [])]);
+        setLowAttendance(prev => [...prev, ...data]);
       }
       setLowHasMore(pageNum < (pagination?.totalPages || 1));
     } catch (error) {
-      console.error(error);
+      onError(error);
     }
   };
+
+  useEffect(() => {
+    fetchSummary();
+    setLowPage(1);
+    fetchLowAttendance(1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
+
+  useEffect(() => {
+    if (lowPage > 1) {
+      fetchLowAttendance(lowPage);
+    }
+  }, [lowPage]);
 
   if (!summary) return null;
 

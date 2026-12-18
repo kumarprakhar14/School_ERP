@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { PDFViewer, PDFDownloadLink } from '@react-pdf/renderer';
@@ -15,10 +15,16 @@ const PaymentReceiptPage = () => {
   const [qrUrl, setQrUrl] = useState('');
 
   useEffect(() => {
+    let active = true;
     QRCode.toDataURL(window.location.href, { width: 80, margin: 1 })
-      .then(url => setQrUrl(url))
-      .catch(err => console.error('QR generation failed:', err));
-  }, []);
+      .then((url) => {
+        if (active) setQrUrl(url);
+      })
+      .catch((err) => console.error('QR generation failed:', err));
+    return () => {
+      active = false;
+    };
+  }, [paymentId]);
 
   useEffect(() => {
     const fetchPayment = async () => {
@@ -43,10 +49,12 @@ const PaymentReceiptPage = () => {
     );
   }
 
-  if (error) {
+  if (error || !data) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-red-600 bg-red-50 p-4 rounded-lg border border-red-100 font-medium">{error}</div>
+        <div className="text-red-600 bg-red-50 p-4 rounded-lg border border-red-100 font-medium">
+          {error || 'Payment receipt not found'}
+        </div>
       </div>
     );
   }
@@ -69,14 +77,16 @@ const PaymentReceiptPage = () => {
           
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <PDFDownloadLink document={documentComponent} fileName={fileName}>
-              {({ loading }) => (
-                <button 
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-sm w-full sm:w-auto disabled:opacity-50"
-                  disabled={loading}
+              {({ loading: pdfLoading }) => (
+                <span
+                  aria-disabled={pdfLoading}
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-sm w-full sm:w-auto ${
+                    pdfLoading ? 'opacity-50 pointer-events-none' : ''
+                  }`}
                 >
                   <Download className="w-4 h-4" />
-                  {loading ? 'Generating PDF...' : 'Download PDF'}
-                </button>
+                  {pdfLoading ? 'Generating PDF...' : 'Download PDF'}
+                </span>
               )}
             </PDFDownloadLink>
           </div>
@@ -98,14 +108,16 @@ const PaymentReceiptPage = () => {
         <h3 className="text-lg font-bold text-gray-900 mb-2">PDF Document Ready</h3>
         <p className="text-sm text-gray-500 mb-6">PDF preview is limited on small screens. Please download the document to view it fully.</p>
         <PDFDownloadLink document={documentComponent} fileName={fileName}>
-          {({ loading }) => (
-            <button 
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-sm disabled:opacity-50"
-              disabled={loading}
+          {({ loading: pdfLoading }) => (
+            <span
+              aria-disabled={pdfLoading}
+              className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-sm ${
+                pdfLoading ? 'opacity-50 pointer-events-none' : ''
+              }`}
             >
               <Download className="w-5 h-5" />
-              {loading ? 'Generating PDF...' : 'Download PDF'}
-            </button>
+              {pdfLoading ? 'Generating PDF...' : 'Download PDF'}
+            </span>
           )}
         </PDFDownloadLink>
       </div>

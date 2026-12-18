@@ -38,7 +38,7 @@ const clearStoredSession = () => {
 const redirectToLogin = () => {
   if (window.location.pathname !== '/login') {
     const redirect = window.location.pathname + window.location.search;
-    try { sessionStorage.setItem('redirectAfterLogin', redirect); } catch {}
+    try { sessionStorage.setItem('redirectAfterLogin', redirect); } catch { /* ignore storage restrictions */ }
     window.location.href = `/login?redirect=${encodeURIComponent(redirect)}`;
   }
 };

@@ -42,11 +42,12 @@ export const generateUpiUri = async (req, res, next) => {
     const amountStr = (dueAmount / 100).toFixed(2);
     
     // Build UPI URI
+    const pa = encodeURIComponent(upiId.trim());
     const pn = encodeURIComponent(merchantName || school.name);
     const tn = encodeURIComponent(`Fee Payment for Inv ${invoice.invoiceNumber}`);
     const tr = `TXN${Date.now()}`;
     
-    const uri = `upi://pay?pa=${upiId}&pn=${pn}&am=${amountStr}&cu=INR&tn=${tn}&tr=${tr}`;
+    const uri = `upi://pay?pa=${pa}&pn=${pn}&am=${amountStr}&cu=INR&tn=${tn}&tr=${tr}`;
 
     res.json({
       uri,

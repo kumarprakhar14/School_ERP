@@ -4,6 +4,7 @@ import { authMiddleware as protect, roleMiddleware as authorize } from '../middl
 import { schoolActiveMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { billingOrdersQuerySchema } from '../validators/paginationSchemas.js';
+import { createBillingOrderSchema, simulatePaymentSchema } from '../validators/subscriptionSchemas.js';
 
 const router = Router();
 
@@ -18,12 +19,12 @@ router.get('/orders', authorize(['SUPER_ADMIN']), validate({ query: billingOrder
 router.get('/orders/school/:schoolId', authorize(['SUPER_ADMIN', 'ADMIN']), validate({ query: billingOrdersQuerySchema }), billingController.getSchoolOrders);
 
 // Create an order
-router.post('/orders', authorize(['SUPER_ADMIN', 'ADMIN']), billingController.createOrder);
+router.post('/orders', authorize(['SUPER_ADMIN', 'ADMIN']), validate({ body: createBillingOrderSchema }), billingController.createOrder);
 
 // Cancel an order
 router.post('/orders/:id/cancel', authorize(['SUPER_ADMIN', 'ADMIN']), billingController.cancelOrder);
 
-// Simulate a provider verification (This replaces /dummy-webhook)
-router.post('/orders/:id/simulate', authorize(['SUPER_ADMIN']), billingController.simulatePayment);
+// Simulate a provider verification (disabled in production)
+router.post('/orders/:id/simulate', authorize(['SUPER_ADMIN']), validate({ body: simulatePaymentSchema }), billingController.simulatePayment);
 
 export default router;

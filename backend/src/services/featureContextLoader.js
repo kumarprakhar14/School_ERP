@@ -3,7 +3,24 @@ import prisma from '../utils/db.js';
 export const ACTIVE_SUBSCRIPTION_STATUSES = ['ACTIVE', 'TRIAL', 'GRACE_PERIOD'];
 
 const DEFAULT_CACHE_TTL_MS = 30 * 1000;
+const MAX_CACHE_ENTRIES = 500;
 const contextCache = new Map();
+
+const setBoundedCache = (schoolId, entry) => {
+  const now = Date.now();
+  for (const [key, val] of contextCache.entries()) {
+    if (val.expiresAt <= now) {
+      contextCache.delete(key);
+    }
+  }
+  if (contextCache.has(schoolId)) {
+    contextCache.delete(schoolId);
+  } else if (contextCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = contextCache.keys().next().value;
+    if (oldestKey !== undefined) contextCache.delete(oldestKey);
+  }
+  contextCache.set(schoolId, entry);
+};
 
 /**
  * Invalidates cached feature context for a specific school.
@@ -52,6 +69,9 @@ export const loadFeatureContext = async (schoolId, options = {}) => {
     const cached = contextCache.get(schoolId);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.context;
+    }
+    if (cached) {
+      contextCache.delete(schoolId);
     }
   }
 
@@ -131,7 +151,7 @@ export const loadFeatureContext = async (schoolId, options = {}) => {
   };
 
   if (useCache) {
-    contextCache.set(schoolId, {
+    setBoundedCache(schoolId, {
       context,
       expiresAt: Date.now() + cacheTtlMs
     });

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { BookOpen, Plus, Users, ChevronRight, X, Trash2 } from 'lucide-react';
+import { BookOpen, Plus, Users, X, Trash2 } from 'lucide-react';
 
 export default function Academics() {
   const { user } = useAuthStore();
@@ -25,14 +25,6 @@ export default function Academics() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [className, setClassName] = useState('');
   const [sectionName, setSectionName] = useState('');
-
-  useEffect(() => {
-    if (user?.role === 'STUDENT') {
-      fetchStudentData();
-    } else {
-      fetchClasses();
-    }
-  }, [user]);
 
   const fetchStudentData = async () => {
     setLoading(true);
@@ -57,6 +49,14 @@ export default function Academics() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (user?.role === 'STUDENT') {
+      fetchStudentData();
+    } else {
+      fetchClasses();
+    }
+  }, [user]);
 
   const handleSectionClick = async (sectionId) => {
     if (expandedSection === sectionId) {
@@ -167,7 +167,7 @@ export default function Academics() {
         
         {user?.role === 'ADMIN' && (
           <button 
-            onClick={() => setShowClassModal(true)}
+            onClick={() => { setClassName(''); setShowClassModal(true); }}
             className="flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-medium text-sm"
           >
             <Plus className="w-4 h-4 mr-2" /> Add Class
@@ -309,7 +309,7 @@ export default function Academics() {
                 
                 {user?.role === 'ADMIN' && (
                   <button 
-                    onClick={() => setShowSectionModal(cls.id)}
+                    onClick={() => { setSectionName(''); setShowSectionModal(cls.id); }}
                     className="w-full mt-2 py-2 flex items-center justify-center text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100/50"
                   >
                     <Plus className="w-4 h-4 mr-1" /> Add Section
@@ -332,7 +332,7 @@ export default function Academics() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
               <h2 className="text-lg font-bold text-gray-900">Add New Class</h2>
-              <button onClick={() => setShowClassModal(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
+              <button onClick={() => { setShowClassModal(false); setClassName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
             </div>
             <form onSubmit={handleCreateClass} className="p-5 space-y-4">
               <div>
@@ -351,7 +351,7 @@ export default function Academics() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
               <h2 className="text-lg font-bold text-gray-900">Add Section</h2>
-              <button onClick={() => setShowSectionModal(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
+              <button onClick={() => { setShowSectionModal(null); setSectionName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
             </div>
             <form onSubmit={handleCreateSection} className="p-5 space-y-4">
               <div>
@@ -369,7 +369,7 @@ export default function Academics() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
               <h2 className="text-lg font-bold text-gray-900">Edit Class</h2>
-              <button onClick={() => setShowEditClassModal(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
+              <button onClick={() => { setShowEditClassModal(null); setClassName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
             </div>
             <form onSubmit={handleEditClass} className="p-5 space-y-4">
               <div>
@@ -388,7 +388,7 @@ export default function Academics() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
               <h2 className="text-lg font-bold text-gray-900">Edit Section</h2>
-              <button onClick={() => setShowEditSectionModal(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
+              <button onClick={() => { setShowEditSectionModal(null); setSectionName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
             </div>
             <form onSubmit={handleEditSection} className="p-5 space-y-4">
               <div>

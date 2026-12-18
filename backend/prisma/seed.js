@@ -9,7 +9,10 @@ async function main() {
   await prisma.assignmentSubmission?.deleteMany().catch(()=>{});
   await prisma.assignment?.deleteMany().catch(()=>{});
   await prisma.attendance?.deleteMany().catch(()=>{});
-  await prisma.feeRecord?.deleteMany().catch(()=>{});
+  await prisma.payment?.deleteMany().catch(()=>{});
+  await prisma.feeInvoice?.deleteMany().catch(()=>{});
+  await prisma.feeStructureItems?.deleteMany().catch(()=>{});
+  await prisma.feeStructure?.deleteMany().catch(()=>{});
   await prisma.notice?.deleteMany().catch(()=>{});
   await prisma.subject?.deleteMany().catch(()=>{});
   await prisma.period?.deleteMany().catch(()=>{});
