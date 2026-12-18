@@ -174,17 +174,52 @@ export default function GlobalFeatureFlags() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Target Feature</label>
-                <select required value={formData.featureId} onChange={e => setFormData({...formData, featureId: e.target.value})} className="w-full p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 outline-none text-sm bg-white">
+                <select
+                  required
+                  value={formData.featureId}
+                  onChange={e => {
+                    const featureId = e.target.value;
+                    const feat = features.find(f => f.id === featureId);
+                    setFormData({
+                      ...formData,
+                      featureId,
+                      ...(feat?.isCore ? { isEnabled: true } : {}),
+                    });
+                  }}
+                  className="w-full p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 outline-none text-sm bg-white"
+                >
                   <option value="">-- Select Feature --</option>
-                  {features.filter(f => f.isActive).map(f => <option key={f.id} value={f.id}>{f.name} ({f.key})</option>)}
+                  {features.filter(f => f.isActive).map(f => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.key}){f.isCore ? ' [Core]' : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
               
-              <div className="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                <input type="checkbox" checked={formData.isEnabled} onChange={e => setFormData({...formData, isEnabled: e.target.checked})} className="w-4 h-4 text-red-600 focus:ring-red-500 rounded"/>
-                <span className="text-sm font-bold text-gray-900">Force Enabled</span>
-              </div>
-              <p className="text-xs text-gray-500 mt-1 pl-2">If unchecked, the feature will be force-disabled globally.</p>
+              {(() => {
+                const selectedFeature = features.find(f => f.id === formData.featureId);
+                const isCoreSelected = Boolean(selectedFeature?.isCore);
+                return (
+                  <>
+                    <div className="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                      <input
+                        type="checkbox"
+                        checked={isCoreSelected ? true : formData.isEnabled}
+                        disabled={isCoreSelected}
+                        onChange={e => setFormData({...formData, isEnabled: e.target.checked})}
+                        className="w-4 h-4 text-red-600 focus:ring-red-500 rounded disabled:opacity-60"
+                      />
+                      <span className="text-sm font-bold text-gray-900">Force Enabled</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1 pl-2">
+                      {isCoreSelected
+                        ? 'Core features cannot be disabled globally.'
+                        : 'If unchecked, the feature will be force-disabled globally.'}
+                    </p>
+                  </>
+                );
+              })()}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Audit Reason</label>

@@ -38,7 +38,7 @@ const assertActorIsPrimary = async (db, userId, message) => {
 
 const createUser = async (req, res, next) => {
   try {
-    const { password, role, name, profileData, schoolId: bodySchoolId } = req.body;
+    const { password, role, name, profileData, schoolId: bodySchoolId, contactDetails } = req.body;
     let schoolId = req.user.schoolId;
 
     if (req.user.role === 'SUPER_ADMIN') {
@@ -89,6 +89,9 @@ const createUser = async (req, res, next) => {
         passwordHash,
         role,
         name,
+        ...(contactDetails !== undefined && contactDetails !== null && String(contactDetails).trim() !== ''
+          ? { contactDetails: String(contactDetails).trim() }
+          : {}),
         schoolId: role === 'SUPER_ADMIN' ? null : schoolId
       };
 
@@ -280,7 +283,22 @@ const updateUser = async (req, res, next) => {
 
     const data = {};
     if (name !== undefined) data.name = name;
-    if (erpId !== undefined) data.erpId = erpId;
+    if (erpId !== undefined) {
+      const trimmedErpId = String(erpId).trim();
+      if (!trimmedErpId) {
+        throw new AppError('ERP ID cannot be empty', 400);
+      }
+      if (targetSchoolId === null && trimmedErpId !== targetUser.erpId) {
+        const dup = await prisma.user.findFirst({
+          where: { schoolId: null, erpId: trimmedErpId, id: { not: userId } },
+          select: { id: true },
+        });
+        if (dup) {
+          throw new AppError('A Super Admin with this ERP ID already exists', 409);
+        }
+      }
+      data.erpId = trimmedErpId;
+    }
     if (role !== undefined) data.role = role;
     if (contactDetails !== undefined) data.contactDetails = contactDetails;
     if (profilePicUrl !== undefined) data.profilePicUrl = profilePicUrl;
@@ -314,40 +332,53 @@ const updateUser = async (req, res, next) => {
 
       if (profileData) {
         if (effectiveRole === 'TEACHER') {
-          await tx.teacherProfile.update({
+          const tp = await tx.teacherProfile.upsert({
             where: { userId },
-            data: {
+            update: {
               designation: profileData.designation || undefined,
+            },
+            create: {
+              userId,
+              designation: profileData.designation || 'Teacher',
             },
           });
 
           if (profileData.assignedSectionIds !== undefined) {
             const year = await tx.academicYear.findFirst({ where: { schoolId: targetSchoolId, isCurrent: true } });
             if (year) {
-              const tp = await tx.teacherProfile.findUnique({ where: { userId } });
-              if (tp) {
-                await tx.teacherAssignment.deleteMany({
-                  where: { teacherId: tp.id, academicYearId: year.id },
+              await tx.teacherAssignment.deleteMany({
+                where: { teacherId: tp.id, academicYearId: year.id },
+              });
+              if (profileData.assignedSectionIds.length > 0) {
+                await tx.teacherAssignment.createMany({
+                  data: [...new Set(profileData.assignedSectionIds)].map((secId) => ({
+                    teacherId: tp.id,
+                    sectionId: secId,
+                    academicYearId: year.id,
+                  })),
                 });
-                if (profileData.assignedSectionIds.length > 0) {
-                  await tx.teacherAssignment.createMany({
-                    data: [...new Set(profileData.assignedSectionIds)].map((secId) => ({
-                      teacherId: tp.id,
-                      sectionId: secId,
-                      academicYearId: year.id,
-                    })),
-                  });
-                }
               }
             }
           }
         } else if (effectiveRole === 'STUDENT') {
-          await tx.studentProfile.update({
-            where: { userId },
-            data: {
-              sectionId: profileData.sectionId || undefined,
-            },
-          });
+          if (targetUser.studentProfile) {
+            await tx.studentProfile.update({
+              where: { userId },
+              data: {
+                sectionId: profileData.sectionId || undefined,
+              },
+            });
+          } else {
+            if (!profileData.sectionId) {
+              throw new AppError('Section ID is required when assigning the Student role', 400);
+            }
+            await tx.studentProfile.create({
+              data: {
+                userId,
+                sectionId: profileData.sectionId,
+              },
+            });
+          }
         }
       }
 

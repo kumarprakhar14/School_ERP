@@ -62,11 +62,22 @@ export default function SuperAdminProfile() {
   };
 
   const handleUpdate = async () => {
+    const trimmedName = formData.name?.trim();
+    const trimmedErpId = formData.erpId?.trim();
+    if (!trimmedName) {
+      toast.error('Name cannot be empty');
+      return;
+    }
+    if (!trimmedErpId) {
+      toast.error('ERP ID cannot be empty');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formDataToSend = new FormData();
-      formDataToSend.append('name', formData.name);
-      formDataToSend.append('erpId', formData.erpId);
+      formDataToSend.append('name', trimmedName);
+      formDataToSend.append('erpId', trimmedErpId);
       
       if (formData.password) {
         formDataToSend.append('password', formData.password);
@@ -85,8 +96,8 @@ export default function SuperAdminProfile() {
       });
       
       toast.success('Super Admin profile updated successfully');
-      setFormData(prev => ({...prev, password: ''})); // clear password
-      fetchUser(); 
+      setFormData(prev => ({...prev, name: trimmedName, erpId: trimmedErpId, password: ''}));
+      await Promise.all([fetchUser(), useAuthStore.getState().fetchProfile()]);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update profile');
     } finally {

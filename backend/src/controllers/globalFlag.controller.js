@@ -28,6 +28,17 @@ export const createGlobalFlag = async (req, res) => {
       return res.status(400).json({ error: 'featureId and boolean isEnabled are required' });
     }
 
+    const feature = await prisma.feature.findUnique({
+      where: { id: featureId },
+      select: { id: true, isCore: true, name: true },
+    });
+    if (!feature) {
+      return res.status(404).json({ error: 'Feature not found' });
+    }
+    if (feature.isCore && isEnabled === false) {
+      return res.status(400).json({ error: 'Core features cannot be disabled globally' });
+    }
+
     const newFlag = await prisma.$transaction(async (tx) => {
       // Archive any currently active flag for this feature atomically
       await tx.globalFeatureFlag.updateMany({

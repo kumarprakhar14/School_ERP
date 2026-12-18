@@ -54,7 +54,11 @@ export default function SchoolsManagement() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await api.post('/schools', formData);
+      const payload = { ...formData };
+      if (!payload.adminPassword || !payload.adminPassword.trim()) {
+        delete payload.adminPassword;
+      }
+      await api.post('/schools', payload);
       setShowAddModal(false);
       setFormData({ name: '', code: '', validUntil: '', themeColor: '#3b82f6', description: '', adminName: '', adminPassword: '' });
       if (page === 1) fetchSchools(1);
