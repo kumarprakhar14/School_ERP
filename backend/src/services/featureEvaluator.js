@@ -65,10 +65,20 @@ export const evaluateAccess = (context, featureKey, now = new Date()) => {
       ? { value, unit: unit || planFeature?.limitUnit || 'UNITS' }
       : null;
 
-  // 1. Global Feature Flag Check (active flags supersede subscriptions and school overrides)
+  // 1. Global Feature Flag Check (active flags supersede subscriptions and school overrides; core cannot be disabled)
   const globalFlag = globalFlags.find(f => f.featureId === systemFeature.id && f.isActive !== false);
   if (globalFlag) {
     if (!globalFlag.isEnabled) {
+      if (systemFeature.isCore) {
+        return buildResult(
+          true,
+          SOURCE.CORE,
+          'CORE_FEATURE',
+          `Core feature '${featureKey}' cannot be disabled globally.`,
+          featureKey,
+          planFeature ? formatLimit(planFeature.limitValue, planFeature.limitUnit) : null
+        );
+      }
       return buildResult(
         false,
         SOURCE.GLOBAL_FLAG,
@@ -101,7 +111,7 @@ export const evaluateAccess = (context, featureKey, now = new Date()) => {
         'CORE_FEATURE',
         `Core feature '${featureKey}' cannot be disabled.`,
         featureKey,
-        formatLimit(override.limitValue, override.limitUnit)
+        planFeature ? formatLimit(planFeature.limitValue, planFeature.limitUnit) : null
       );
     }
 
@@ -127,8 +137,13 @@ export const evaluateAccess = (context, featureKey, now = new Date()) => {
     );
   }
 
-  // 4. Active Subscription Check
-  if (!activeSubscription) {
+  // 4. Active Subscription Check (re-verify expiry against `now` in case context was served from cache)
+  const subExpired = activeSubscription && (
+    (activeSubscription.startsAt && new Date(activeSubscription.startsAt) > now) ||
+    (activeSubscription.expiresAt && new Date(activeSubscription.expiresAt) <= now) ||
+    (activeSubscription.status === 'TRIAL' && activeSubscription.trialEndsAt && new Date(activeSubscription.trialEndsAt) <= now)
+  );
+  if (!activeSubscription || subExpired) {
     return buildResult(false, SOURCE.NO_SUBSCRIPTION, 'NO_ACTIVE_SUBSCRIPTION', 'No active subscription found for this school.', featureKey);
   }
 

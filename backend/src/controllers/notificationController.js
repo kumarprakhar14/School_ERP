@@ -6,8 +6,9 @@ import prisma from '../utils/db.js';
  */
 export const getNotifications = async (req, res, next) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const query = req.validatedQuery || req.query;
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const skip = (page - 1) * limit;
 
     const [notifications, total, unreadCount] = await Promise.all([

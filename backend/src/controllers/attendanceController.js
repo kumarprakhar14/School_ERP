@@ -1,5 +1,30 @@
 import prisma from '../utils/db.js';
-import { AppError, ForbiddenError } from '../errors/index.js';
+import { AppError, BadRequestError, ForbiddenError } from '../errors/index.js';
+
+const parseUtcDayRange = (dateInput) => {
+  let start;
+  if (typeof dateInput === 'string') {
+    const trimmed = dateInput.trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (match) {
+      const y = Number(match[1]);
+      const m = Number(match[2]);
+      const d = Number(match[3]);
+      start = new Date(Date.UTC(y, m - 1, d));
+      if (start.getUTCFullYear() !== y || start.getUTCMonth() !== m - 1 || start.getUTCDate() !== d) {
+        throw new BadRequestError('Invalid date format');
+      }
+      return { start, next: new Date(Date.UTC(y, m - 1, d + 1)) };
+    }
+  }
+  const parsed = new Date(dateInput);
+  if (isNaN(parsed.getTime())) {
+    throw new BadRequestError('Invalid date format');
+  }
+  start = new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
+  const next = new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate() + 1));
+  return { start, next };
+};
 
 // Helper to verify a sectionId belongs to the user's school (and teacher is assigned to it if role === 'TEACHER')
 const verifySectionBelongsToSchool = async (sectionId, schoolId) => {
@@ -61,10 +86,7 @@ const markAttendance = async (req, res, next) => {
       throw new ForbiddenError('One or more students do not belong to the specified section or school');
     }
 
-    const existingDate = new Date(date);
-    existingDate.setHours(0,0,0,0);
-    const nextDate = new Date(existingDate);
-    nextDate.setDate(nextDate.getDate() + 1);
+    const { start: existingDate, next: nextDate } = parseUtcDayRange(date);
 
     const whereClause = {
       sectionId,
@@ -118,10 +140,7 @@ const getAttendance = async (req, res, next) => {
     if (sectionId) whereClause.sectionId = sectionId;
 
     if (date) {
-      const targetDate = new Date(date);
-      targetDate.setHours(0,0,0,0);
-      const nextDate = new Date(targetDate);
-      nextDate.setDate(nextDate.getDate() + 1);
+      const { start: targetDate, next: nextDate } = parseUtcDayRange(date);
       whereClause.date = { gte: targetDate, lt: nextDate };
     }
 
@@ -168,10 +187,7 @@ const updateAttendanceState = async (req, res, next, stateUpdate) => {
     await verifySectionBelongsToSchool(sectionId, schoolId);
     await verifyTeacherSectionAccess(req, sectionId);
 
-    const targetDate = new Date(date);
-    targetDate.setHours(0,0,0,0);
-    const nextDate = new Date(targetDate);
-    nextDate.setDate(nextDate.getDate() + 1);
+    const { start: targetDate, next: nextDate } = parseUtcDayRange(date);
 
     const whereClause = {
       sectionId,

@@ -16,6 +16,7 @@ export default function AcademicCalendar() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [currentId, setCurrentId] = useState(null);
+  const [editingOriginalDates, setEditingOriginalDates] = useState(null);
   
   const [formData, setFormData] = useState({
     startDate: '',
@@ -39,9 +40,8 @@ export default function AcademicCalendar() {
       if (filterMonth) {
         const [year, month] = filterMonth.split('-');
         filters.startDate = `${year}-${month}-01`;
-        // Rough end date for the month
-        const nextMonth = new Date(year, month, 1);
-        filters.endDate = nextMonth.toISOString().split('T')[0];
+        const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+        filters.endDate = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
       }
       
       const res = await academicCalendarApi.listOverrides(filters);
@@ -63,6 +63,7 @@ export default function AcademicCalendar() {
     });
     setEditMode(false);
     setCurrentId(null);
+    setEditingOriginalDates(null);
   };
 
   const openAddModal = () => {
@@ -71,12 +72,15 @@ export default function AcademicCalendar() {
   };
 
   const openEditModal = (override) => {
+    const startDate = override.startDate.split('T')[0];
+    const endDate = override.endDate.split('T')[0];
     setFormData({
-      startDate: override.startDate.split('T')[0],
-      endDate: override.endDate.split('T')[0],
+      startDate,
+      endDate,
       status: override.status,
       reason: override.reason || ''
     });
+    setEditingOriginalDates({ startDate, endDate });
     setCurrentId(override.id);
     setEditMode(true);
     setShowModal(true);
@@ -86,16 +90,26 @@ export default function AcademicCalendar() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const payload = { ...formData };
-      
-      // Auto-set endDate to startDate for WORKING/HOLIDAY if not provided or to ensure they match
-      if (payload.status === 'WORKING' || payload.status === 'HOLIDAY') {
-        payload.endDate = payload.startDate;
-      }
+      const effectiveEndDate =
+        formData.status === 'WORKING' || formData.status === 'HOLIDAY'
+          ? formData.startDate
+          : formData.endDate;
 
-      // Convert to ISO string for backend Zod validation
-      payload.startDate = new Date(payload.startDate).toISOString();
-      payload.endDate = new Date(payload.endDate).toISOString();
+      const payload = {
+        status: formData.status,
+        reason: formData.reason,
+      };
+
+      const datesChanged =
+        !editMode ||
+        !editingOriginalDates ||
+        editingOriginalDates.startDate !== formData.startDate ||
+        editingOriginalDates.endDate !== effectiveEndDate;
+
+      if (datesChanged) {
+        payload.startDate = `${formData.startDate}T00:00:00.000Z`;
+        payload.endDate = `${effectiveEndDate}T00:00:00.000Z`;
+      }
 
       if (editMode) {
         await academicCalendarApi.updateOverride(currentId, payload);
@@ -149,14 +163,22 @@ export default function AcademicCalendar() {
     );
   };
 
+  const formatUtcDisplayDate = (dateStr, includeYear = true) =>
+    new Date(dateStr).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      ...(includeYear ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    });
+
   const columns = [
     { 
       header: 'Start Date', 
-      render: (row) => new Date(row.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) 
+      render: (row) => formatUtcDisplayDate(row.startDate, true) 
     },
     { 
       header: 'End Date', 
-      render: (row) => new Date(row.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) 
+      render: (row) => formatUtcDisplayDate(row.endDate, true) 
     },
     { 
       header: 'Status', 
@@ -239,8 +261,8 @@ export default function AcademicCalendar() {
               <div className="flex justify-between items-start">
                 <div>
                   <div className="text-sm font-semibold text-gray-900">
-                    {new Date(row.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} 
-                    {row.startDate !== row.endDate && ` - ${new Date(row.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
+                    {formatUtcDisplayDate(row.startDate, false)} 
+                    {row.startDate !== row.endDate && ` - ${formatUtcDisplayDate(row.endDate, false)}`}
                   </div>
                   <div className="text-xs text-gray-500 mt-0.5">{row.reason || 'No reason provided'}</div>
                 </div>
@@ -307,7 +329,7 @@ export default function AcademicCalendar() {
                     onChange={(e) => setFormData({...formData, startDate: e.target.value})}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     required
-                    min={new Date().toISOString().split('T')[0]}
+                    min={editMode ? undefined : (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}
                   />
                 </div>
                 <div>

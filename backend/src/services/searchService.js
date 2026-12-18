@@ -3,11 +3,12 @@ import prisma from '../utils/db.js';
 /**
  * Standardize search result format for the frontend
  */
-const formatResult = (id, type, title, subtitle = undefined) => ({
+const formatResult = (id, type, title, subtitle = undefined, schoolId = undefined) => ({
   id,
   type,
   title,
   subtitle,
+  ...(schoolId ? { schoolId } : {}),
 });
 
 /**
@@ -65,7 +66,7 @@ class SearchService {
     if (role === 'SUPER_ADMIN') {
       searchQueries.push(
         prisma.school.findMany({
-          where: { OR: [{ name: containsQ }, { code: containsQ }] },
+          where: { isArchived: false, OR: [{ name: containsQ }, { code: containsQ }] },
           take: takeAmount,
         }).then(schools => {
           const sorted = prioritizeResults(schools, query, 'name', 'code');
@@ -75,14 +76,16 @@ class SearchService {
 
       searchQueries.push(
         prisma.user.findMany({
-          where: { 
+          where: {
+            isActive: true,
+            isArchived: false,
             role: { in: ['SUPER_ADMIN', 'ADMIN'] },
-            OR: [{ name: containsQ }, { erpId: containsQ }] 
+            OR: [{ name: containsQ }, { erpId: containsQ }]
           },
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
-          grouped.admins = sorted.map(u => formatResult(u.id, 'admin', u.name, `ERP: ${u.erpId} | ${u.role}`));
+          grouped.admins = sorted.map(u => formatResult(u.id, 'admin', u.name, `ERP: ${u.erpId} | ${u.role}`, u.schoolId));
         })
       );
     }
@@ -93,7 +96,7 @@ class SearchService {
     if (role === 'ADMIN') {
       searchQueries.push(
         prisma.user.findMany({
-          where: { schoolId, OR: [{ name: containsQ }, { erpId: containsQ }] },
+          where: { schoolId, isActive: true, isArchived: false, OR: [{ name: containsQ }, { erpId: containsQ }] },
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
@@ -136,7 +139,7 @@ class SearchService {
 
       searchQueries.push(
         prisma.notice.findMany({
-          where: { schoolId, title: containsQ },
+          where: { schoolId, isArchived: false, title: containsQ },
           take: takeAmount,
         }).then(notices => {
           const sorted = prioritizeResults(notices, query, 'title');
@@ -151,7 +154,7 @@ class SearchService {
     if (role === 'ACCOUNTS') {
       searchQueries.push(
         prisma.user.findMany({
-          where: { schoolId, role: 'STUDENT', OR: [{ name: containsQ }, { erpId: containsQ }] },
+          where: { schoolId, role: 'STUDENT', isActive: true, isArchived: false, OR: [{ name: containsQ }, { erpId: containsQ }] },
           take: takeAmount,
         }).then(students => {
           const sorted = prioritizeResults(students, query, 'name', 'erpId');
@@ -188,7 +191,7 @@ class SearchService {
     if (role === 'TEACHER') {
       searchQueries.push(
         prisma.user.findMany({
-          where: { schoolId, role: { in: ['STUDENT', 'TEACHER'] }, OR: [{ name: containsQ }, { erpId: containsQ }] },
+          where: { schoolId, isActive: true, isArchived: false, role: { in: ['STUDENT', 'TEACHER'] }, OR: [{ name: containsQ }, { erpId: containsQ }] },
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
@@ -204,7 +207,12 @@ class SearchService {
 
       searchQueries.push(
         prisma.notice.findMany({
-          where: { schoolId, title: containsQ, targetRoles: { hasSome: ['TEACHER'] } }, // Simplified permission for search context
+          where: {
+            schoolId,
+            isArchived: false,
+            title: containsQ,
+            OR: [{ targetRoles: { has: 'TEACHER' } }, { targetRoles: { isEmpty: true } }],
+          },
           take: takeAmount,
         }).then(notices => {
           const sorted = prioritizeResults(notices, query, 'title');
@@ -214,7 +222,7 @@ class SearchService {
 
       searchQueries.push(
         prisma.assignment.findMany({
-          where: { schoolId, createdBy: user.userId, title: containsQ },
+          where: { schoolId, isArchived: false, createdBy: user.userId, title: containsQ },
           take: takeAmount,
         }).then(assignments => {
           const sorted = prioritizeResults(assignments, query, 'title');
@@ -229,7 +237,12 @@ class SearchService {
     if (role === 'STUDENT') {
       searchQueries.push(
         prisma.notice.findMany({
-          where: { schoolId, title: containsQ, targetRoles: { hasSome: ['STUDENT'] } },
+          where: {
+            schoolId,
+            isArchived: false,
+            title: containsQ,
+            OR: [{ targetRoles: { has: 'STUDENT' } }, { targetRoles: { isEmpty: true } }],
+          },
           take: takeAmount,
         }).then(notices => {
           const sorted = prioritizeResults(notices, query, 'title');
@@ -244,7 +257,7 @@ class SearchService {
           .then(profile => {
             if (profile) {
               return prisma.assignment.findMany({
-                where: { schoolId, sectionId: profile.sectionId, title: containsQ },
+                where: { schoolId, isArchived: false, sectionId: profile.sectionId, title: containsQ },
                 take: takeAmount,
               }).then(assignments => {
                 const sorted = prioritizeResults(assignments, query, 'title');
