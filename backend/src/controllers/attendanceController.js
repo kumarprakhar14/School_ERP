@@ -1,15 +1,39 @@
 import prisma from '../utils/db.js';
 import { AppError, ForbiddenError } from '../errors/index.js';
 
-// Helper to verify a sectionId belongs to the user's school
+// Helper to verify a sectionId belongs to the user's school (and teacher is assigned to it if role === 'TEACHER')
 const verifySectionBelongsToSchool = async (sectionId, schoolId) => {
   const section = await prisma.section.findFirst({
-    where: { id: sectionId, class: { schoolId } }
+    where: { id: sectionId, isArchived: false, class: { schoolId, isArchived: false } }
   });
   if (!section) {
     throw new ForbiddenError('The specified section does not belong to your school');
   }
   return section;
+};
+
+const verifyTeacherSectionAccess = async (req, sectionId) => {
+  if (req.user.role !== 'TEACHER') return;
+  const teacherProfile = await prisma.teacherProfile.findUnique({
+    where: { userId: req.user.userId },
+    select: { id: true },
+  });
+  if (!teacherProfile) {
+    throw new ForbiddenError('You are not assigned to this section');
+  }
+  const [assignment, timetableSlot] = await Promise.all([
+    prisma.teacherAssignment.findFirst({
+      where: { teacherId: teacherProfile.id, sectionId },
+      select: { id: true },
+    }),
+    prisma.timeTableEntry.findFirst({
+      where: { teacherId: teacherProfile.id, sectionId },
+      select: { id: true },
+    }),
+  ]);
+  if (!assignment && !timetableSlot) {
+    throw new ForbiddenError('You are not assigned to mark or modify attendance for this section');
+  }
 };
 
 // TEACHER/ADMIN: Mark attendance
@@ -19,6 +43,7 @@ const markAttendance = async (req, res, next) => {
     const schoolId = req.user.schoolId;
 
     await verifySectionBelongsToSchool(sectionId, schoolId);
+    await verifyTeacherSectionAccess(req, sectionId);
 
     const uniqueStudentIds = [...new Set(records.map((r) => r.studentId))];
     const validStudents = await prisma.user.findMany({
@@ -141,6 +166,7 @@ const updateAttendanceState = async (req, res, next, stateUpdate) => {
     const schoolId = req.user.schoolId;
 
     await verifySectionBelongsToSchool(sectionId, schoolId);
+    await verifyTeacherSectionAccess(req, sectionId);
 
     const targetDate = new Date(date);
     targetDate.setHours(0,0,0,0);

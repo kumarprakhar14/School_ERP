@@ -72,7 +72,7 @@ export default function AccountsDashboard() {
       <div className="flex flex-col items-center justify-center min-h-[300px] bg-white rounded-3xl border border-gray-100 p-8 text-center">
         <p className="text-gray-700 font-semibold mb-3">Failed to load accounts dashboard.</p>
         <button
-          onClick={fetchDashboard}
+          onClick={fetchDashboardStats}
           className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700 transition-colors"
         >
           Retry

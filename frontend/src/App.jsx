@@ -5,6 +5,7 @@ import Layout from './components/layout/Layout';
 import Login from './pages/Login';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import useAuthStore from './store/authStore';
+import { getSafeRedirectPath } from './lib/sanitizeRedirect';
 
 import SuperAdminDashboard from './pages/super-admin/SuperAdminDashboard';
 import SchoolsManagement from './pages/super-admin/SchoolsManagement';
@@ -68,10 +69,10 @@ function PublicRoute({ children }) {
   }
 
   if (user) {
-    const from = location.state?.from
+    const rawFrom = location.state?.from
       ? `${location.state.from.pathname}${location.state.from.search || ''}`
-      : new URLSearchParams(location.search).get('redirect') || "/";
-    return <Navigate to={from} replace />;
+      : new URLSearchParams(location.search).get('redirect');
+    return <Navigate to={getSafeRedirectPath(rawFrom)} replace />;
   }
   return children;
 }

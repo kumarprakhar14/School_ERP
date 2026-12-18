@@ -6,12 +6,13 @@ const getClasses = async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
     const classes = await prisma.class.findMany({
-      where: { schoolId },
+      where: { schoolId, isArchived: false },
       include: {
         sections: {
+          where: { isArchived: false },
           include: {
             teacherAssignments: { include: { teacher: { include: { user: { select: { id: true, name: true, erpId: true } } } } } },
-            _count: { select: { students: true, teacherAssignments: true } }
+            _count: { select: { students: { where: { user: { isActive: true, isArchived: false } } }, teacherAssignments: true } }
           }
         }
       },
@@ -149,15 +150,22 @@ const getSectionStudents = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
 
-    // Verify the section belongs to the school
+    // Verify the section belongs to the school and is not archived
     const section = await prisma.section.findFirst({
-      where: { id: sectionId, class: { schoolId } }
+      where: { id: sectionId, isArchived: false, class: { schoolId, isArchived: false } }
     });
     if (!section) {
       throw new ForbiddenError('The specified section does not belong to your school');
     }
 
-    const where = { sectionId, ...(q && { user: { OR: [{ name: { contains: q, mode: 'insensitive' } }, { erpId: { contains: q, mode: 'insensitive' } }] } }) };
+    const activeUserFilter = { isActive: true, isArchived: false };
+    const where = {
+      sectionId,
+      user: {
+        ...activeUserFilter,
+        ...(q && { OR: [{ name: { contains: q, mode: 'insensitive' } }, { erpId: { contains: q, mode: 'insensitive' } }] }),
+      },
+    };
     const orderBy = { user: { name: 'asc' } };
 
     if (hasPagination) {
@@ -173,7 +181,7 @@ const getSectionStudents = async (req, res, next) => {
     }
 
     const students = await prisma.studentProfile.findMany({
-      where: { sectionId },
+      where: { sectionId, user: activeUserFilter },
       include: {
         user: { select: { id: true, name: true, erpId: true } }
       },
@@ -195,15 +203,22 @@ const getClassStudents = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
 
-    // Verify the class belongs to the school
+    // Verify the class belongs to the school and is not archived
     const cls = await prisma.class.findFirst({
-      where: { id: classId, schoolId }
+      where: { id: classId, schoolId, isArchived: false }
     });
     if (!cls) {
       throw new ForbiddenError('The specified class does not belong to your school');
     }
 
-    const where = { section: { classId }, ...(q && { user: { OR: [{ name: { contains: q, mode: 'insensitive' } }, { erpId: { contains: q, mode: 'insensitive' } }] } }) };
+    const activeUserFilter = { isActive: true, isArchived: false };
+    const where = {
+      section: { classId, isArchived: false },
+      user: {
+        ...activeUserFilter,
+        ...(q && { OR: [{ name: { contains: q, mode: 'insensitive' } }, { erpId: { contains: q, mode: 'insensitive' } }] }),
+      },
+    };
     const orderBy = { user: { name: 'asc' } };
 
     if (hasPagination) {
@@ -219,7 +234,7 @@ const getClassStudents = async (req, res, next) => {
     }
 
     const students = await prisma.studentProfile.findMany({
-      where: { section: { classId } },
+      where: { section: { classId, isArchived: false }, user: activeUserFilter },
       include: {
         user: { select: { id: true, name: true, erpId: true } }
       },

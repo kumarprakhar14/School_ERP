@@ -3,15 +3,20 @@ import { generateBatchErpIds } from './erpService.js';
 import bcrypt from 'bcryptjs';
 import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
 
+const neutralizeCsvCell = (value) => {
+  const str = String(value ?? '');
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+};
+
 const buildErrorReport = (errors) => {
   // errors: Array of { row: number, field: string, error: string }
   let csv = 'Row,Field,Error\n';
   errors.forEach(e => {
-    // Basic CSV escaping
-    const row = e.row;
-    const field = `"${String(e.field).replace(/"/g, '""')}"`;
+    const row = neutralizeCsvCell(e.row);
+    const safeField = neutralizeCsvCell(e.field);
+    const field = `"${safeField.replace(/"/g, '""')}"`;
     // Replace newlines with spaces so Excel doesn't hide the text
-    const errString = String(e.error || '').replace(/\r?\n|\r/g, ' ');
+    const errString = neutralizeCsvCell(String(e.error || '').replace(/\r?\n|\r/g, ' '));
     const err = `"${errString.replace(/"/g, '""')}"`;
     csv += `${row},${field},${err}\n`;
   });
@@ -277,5 +282,6 @@ const importTeachers = async (schoolId, fileBuffer) => {
 
 
 export { importStudents,
-  importTeachers
+  importTeachers,
+  buildErrorReport
  };

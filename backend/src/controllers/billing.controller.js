@@ -2,6 +2,7 @@ import prisma from '../utils/db.js';
 import billingOrderService from '../services/billing/billingOrder.service.js';
 import paymentProcessingService from '../services/billing/paymentProcessing.service.js';
 import dummyProvider from '../services/billing/providers/dummyProvider.js';
+import { config } from '../config/env.js';
 
 export const createOrder = async (req, res) => {
   try {
@@ -76,6 +77,9 @@ export const cancelOrder = async (req, res) => {
 
 export const simulatePayment = async (req, res) => {
   try {
+    if (config.nodeEnv === 'production') {
+      return res.status(403).json({ error: 'Payment simulation is disabled in production' });
+    }
     const { id } = req.params;
     const { result } = req.body; // 'SUCCESS' or 'FAILED'
 

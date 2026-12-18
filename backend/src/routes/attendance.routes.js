@@ -14,7 +14,7 @@ router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
 router.use(requireFeature(FEATURES.ATTENDANCE));
 
-router.get('/', validate({ query: paginatedSearchQuerySchema }), getAttendance);
+router.get('/', roleMiddleware(['ADMIN', 'TEACHER', 'STUDENT']), validate({ query: paginatedSearchQuerySchema }), getAttendance);
 router.post('/', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: markAttendanceSchema }), markAttendance);
 router.put('/lock', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: attendanceStateSchema }), lockAttendance);
 router.put('/unlock', roleMiddleware(['ADMIN', 'TEACHER']), validate({ body: attendanceStateSchema }), unlockAttendance);

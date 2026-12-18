@@ -105,12 +105,20 @@ export const addPricing = async (req, res) => {
   try {
     const { id } = req.params;
     const { interval, price, currency, isActive } = req.body;
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+      return res.status(400).json({ error: 'Price must be a finite non-negative number' });
+    }
+    const plan = await prisma.subscriptionPlan.findUnique({ where: { id }, select: { id: true } });
+    if (!plan) {
+      return res.status(404).json({ error: 'Plan not found' });
+    }
     const pricing = await prisma.planPricing.create({
       data: {
         planId: id,
         interval,
-        price: parseFloat(price),
-        currency,
+        price: numericPrice,
+        currency: currency || 'INR',
         isActive
       }
     });
@@ -123,11 +131,30 @@ export const addPricing = async (req, res) => {
 
 export const updatePricing = async (req, res) => {
   try {
-    const { pricingId } = req.params;
+    const { id, pricingId } = req.params;
     const { interval, price, currency, isActive } = req.body;
+    const existing = await prisma.planPricing.findFirst({
+      where: { id: pricingId, planId: id },
+      select: { id: true },
+    });
+    if (!existing) {
+      return res.status(404).json({ error: 'Pricing tier not found for this plan' });
+    }
+    const data = {};
+    if (interval !== undefined) data.interval = interval;
+    if (price !== undefined) {
+      const numericPrice = Number(price);
+      if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+        return res.status(400).json({ error: 'Price must be a finite non-negative number' });
+      }
+      data.price = numericPrice;
+    }
+    if (currency !== undefined) data.currency = currency;
+    if (isActive !== undefined) data.isActive = isActive;
+
     const pricing = await prisma.planPricing.update({
       where: { id: pricingId },
-      data: { interval, price: parseFloat(price), currency, isActive }
+      data
     });
     res.json(pricing);
   } catch (error) {
@@ -138,7 +165,14 @@ export const updatePricing = async (req, res) => {
 
 export const deletePricing = async (req, res) => {
   try {
-    const { pricingId } = req.params;
+    const { id, pricingId } = req.params;
+    const existing = await prisma.planPricing.findFirst({
+      where: { id: pricingId, planId: id },
+      select: { id: true },
+    });
+    if (!existing) {
+      return res.status(404).json({ error: 'Pricing tier not found for this plan' });
+    }
     await prisma.planPricing.delete({ where: { id: pricingId } });
     res.json({ message: 'Pricing deleted successfully' });
   } catch (error) {

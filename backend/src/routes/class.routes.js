@@ -20,10 +20,10 @@ router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 router.use(requireSchoolContext);
 
-// All roles in the school can view classes/sections (useful for teachers/students)
-router.get('/', getClasses);
-router.get('/sections/:sectionId/students', validate({ query: paginatedSearchQuerySchema }), getSectionStudents);
-router.get('/:classId/students', validate({ query: paginatedSearchQuerySchema }), getClassStudents);
+// Only staff roles (non-students) can view classes and student rosters
+router.get('/', roleMiddleware(['ADMIN', 'TEACHER', 'ACCOUNTS']), getClasses);
+router.get('/sections/:sectionId/students', roleMiddleware(['ADMIN', 'TEACHER', 'ACCOUNTS']), validate({ query: paginatedSearchQuerySchema }), getSectionStudents);
+router.get('/:classId/students', roleMiddleware(['ADMIN', 'TEACHER', 'ACCOUNTS']), validate({ query: paginatedSearchQuerySchema }), getClassStudents);
 
 // Only ADMIN can create classes and sections
 router.use(roleMiddleware(['ADMIN']));
