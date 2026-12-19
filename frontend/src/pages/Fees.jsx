@@ -13,6 +13,19 @@ import { DollarSign, CheckCircle, Clock, Plus, X, Search, AlertCircle, FileText,
 import UpiPaymentModal from '../components/UpiPaymentModal';
 import PaymentVerification from '../components/PaymentVerification';
 
+const formatDateInput = (value) => {
+  if (!value) return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.slice(0, 10);
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function Fees() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
@@ -22,6 +35,7 @@ export default function Fees() {
   const [students, setStudents] = useState([]);
   const [studentSearchQuery, setStudentSearchQuery] = useState('');
   const [studentSummaryMap, setStudentSummaryMap] = useState({});
+  const [studentSummaryStatus, setStudentSummaryStatus] = useState({});
   const [selectedStudentInvoices, setSelectedStudentInvoices] = useState([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -39,12 +53,16 @@ export default function Fees() {
   const debouncedStudentQuery = useDebounce(studentSearchQuery, 300);
   const summaryReqIdRef = useRef(0);
   const historyReqIdRef = useRef(0);
+  const outstandingReqIdRef = useRef(0);
+  const lastSummaryQueryRef = useRef(debouncedSearchSummary);
+  const lastHistoryQueryRef = useRef(debouncedSearchHistory);
 
   // Modal state
   const [showAddModal, setShowAddModal] = useState(false);
   const [transactionType, setTransactionType] = useState('INVOICE'); // 'INVOICE' or 'PAYMENT'
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingHasUtr, setEditingHasUtr] = useState(false);
 
   // Delete Confirm State
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -58,7 +76,7 @@ export default function Fees() {
   });
 
   const [paymentForm, setPaymentForm] = useState({
-    studentId: '', invoiceId: '', amount: '', paymentMode: '', referenceNo: '', remarks: ''
+    studentId: '', invoiceId: '', amount: '', paymentMode: '', referenceNo: '', utr: '', remarks: ''
   });
 
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -89,17 +107,47 @@ export default function Fees() {
   };
 
   const fetchStudentOutstandingInvoices = async (studentId) => {
+    const reqId = ++outstandingReqIdRef.current;
     if (!studentId) {
       setSelectedStudentInvoices([]);
       return;
     }
     try {
-      const res = await api.get('/fees/history', {
+      const firstRes = await api.get('/fees/history', {
         params: { studentId, type: 'INVOICE', limit: 100, page: 1 }
       });
-      const unwrapped = unwrapPaginated(res);
-      setSelectedStudentInvoices(Array.isArray(unwrapped.data) ? unwrapped.data : []);
+      if (reqId !== outstandingReqIdRef.current) return;
+
+      const firstUnwrapped = unwrapPaginated(firstRes);
+      const collected = Array.isArray(firstUnwrapped.data) ? [...firstUnwrapped.data] : [];
+      const totalPages = Math.min(20, Math.max(1, firstUnwrapped.pagination?.totalPages || 1));
+
+      if (totalPages > 1) {
+        const restPages = [];
+        for (let p = 2; p <= totalPages; p += 1) {
+          restPages.push(
+            api.get('/fees/history', {
+              params: { studentId, type: 'INVOICE', limit: 100, page: p }
+            })
+          );
+        }
+        const restResponses = await Promise.all(restPages);
+        if (reqId !== outstandingReqIdRef.current) return;
+        restResponses.forEach((res) => {
+          const pageData = unwrapPaginated(res).data;
+          if (Array.isArray(pageData)) collected.push(...pageData);
+        });
+      }
+
+      const seen = new Set();
+      const deduped = collected.filter((inv) => {
+        if (!inv?.id || seen.has(inv.id)) return false;
+        seen.add(inv.id);
+        return true;
+      });
+      setSelectedStudentInvoices(deduped);
     } catch (error) {
+      if (reqId !== outstandingReqIdRef.current) return;
       console.error(error);
       setSelectedStudentInvoices([]);
     }
@@ -107,19 +155,26 @@ export default function Fees() {
 
   const ensureStudentSummaryLoaded = async (studentId) => {
     if (!studentId) return;
-    if (feeSummary.some(x => x.student?.id === studentId) || studentSummaryMap[studentId]) return;
-    const stu = students.find(x => x.id === studentId);
-    const searchTerm = stu?.erpId || stu?.name;
-    if (!searchTerm) return;
+    if (feeSummary.some(x => x.student?.id === studentId) || studentSummaryMap[studentId]) {
+      setStudentSummaryStatus(prev => (prev[studentId] === 'loaded' ? prev : { ...prev, [studentId]: 'loaded' }));
+      return;
+    }
+    if (studentSummaryStatus[studentId] === 'loading') return;
+
+    setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'loading' }));
     try {
-      const res = await api.get('/fees/summary', { params: { q: searchTerm, limit: 10, page: 1 } });
+      const res = await api.get('/fees/summary', { params: { studentId, limit: 1, page: 1 } });
       const rows = unwrapPaginated(res).data || [];
       const match = rows.find(r => r.student?.id === studentId);
       if (match) {
         setStudentSummaryMap(prev => ({ ...prev, [studentId]: match }));
+        setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'loaded' }));
+      } else {
+        setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'error' }));
       }
     } catch (error) {
       console.error(error);
+      setStudentSummaryStatus(prev => ({ ...prev, [studentId]: 'error' }));
     }
   };
 
@@ -143,7 +198,11 @@ export default function Fees() {
       if (sPage === 1) {
         setFeeSummary(rows);
       } else {
-        setFeeSummary(prev => [...prev, ...rows]);
+        setFeeSummary(prev => {
+          const seen = new Set(prev.map(item => item.student?.id).filter(Boolean));
+          const uniqueNew = rows.filter(item => !item.student?.id || !seen.has(item.student.id));
+          return [...prev, ...uniqueNew];
+        });
       }
       setSummaryPagination(sumUnwrapped.pagination);
       if (rows.length > 0) {
@@ -181,7 +240,12 @@ export default function Fees() {
       if (hPage === 1) {
         setFeeHistory(histUnwrapped.data || []);
       } else {
-        setFeeHistory(prev => [...prev, ...(histUnwrapped.data || [])]);
+        const nextRows = histUnwrapped.data || [];
+        setFeeHistory(prev => {
+          const seen = new Set(prev.map(item => `${item.type}-${item.id}`));
+          const uniqueNew = nextRows.filter(item => !seen.has(`${item.type}-${item.id}`));
+          return [...prev, ...uniqueNew];
+        });
       }
       setHistoryPagination(histUnwrapped.pagination);
     } catch (error) {
@@ -204,6 +268,12 @@ export default function Fees() {
   // Fetch Summary when user, page, search, or status changes
   useEffect(() => {
     if (!user) return;
+    if (lastSummaryQueryRef.current !== debouncedSearchSummary && summaryPage !== 1) {
+      lastSummaryQueryRef.current = debouncedSearchSummary;
+      setSummaryPage(1);
+      return;
+    }
+    lastSummaryQueryRef.current = debouncedSearchSummary;
     fetchSummaryData({ summaryPage, debouncedSearchSummary, statusFilter });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, summaryPage, debouncedSearchSummary, statusFilter]);
@@ -211,6 +281,12 @@ export default function Fees() {
   // Fetch History when user, page, search, or type changes
   useEffect(() => {
     if (!user) return;
+    if (lastHistoryQueryRef.current !== debouncedSearchHistory && historyPage !== 1) {
+      lastHistoryQueryRef.current = debouncedSearchHistory;
+      setHistoryPage(1);
+      return;
+    }
+    lastHistoryQueryRef.current = debouncedSearchHistory;
     fetchHistoryData({ historyPage, debouncedSearchHistory, typeFilter });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, historyPage, debouncedSearchHistory, typeFilter]);
@@ -235,9 +311,10 @@ export default function Fees() {
 
   const resetForms = () => {
     setInvoiceForm({ studentId: '', amount: '', month: new Date().getMonth() + 1, year: new Date().getFullYear(), dueDate: '', remarks: '' });
-    setPaymentForm({ studentId: '', invoiceId: '', amount: '', paymentMode: '', referenceNo: '', remarks: '' });
+    setPaymentForm({ studentId: '', invoiceId: '', amount: '', paymentMode: '', referenceNo: '', utr: '', remarks: '' });
     setIsEditing(false);
     setEditingId(null);
+    setEditingHasUtr(false);
   };
 
   const handleOpenAddModal = () => {
@@ -254,6 +331,7 @@ export default function Fees() {
 
   const refreshAfterMutation = () => {
     setStudentSummaryMap({});
+    setStudentSummaryStatus({});
     if (summaryPage === 1) {
       fetchSummaryData({ summaryPage: 1, debouncedSearchSummary, statusFilter });
     } else {
@@ -288,7 +366,16 @@ export default function Fees() {
     e.preventDefault();
     try {
       if (isEditing) {
-        await api.put(`/fees/payment/${editingId}`, paymentForm);
+        const updatePayload = {
+          amount: paymentForm.amount,
+          paymentMode: paymentForm.paymentMode,
+          referenceNo: paymentForm.referenceNo,
+          remarks: paymentForm.remarks,
+        };
+        if (paymentForm.paymentMode === 'UPI' || paymentForm.utr || editingHasUtr) {
+          updatePayload.utr = paymentForm.utr.trim() || null;
+        }
+        await api.put(`/fees/payment/${editingId}`, updatePayload);
         toast.success('Payment updated successfully');
       } else {
         await api.post('/fees/payment', paymentForm);
@@ -312,17 +399,19 @@ export default function Fees() {
         amount: (fee.amount / 100).toString(),
         month: fee.month,
         year: fee.year,
-        dueDate: fee.dueDate ? new Date(fee.dueDate).toISOString().split('T')[0] : '',
+        dueDate: formatDateInput(fee.dueDate),
         remarks: fee.remarks || ''
       });
     } else {
       setTransactionType('PAYMENT');
+      setEditingHasUtr(Boolean(fee.utr));
       setPaymentForm({
         studentId: fee.student.id,
         invoiceId: '',
         amount: (fee.amount / 100).toString(),
         paymentMode: fee.paymentMode || (fee.utr ? 'UPI' : ''),
-        referenceNo: fee.referenceNo || fee.utr || '',
+        referenceNo: fee.referenceNo || '',
+        utr: fee.utr || '',
         remarks: fee.remarks || ''
       });
     }
@@ -332,14 +421,16 @@ export default function Fees() {
   const handleDeleteClick = (fee) => {
     setRecordToDelete(fee);
     if (fee.type === 'Invoice') {
-      const paymentsForInvoice = feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber);
-      const totalPayments = paymentsForInvoice.length;
-      const totalAmount = paymentsForInvoice.reduce((sum, p) => sum + p.amount, 0);
-
-      if (totalPayments > 0) {
-        setDeleteMessage(`This invoice contains ${totalPayments} payment record(s) totaling ₹${(totalAmount / 100).toFixed(2)}. Deleting the invoice will also remove all associated payments and may affect financial reports. This action cannot be undone`);
+      if (typeof fee.paymentCount === 'number') {
+        const totalPayments = fee.paymentCount;
+        const totalAmount = typeof fee.allPaymentsAmount === 'number' ? fee.allPaymentsAmount : 0;
+        if (totalPayments > 0) {
+          setDeleteMessage(`This invoice contains ${totalPayments} payment record(s) totaling ₹${(totalAmount / 100).toFixed(2)}. Deleting the invoice will also remove all associated payments and may affect financial reports. This action cannot be undone.`);
+        } else {
+          setDeleteMessage('Are you sure you want to delete this invoice? This action cannot be undone.');
+        }
       } else {
-        setDeleteMessage('Are you sure you want to delete this invoice? This action cannot be undone.');
+        setDeleteMessage('Deleting this invoice will also remove any associated payment records and may affect financial reports. This action cannot be undone.');
       }
     } else {
       setDeleteMessage('Are you sure you want to delete this payment? This action cannot be undone.');
@@ -385,6 +476,7 @@ export default function Fees() {
     const s = students.find(x => x.id === selectedStudentId);
     if (!s) return null;
     const summary = feeSummary.find(x => x.student.id === selectedStudentId) || studentSummaryMap[selectedStudentId];
+    const loadState = studentSummaryStatus[selectedStudentId];
     
     return (
       <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2 shadow-inner">
@@ -402,6 +494,8 @@ export default function Fees() {
             <span className={`text-sm font-mono font-bold ${summary.dueAmount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
               ₹{(summary.dueAmount / 100).toFixed(2)}
             </span>
+          ) : loadState === 'error' ? (
+            <span className="text-xs text-gray-500 italic">Balance unavailable</span>
           ) : (
             <span className="text-xs text-gray-400 italic">Loading balance...</span>
           )}
@@ -489,7 +583,7 @@ export default function Fees() {
                     type="text" 
                     placeholder="Search student or ERP ID..." 
                     value={searchSummary}
-                    onChange={(e) => { setSummaryPage(1); setSearchSummary(e.target.value); }}
+                    onChange={(e) => setSearchSummary(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
@@ -626,7 +720,7 @@ export default function Fees() {
                     type="text" 
                     placeholder="Search student, ERP ID, Ref No, or Invoice..." 
                     value={searchHistory}
-                    onChange={(e) => { setHistoryPage(1); setSearchHistory(e.target.value); }}
+                    onChange={(e) => setSearchHistory(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
@@ -676,9 +770,17 @@ export default function Fees() {
                             <div className="w-8 h-8 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0" title="Payment (Rejected)">
                               <X className="w-4 h-4" />
                             </div>
-                          ) : (
+                          ) : fee.status === 'PENDING_VERIFICATION' ? (
+                            <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0" title="Payment (Pending Verification)">
+                              <Clock className="w-4 h-4" />
+                            </div>
+                          ) : fee.status === 'SUCCESS' ? (
                             <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0" title="Payment (Received)">
                               {user?.role === 'STUDENT' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownLeft className="w-4 h-4" />}
+                            </div>
+                          ) : (
+                            <div className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center shrink-0" title={`Payment (${fee.status || 'Unknown'})`}>
+                              <Clock className="w-4 h-4" />
                             </div>
                           )}
                           <div>
@@ -690,11 +792,23 @@ export default function Fees() {
                     },
                     {
                       header: 'Amount',
-                      render: (fee) => (
-                        <span className={`font-mono font-bold ${fee.type === 'Payment' ? (fee.status === 'REJECTED' ? 'text-red-600' : 'text-emerald-600') : 'text-gray-900'}`}>
-                          {fee.type === 'Payment' && fee.status !== 'REJECTED' ? '+' : ''}₹{(fee.amount / 100).toFixed(2)}
-                        </span>
-                      )
+                      render: (fee) => {
+                        const colorClass = fee.type !== 'Payment'
+                          ? 'text-gray-900'
+                          : fee.status === 'SUCCESS'
+                            ? 'text-emerald-600'
+                            : fee.status === 'REJECTED'
+                              ? 'text-red-600'
+                              : fee.status === 'PENDING_VERIFICATION'
+                                ? 'text-amber-600'
+                                : 'text-gray-600';
+                        const prefix = fee.type === 'Payment' && fee.status === 'SUCCESS' ? '+' : '';
+                        return (
+                          <span className={`font-mono font-bold ${colorClass}`}>
+                            {prefix}₹{(fee.amount / 100).toFixed(2)}
+                          </span>
+                        );
+                      }
                     },
                     {
                       header: 'Details',
@@ -706,7 +820,18 @@ export default function Fees() {
                           ) : (
                             <>
                               {fee.paymentMode && <span className="text-xs text-gray-500 font-medium">via {fee.paymentMode}</span>}
+                              {fee.utr && <span className="text-xs text-gray-500 font-mono">UTR: {fee.utr}</span>}
                               {fee.referenceNo && <span className="text-xs text-gray-400 font-mono">Ref: {fee.referenceNo}</span>}
+                              {fee.status === 'PENDING_VERIFICATION' && (
+                                <span className="inline-flex items-center w-fit px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                                  Pending Verification
+                                </span>
+                              )}
+                              {fee.status === 'REJECTED' && (
+                                <span className="inline-flex items-center w-fit px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold">
+                                  Rejected
+                                </span>
+                              )}
                             </>
                           )}
                         </div>
@@ -743,7 +868,7 @@ export default function Fees() {
                               if (fee.type !== 'Invoice') return null;
                               const totalPaid = typeof fee.paidAmount === 'number'
                                 ? fee.paidAmount
-                                : feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && (h.status === 'SUCCESS' || !h.status)).reduce((sum, p) => sum + p.amount, 0);
+                                : feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'SUCCESS').reduce((sum, p) => sum + p.amount, 0);
                               if (totalPaid >= fee.amount) return <span className="text-emerald-600 text-xs font-bold">Paid</span>;
                               
                               const pendingPayment = fee.hasPendingVerification ?? feeHistory.some(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'PENDING_VERIFICATION');
@@ -753,7 +878,7 @@ export default function Fees() {
 
                               return (
                                 <button 
-                                  onClick={() => setSelectedInvoiceForUpi(fee.id)}
+                                  onClick={() => setSelectedInvoiceForUpi({ id: fee.id, expectedAmountPaise: Math.max(0, fee.amount - totalPaid) })}
                                   className="flex items-center text-emerald-600 hover:text-emerald-700 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors ml-auto"
                                 >
                                   <QrCode className="w-3.5 h-3.5 mr-1" /> Pay via UPI
@@ -777,9 +902,17 @@ export default function Fees() {
                             <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0">
                               <X className="w-5 h-5" />
                             </div>
-                          ) : (
+                          ) : fee.status === 'PENDING_VERIFICATION' ? (
+                            <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                              <Clock className="w-5 h-5" />
+                            </div>
+                          ) : fee.status === 'SUCCESS' ? (
                             <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                               {user?.role === 'STUDENT' ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownLeft className="w-5 h-5" />}
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
+                              <Clock className="w-5 h-5" />
                             </div>
                           )}
                           <div>
@@ -788,9 +921,25 @@ export default function Fees() {
                           </div>
                         </div>
                         <div className="flex flex-col items-end">
-                          <span className={`font-mono font-bold text-lg ${fee.type === 'Payment' ? (fee.status === 'REJECTED' ? 'text-red-600' : 'text-emerald-600') : 'text-gray-900'}`}>
-                            {fee.type === 'Payment' && fee.status !== 'REJECTED' ? '+' : ''}₹{(fee.amount / 100).toFixed(2)}
+                          <span className={`font-mono font-bold text-lg ${
+                            fee.type !== 'Payment'
+                              ? 'text-gray-900'
+                              : fee.status === 'SUCCESS'
+                                ? 'text-emerald-600'
+                                : fee.status === 'REJECTED'
+                                  ? 'text-red-600'
+                                  : fee.status === 'PENDING_VERIFICATION'
+                                    ? 'text-amber-600'
+                                    : 'text-gray-600'
+                          }`}>
+                            {fee.type === 'Payment' && fee.status === 'SUCCESS' ? '+' : ''}₹{(fee.amount / 100).toFixed(2)}
                           </span>
+                          {fee.type === 'Payment' && fee.status === 'PENDING_VERIFICATION' && (
+                            <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-0.5">Pending</span>
+                          )}
+                          {fee.type === 'Payment' && fee.status === 'REJECTED' && (
+                            <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded mt-0.5">Rejected</span>
+                          )}
                           <span className="text-xs text-gray-400 font-medium">{new Date(fee.date).toLocaleDateString()}</span>
                         </div>
                       </div>
@@ -808,6 +957,9 @@ export default function Fees() {
                           <>
                             <div><span className="text-gray-500 text-xs block">Mode</span><span className="font-medium">{fee.paymentMode || '-'}</span></div>
                             <div><span className="text-gray-500 text-xs block">Reference</span><span className="font-mono">{fee.referenceNo || '-'}</span></div>
+                            {fee.utr && (
+                              <div className="col-span-2"><span className="text-gray-500 text-xs block">UTR</span><span className="font-mono">{fee.utr}</span></div>
+                            )}
                           </>
                         )}
                       </div>
@@ -831,7 +983,7 @@ export default function Fees() {
                           {fee.type === 'Invoice' && (() => {
                             const totalPaid = typeof fee.paidAmount === 'number'
                               ? fee.paidAmount
-                              : feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && (h.status === 'SUCCESS' || !h.status)).reduce((sum, p) => sum + p.amount, 0);
+                              : feeHistory.filter(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'SUCCESS').reduce((sum, p) => sum + p.amount, 0);
                             if (totalPaid >= fee.amount) return <span className="text-emerald-600 text-xs font-bold px-3 py-1.5">Paid</span>;
                             
                             const pendingPayment = fee.hasPendingVerification ?? feeHistory.some(h => h.type === 'Payment' && h.invoiceNumber === fee.invoiceNumber && h.status === 'PENDING_VERIFICATION');
@@ -843,7 +995,7 @@ export default function Fees() {
 
                             return (
                                 <button 
-                                  onClick={() => setSelectedInvoiceForUpi(fee.id)}
+                                  onClick={() => setSelectedInvoiceForUpi({ id: fee.id, expectedAmountPaise: Math.max(0, fee.amount - totalPaid) })}
                                   className="flex items-center text-emerald-600 hover:bg-emerald-50 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                                 >
                                   <QrCode className="w-3.5 h-3.5 mr-1" /> Pay via UPI
@@ -867,7 +1019,8 @@ export default function Fees() {
 
       {selectedInvoiceForUpi && (
         <UpiPaymentModal 
-          invoiceId={selectedInvoiceForUpi} 
+          invoiceId={selectedInvoiceForUpi.id} 
+          expectedAmountPaise={selectedInvoiceForUpi.expectedAmountPaise}
           onClose={() => setSelectedInvoiceForUpi(null)}
           onSuccess={() => {
             setSelectedInvoiceForUpi(null);
@@ -1025,6 +1178,19 @@ export default function Fees() {
                       <label className="block text-sm font-medium text-gray-700 mb-1">Reference No.</label>
                       <input type="text" value={paymentForm.referenceNo} onChange={e => setPaymentForm({...paymentForm, referenceNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="(Optional)" />
                     </div>
+
+                    {isEditing && (paymentForm.paymentMode === 'UPI' || Boolean(paymentForm.utr) || editingHasUtr) && (
+                      <div className="col-span-1 sm:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">UTR Number</label>
+                        <input
+                          type="text"
+                          value={paymentForm.utr}
+                          onChange={e => setPaymentForm({...paymentForm, utr: e.target.value})}
+                          className="w-full border border-gray-200 rounded-xl p-2.5 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none"
+                          placeholder="e.g. 412345678901"
+                        />
+                      </div>
+                    )}
 
                     <div className="col-span-1 sm:col-span-2">
                       <label className="block text-sm font-medium text-gray-700 mb-1">Remarks</label>

@@ -133,7 +133,9 @@ export class TransactionHistoryRepository {
                cr.name as "creatorName",
                sp."sectionId" as "sectionId", sec."classId" as "classId",
                COALESCE((SELECT SUM(p.amount) FROM "Payment" p WHERE p."invoiceId" = f.id AND p.status = 'SUCCESS'), 0)::bigint as "paidAmount",
-               EXISTS (SELECT 1 FROM "Payment" p WHERE p."invoiceId" = f.id AND p.status = 'PENDING_VERIFICATION') as "hasPendingVerification"
+               EXISTS (SELECT 1 FROM "Payment" p WHERE p."invoiceId" = f.id AND p.status = 'PENDING_VERIFICATION') as "hasPendingVerification",
+               (SELECT COUNT(*)::int FROM "Payment" p WHERE p."invoiceId" = f.id) as "paymentCount",
+               COALESCE((SELECT SUM(p.amount) FROM "Payment" p WHERE p."invoiceId" = f.id), 0)::bigint as "allPaymentsAmount"
         FROM "FeeInvoice" f
         JOIN "User" u ON f."studentId" = u.id
         LEFT JOIN "StudentProfile" sp ON sp."userId" = u.id
@@ -150,7 +152,9 @@ export class TransactionHistoryRepository {
                NULL as "creatorName",
                sp2."sectionId" as "sectionId", sec2."classId" as "classId",
                NULL::bigint as "paidAmount",
-               NULL::boolean as "hasPendingVerification"
+               NULL::boolean as "hasPendingVerification",
+               NULL::int as "paymentCount",
+               NULL::bigint as "allPaymentsAmount"
         FROM "Payment" p
         JOIN "FeeInvoice" f2 ON p."invoiceId" = f2.id
         JOIN "User" u2 ON f2."studentId" = u2.id
@@ -200,6 +204,8 @@ export class TransactionHistoryRepository {
             amount: Number(r.amount),
             paidAmount: Number(r.paidAmount || 0),
             hasPendingVerification: Boolean(r.hasPendingVerification),
+            paymentCount: Number(r.paymentCount || 0),
+            allPaymentsAmount: Number(r.allPaymentsAmount || 0),
             date: r.date,
             dueDate: r.dueDate,
             remarks: r.remarks,

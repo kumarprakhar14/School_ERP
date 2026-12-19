@@ -121,7 +121,7 @@ const getFeeSummary = async (req, res, next) => {
     const schoolId = req.user.schoolId;
 
     // If pagination params present, use DB-level paginated repository (new contract)
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.classId !== undefined || req.query.sectionId !== undefined;
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.studentId !== undefined || req.query.classId !== undefined || req.query.sectionId !== undefined;
     if (hasPagination) {
       const { FeeSummaryRepository } = await import('../repositories/FeeSummaryRepository.js');
       const query = { ...req.query, ...(req.validatedQuery || {}) };
@@ -133,7 +133,7 @@ const getFeeSummary = async (req, res, next) => {
       const sectionId = query.sectionId || null;
       const sortBy = query.sortBy || 'name';
       const order = query.order || 'asc';
-      const studentId = req.user.role === 'STUDENT' ? req.user.userId : null;
+      const studentId = req.user.role === 'STUDENT' ? req.user.userId : (query.studentId || null);
 
       const { data, total } = await FeeSummaryRepository.getPaginated(schoolId, { page, limit, q, status, classId, sectionId, sortBy, order, studentId });
 
@@ -278,9 +278,11 @@ const getTransactionHistory = async (req, res, next) => {
     let history = [];
     invoices.forEach(inv => {
       const paidAmount = inv.payments
-        .filter(p => p.status === 'SUCCESS' || !p.status)
+        .filter(p => p.status === 'SUCCESS')
         .reduce((sum, p) => sum + p.amount, 0);
       const hasPendingVerification = inv.payments.some(p => p.status === 'PENDING_VERIFICATION');
+      const paymentCount = inv.payments.length;
+      const allPaymentsAmount = inv.payments.reduce((sum, p) => sum + p.amount, 0);
 
       history.push({
         id: inv.id,
@@ -289,6 +291,8 @@ const getTransactionHistory = async (req, res, next) => {
         amount: inv.totalAmount,
         paidAmount,
         hasPendingVerification,
+        paymentCount,
+        allPaymentsAmount,
         date: inv.createdAt,
         dueDate: inv.dueDate,
         remarks: inv.remarks,
@@ -382,7 +386,9 @@ const deleteInvoice = async (req, res, next) => {
 const updatePayment = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { amount, paymentMode, referenceNo, remarks } = req.body;
+    const { amount, paymentMode, referenceNo, utr, remarks } = req.body;
+    const hasUtrField = Object.prototype.hasOwnProperty.call(req.body, 'utr');
+    const normalizedUtr = hasUtrField ? (typeof utr === 'string' && utr.trim() ? utr.trim() : null) : undefined;
     const schoolId = req.user.schoolId;
     const newAmountPaise = Math.round(Number(amount) * 100);
 
@@ -392,6 +398,16 @@ const updatePayment = async (req, res, next) => {
         include: { invoice: true },
       });
       if (!payment) throw new NotFoundError('Payment not found');
+
+      if (normalizedUtr && payment.status !== 'REJECTED') {
+        const duplicateUtr = await tx.payment.findFirst({
+          where: { schoolId, utr: normalizedUtr, status: { not: 'REJECTED' }, id: { not: id } },
+          select: { id: true },
+        });
+        if (duplicateUtr) {
+          throw new BadRequestError('A payment with this UTR number has already been submitted');
+        }
+      }
 
       if (payment.status === 'SUCCESS') {
         const otherPaidAgg = await tx.payment.aggregate({
@@ -404,14 +420,19 @@ const updatePayment = async (req, res, next) => {
         }
       }
 
+      const data = {
+        amount: newAmountPaise,
+        paymentMode: paymentMode || null,
+        referenceNo: referenceNo || null,
+        remarks,
+      };
+      if (normalizedUtr !== undefined) {
+        data.utr = normalizedUtr;
+      }
+
       return tx.payment.update({
         where: { id },
-        data: {
-          amount: newAmountPaise,
-          paymentMode: paymentMode || null,
-          referenceNo: referenceNo || null,
-          remarks,
-        },
+        data,
       });
     });
     res.json(updated);

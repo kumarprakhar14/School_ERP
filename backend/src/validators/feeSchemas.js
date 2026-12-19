@@ -55,10 +55,21 @@ const recordPaymentSchema = z.object({
   remarks: z.string().optional().nullable(),
 });
 
+const optionalUpiUtrSchema = z.union([
+  z.string()
+    .trim()
+    .min(6, 'UTR number must be at least 6 characters')
+    .max(64, 'UTR number cannot exceed 64 characters')
+    .regex(/^[A-Za-z0-9-]+$/, 'UTR number must contain only letters, digits, or hyphens'),
+  z.literal(''),
+  z.null(),
+]).optional();
+
 const updatePaymentSchema = z.object({
   amount: positiveAmountSchema,
   paymentMode: z.string().optional().nullable(),
   referenceNo: z.string().optional().nullable(),
+  utr: optionalUpiUtrSchema,
   remarks: z.string().optional().nullable(),
 });
 

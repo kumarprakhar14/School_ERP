@@ -9,7 +9,7 @@ const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY;
  * Used by the usePushNotification hook and PushNotification component.
  * 
  * Subscription is only triggered by explicit user action ("Enable Notifications"),
- * NOT automatically on login. Subscriptions persist across logouts.
+ * NOT automatically on login. Subscriptions are unregistered on logout.
  */
 
 /**
@@ -43,7 +43,8 @@ export function getPermissionState() {
 }
 
 /**
- * Check if the user already has an active push subscription.
+ * Check if the authenticated user already has an active push subscription
+ * bound to this browser endpoint.
  * @returns {Promise<boolean>}
  */
 export async function checkExistingSubscription() {
@@ -54,7 +55,10 @@ export async function checkExistingSubscription() {
     if (!registration) return false;
 
     const subscription = await registration.pushManager.getSubscription();
-    return !!subscription;
+    if (!subscription?.endpoint) return false;
+
+    const res = await api.post('/push/status', { endpoint: subscription.endpoint });
+    return Boolean(res.data?.subscribed);
   } catch {
     return false;
   }
@@ -100,8 +104,22 @@ export async function subscribeToPush() {
       });
     }
 
-    // 5. Send Subscription to Backend
-    await api.post('/push/subscribe', subscription.toJSON());
+    // 5. Send Subscription to Backend.
+    // On a shared browser where a prior user left a stale subscription bound to
+    // their account, rotate the browser subscription once instead of failing 403.
+    try {
+      await api.post('/push/subscribe', subscription.toJSON());
+    } catch (postError) {
+      if (postError?.response?.status !== 403) {
+        throw postError;
+      }
+      await subscription.unsubscribe();
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+      await api.post('/push/subscribe', subscription.toJSON());
+    }
 
     return { success: true };
   } catch (error) {
@@ -131,10 +149,17 @@ export async function unsubscribeFromPush(authTokenOverride = null) {
       return { success: true };
     }
 
-    // Notify backend first while auth token is still valid, then unsubscribe locally
-    const headers = authTokenOverride ? { Authorization: `Bearer ${authTokenOverride}` } : undefined;
+    // Notify backend first while auth token is still valid, then unsubscribe locally.
+    // Skip token refresh when using an explicit logout token override so a slow
+    // logout request cannot race with a subsequent login in the same tab.
+    const requestConfig = authTokenOverride
+      ? {
+          headers: { Authorization: `Bearer ${authTokenOverride}` },
+          _skipAuthRefresh: true,
+        }
+      : undefined;
     try {
-      await api.post('/push/unsubscribe', { endpoint: subscription.endpoint }, headers ? { headers } : undefined);
+      await api.post('/push/unsubscribe', { endpoint: subscription.endpoint }, requestConfig);
     } finally {
       await subscription.unsubscribe();
     }

@@ -129,6 +129,18 @@ const saveSubscription = async (userId, schoolId, subscriptionPayload) => {
 };
 
 /**
+ * Check whether an endpoint is currently registered to the given user.
+ */
+const isSubscriptionOwnedByUser = async (userId, endpoint) => {
+  if (!userId || !endpoint) return false;
+  const existing = await prisma.pushSubscription.findUnique({
+    where: { endpoint },
+    select: { userId: true },
+  });
+  return Boolean(existing && existing.userId === userId);
+};
+
+/**
  * Remove a subscription by endpoint.
  * Called when a user explicitly disables notifications from settings.
  */
@@ -363,6 +375,7 @@ const _checkPreferenceSync = (preferences, category) => {
 export {
   initializeWebPush,
   saveSubscription,
+  isSubscriptionOwnedByUser,
   removeSubscription,
   notifyUser,
   notifySchoolByRoles,
