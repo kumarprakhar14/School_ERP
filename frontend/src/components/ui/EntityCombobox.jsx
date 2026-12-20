@@ -109,6 +109,7 @@ export default function EntityCombobox({
                       onChange(option.id);
                       setIsOpen(false);
                       setQuery('');
+                      if (onSearchChange) onSearchChange('');
                     }}
                   >
                     <div className="flex-1">

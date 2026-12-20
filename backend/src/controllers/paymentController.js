@@ -1,6 +1,7 @@
 import prisma from '../utils/db.js';
 import { NotFoundError, BadRequestError, ForbiddenError } from '../errors/index.js';
 import { notifyUser, notifySchoolByRoles } from '../services/notificationService.js';
+import { lockInvoiceForUpdate } from '../utils/invoiceLock.js';
 
 export const generateUpiUri = async (req, res, next) => {
   try {
@@ -27,15 +28,21 @@ export const generateUpiUri = async (req, res, next) => {
 
     const { upiId, merchantName } = school.settings;
     
-    // Calculate pending amount
+    // Calculate remaining payable amount (exclude already SUCCESS and PENDING_VERIFICATION submissions)
     const payments = await prisma.payment.findMany({
-      where: { invoiceId, status: 'SUCCESS' }
+      where: { invoiceId, status: { in: ['SUCCESS', 'PENDING_VERIFICATION'] } },
+      select: { amount: true, status: true },
     });
-    const paidAmount = payments.reduce((sum, p) => sum + p.amount, 0);
-    const dueAmount = invoice.totalAmount - paidAmount;
+    const paidOrPendingAmount = payments.reduce((sum, p) => sum + p.amount, 0);
+    const dueAmount = invoice.totalAmount - paidOrPendingAmount;
 
     if (dueAmount <= 0) {
-      throw new BadRequestError('Invoice is already paid');
+      const hasPending = payments.some((p) => p.status === 'PENDING_VERIFICATION');
+      throw new BadRequestError(
+        hasPending
+          ? 'Invoice already has a pending verification payment covering the remaining due'
+          : 'Invoice is already paid'
+      );
     }
 
     // Format amount in INR decimals
@@ -72,6 +79,7 @@ export const submitPayment = async (req, res, next) => {
     const screenshotUrl = req.file ? req.file.path : null;
 
     const { invoice, payment, dueAmount } = await prisma.$transaction(async (tx) => {
+      await lockInvoiceForUpdate(tx, invoiceId, schoolId);
       const foundInvoice = await tx.feeInvoice.findFirst({
         where: { id: invoiceId, schoolId },
       });
@@ -93,7 +101,7 @@ export const submitPayment = async (req, res, next) => {
       }
 
       const duplicateUtr = await tx.payment.findFirst({
-        where: { schoolId, utr, status: { not: 'REJECTED' } },
+        where: { schoolId, utr: { equals: utr, mode: 'insensitive' }, status: { not: 'REJECTED' } },
         select: { id: true },
       });
       if (duplicateUtr) {
@@ -137,12 +145,13 @@ export const submitPayment = async (req, res, next) => {
 export const getPendingPayments = async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const query = req.validatedQuery || req.query;
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     
     const where = { schoolId, status: 'PENDING_VERIFICATION' };
 
-    if (req.query.page || req.query.limit) {
+    if (req.query.page !== undefined || req.query.limit !== undefined) {
       const [payments, total] = await Promise.all([
         prisma.payment.findMany({
           where,
@@ -199,6 +208,14 @@ export const verifyPayment = async (req, res, next) => {
     const newStatus = action === 'approve' ? 'SUCCESS' : 'REJECTED';
 
     const { payment, updated } = await prisma.$transaction(async (tx) => {
+      const initial = await tx.payment.findFirst({
+        where: { id: paymentId, schoolId },
+        select: { id: true, invoiceId: true },
+      });
+      if (!initial) throw new NotFoundError('Payment not found');
+
+      await lockInvoiceForUpdate(tx, initial.invoiceId, schoolId);
+
       const existing = await tx.payment.findFirst({
         where: { id: paymentId, schoolId },
         include: { invoice: true },

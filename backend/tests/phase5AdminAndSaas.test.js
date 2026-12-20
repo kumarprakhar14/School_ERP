@@ -38,6 +38,7 @@ test('createUserSchema accepts contactDetails and createUser persists it', async
     prisma.school.findUnique = async () => ({ id: 'school-1', code: '660' });
     prisma.$transaction = async (fn) => fn({
       user: {
+        findUnique: async () => ({ isPrimary: true }),
         findMany: async () => [],
         create: async ({ data }) => {
           createdData = data;
@@ -68,16 +69,35 @@ test('updateUser upserts teacherProfile on role change and blocks blank or dupli
   let upserted = false;
 
   try {
-    prisma.user.findFirst = async () => ({
+    const targetRow = {
       id: 'u-1',
       role: 'ACCOUNTS',
       schoolId: 'school-1',
       erpId: '660002',
+      isActive: true,
+      isArchived: false,
+      isPrimary: false,
       teacherProfile: null,
       studentProfile: null,
-    });
+    };
+    prisma.user.findFirst = async () => targetRow;
     prisma.$transaction = async (fn) => fn({
-      user: { update: async () => ({ id: 'u-1', role: 'TEACHER', erpId: '660002', name: 'Test', isPrimary: false }) },
+      user: {
+        findFirst: async () => targetRow,
+        count: async () => 0,
+        update: async () => ({ id: 'u-1', role: 'TEACHER', erpId: '660002', name: 'Test', isPrimary: false }),
+      },
+      schoolSubscription: {
+        findFirst: async () => ({
+          startsAt: new Date('2025-01-01T00:00:00Z'),
+          expiresAt: new Date('2099-01-01T00:00:00Z'),
+          status: 'ACTIVE',
+          plan: { name: 'Pro', features: [{ featureId: 'f-tch', isEnabled: true, limitValue: 50, limitUnit: 'TEACHERS' }] },
+        }),
+      },
+      schoolFeatureOverride: { findMany: async () => [] },
+      globalFeatureFlag: { findMany: async () => [] },
+      feature: { findMany: async () => [{ id: 'f-tch', key: 'teachers', isCore: true, isActive: true }] },
       teacherProfile: {
         upsert: async () => { upserted = true; return { id: 'tp-1' }; },
       },

@@ -21,7 +21,7 @@ router.use(requireSchoolContext);
 router.use(requireFeature(FEATURES.ASSIGNMENTS));
 
 router.get('/', validate({ query: paginatedSearchQuerySchema }), getAssignments);
-router.get('/:assignmentId/submissions', roleMiddleware(['TEACHER', 'ADMIN']), getAssignmentSubmissions);
+router.get('/:assignmentId/submissions', roleMiddleware(['TEACHER', 'ADMIN']), validate({ query: paginatedSearchQuerySchema }), getAssignmentSubmissions);
 // Validation runs after multer parses multipart form data
 router.post('/', roleMiddleware(['TEACHER', 'ADMIN']), uploadDocument.single('file'), validate({ body: createAssignmentSchema }), createAssignment);
 router.post('/:assignmentId/submit', roleMiddleware(['STUDENT']), uploadDocument.single('file'), validate({ body: submitAssignmentSchema }), submitAssignment);

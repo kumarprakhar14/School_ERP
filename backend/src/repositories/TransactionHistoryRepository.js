@@ -1,5 +1,28 @@
 import prisma from '../utils/db.js';
 import { queryLogger } from '../utils/queryLogger.js';
+import { BadRequestError } from '../errors/index.js';
+
+const parseHistoryBound = (raw, endOfDay = false) => {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (m) {
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const dt = new Date(Date.UTC(y, mo - 1, d, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+      throw new BadRequestError('Invalid date filter');
+    }
+    return dt;
+  }
+  const dt = new Date(trimmed);
+  if (isNaN(dt.getTime())) {
+    throw new BadRequestError('Invalid date filter');
+  }
+  return dt;
+};
 
 /**
  * TransactionHistoryRepository — UNION ALL at DB level for fees/history.
@@ -22,16 +45,14 @@ export class TransactionHistoryRepository {
       const status = opts.status || null;
       const paymentMode = opts.paymentMode || null;
       const typeFilter = opts.type ? String(opts.type).toUpperCase() : null;
-      const fromDate = opts.fromDate
-        ? (/^\d{4}-\d{2}-\d{2}$/.test(String(opts.fromDate).trim())
-            ? new Date(`${String(opts.fromDate).trim()}T00:00:00.000Z`)
-            : new Date(opts.fromDate))
-        : null;
-      const toDate = opts.toDate
-        ? (/^\d{4}-\d{2}-\d{2}$/.test(String(opts.toDate).trim())
-            ? new Date(`${String(opts.toDate).trim()}T23:59:59.999Z`)
-            : new Date(opts.toDate))
-        : null;
+      const fromDate = parseHistoryBound(opts.fromDate, false);
+      const toDate = parseHistoryBound(opts.toDate, true);
+      const includeInvoices = (!typeFilter || typeFilter === 'INVOICE') && !status && !paymentMode;
+      const includePayments = !typeFilter || typeFilter === 'PAYMENT';
+
+      if (!includeInvoices && !includePayments) {
+        return { data: [], total: 0 };
+      }
       const sortBy = opts.sortBy || 'date';
       const order = (opts.order || 'desc').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
@@ -47,83 +68,68 @@ export class TransactionHistoryRepository {
       const params = [];
       let idx = 1;
 
-      // Invoice fragment params
-      const schoolParam1 = `$${idx++}`;
+      const schoolParam = `$${idx++}`;
       params.push(schoolId);
 
-      let invWhere = `f."schoolId" = ${schoolParam1}`;
-      if (studentId) {
-        const p = `$${idx++}`;
-        params.push(studentId);
-        invWhere += ` AND f."studentId" = ${p}`;
-      }
-      if (fromDate) {
-        const p = `$${idx++}`;
-        params.push(fromDate);
-        invWhere += ` AND f."createdAt" >= ${p}`;
-      }
-      if (toDate) {
-        const p = `$${idx++}`;
-        params.push(toDate);
-        invWhere += ` AND f."createdAt" <= ${p}`;
-      }
-      if (q) {
-        const p = `$${idx++}`;
-        params.push(`%${q}%`);
-        // Search across invoiceNumber, student name/erpId, remarks
-        invWhere += ` AND (f."invoiceNumber" ILIKE ${p} OR u.name ILIKE ${p} OR u."erpId" ILIKE ${p} OR f.remarks ILIKE ${p})`;
-      }
-
-      // Payment fragment params — re-use schoolId but need joins
-      // We'll build second fragment with same schoolId param but new indexes after
-      // For UNION we need contiguous params array — build query string with placeholders already pushed
-
-      // Build payment where
-      // Note: need to handle status/paymentMode filters only for payments
-      let payWhere = `f2."schoolId" = ${schoolParam1}`; // reuse first schoolId param
-      if (studentId) {
-        // studentId param already pushed — need to reference same index as inv studentId param
-        // Find its index — we pushed studentId at idx-? Let's track
-        // Simpler: push duplicate param for pay leg
-        const p = `$${idx++}`;
-        params.push(studentId);
-        payWhere += ` AND f2."studentId" = ${p}`;
-      }
-      if (fromDate) {
-        const p = `$${idx++}`;
-        params.push(fromDate);
-        payWhere += ` AND p."paidAt" >= ${p}`;
-      }
-      if (toDate) {
-        const p = `$${idx++}`;
-        params.push(toDate);
-        payWhere += ` AND p."paidAt" <= ${p}`;
-      }
-      if (q) {
-        const p = `$${idx++}`;
-        params.push(`%${q}%`);
-        payWhere += ` AND (p."referenceNo" ILIKE ${p} OR p.utr ILIKE ${p} OR f2."invoiceNumber" ILIKE ${p} OR u2.name ILIKE ${p} OR u2."erpId" ILIKE ${p} OR p.remarks ILIKE ${p})`;
-      }
-      if (status) {
-        const p = `$${idx++}`;
-        params.push(status);
-        payWhere += ` AND p.status = ${p}`;
-      }
-      if (paymentMode) {
-        const p = `$${idx++}`;
-        params.push(paymentMode);
-        payWhere += ` AND p."paymentMode" = ${p}`;
+      let invWhere = '';
+      if (includeInvoices) {
+        invWhere = `f."schoolId" = ${schoolParam}`;
+        if (studentId) {
+          const p = `$${idx++}`;
+          params.push(studentId);
+          invWhere += ` AND f."studentId" = ${p}`;
+        }
+        if (fromDate) {
+          const p = `$${idx++}`;
+          params.push(fromDate);
+          invWhere += ` AND f."createdAt" >= ${p}`;
+        }
+        if (toDate) {
+          const p = `$${idx++}`;
+          params.push(toDate);
+          invWhere += ` AND f."createdAt" <= ${p}`;
+        }
+        if (q) {
+          const p = `$${idx++}`;
+          params.push(`%${q}%`);
+          invWhere += ` AND (f."invoiceNumber" ILIKE ${p} OR u.name ILIKE ${p} OR u."erpId" ILIKE ${p} OR f.remarks ILIKE ${p})`;
+        }
       }
 
-      // For count we need same UNION without LIMIT
-      // Prefix: keep schoolId param shared? Actually params array order matters for $queryRawUnsafe
-      // We'll build full union query with params in order pushed above.
-
-      // Unfortunately param indexes for payWhere reused schoolParam1 but we pushed duplicates for others — indexes are correct as pushed
-      // Rebuild invWhere payWhere strings already contain correct $n
-
-      const includeInvoices = (!typeFilter || typeFilter === 'INVOICE') && !status && !paymentMode;
-      const includePayments = !typeFilter || typeFilter === 'PAYMENT';
+      let payWhere = '';
+      if (includePayments) {
+        payWhere = `f2."schoolId" = ${schoolParam}`;
+        if (studentId) {
+          const p = `$${idx++}`;
+          params.push(studentId);
+          payWhere += ` AND f2."studentId" = ${p}`;
+        }
+        if (fromDate) {
+          const p = `$${idx++}`;
+          params.push(fromDate);
+          payWhere += ` AND p."paidAt" >= ${p}`;
+        }
+        if (toDate) {
+          const p = `$${idx++}`;
+          params.push(toDate);
+          payWhere += ` AND p."paidAt" <= ${p}`;
+        }
+        if (q) {
+          const p = `$${idx++}`;
+          params.push(`%${q}%`);
+          payWhere += ` AND (p."referenceNo" ILIKE ${p} OR p.utr ILIKE ${p} OR f2."invoiceNumber" ILIKE ${p} OR u2.name ILIKE ${p} OR u2."erpId" ILIKE ${p} OR p.remarks ILIKE ${p})`;
+        }
+        if (status) {
+          const p = `$${idx++}`;
+          params.push(status);
+          payWhere += ` AND p.status = ${p}::"PaymentStatus"`;
+        }
+        if (paymentMode) {
+          const p = `$${idx++}`;
+          params.push(paymentMode);
+          payWhere += ` AND p."paymentMode" = ${p}`;
+        }
+      }
 
       const invLeg = `
         SELECT f.id, 'Invoice'::text as type, f."invoiceNumber", f."totalAmount" as amount, f."createdAt" as date,

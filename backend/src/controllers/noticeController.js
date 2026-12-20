@@ -37,9 +37,10 @@ const createNotice = async (req, res, next) => {
 
 const getNotices = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const schoolId = req.user.schoolId;
     const role = req.user.role;
-    const q = (req.query.q || req.query.search || '').trim();
+    const q = String(query.q ?? query.search ?? '').trim();
 
     const whereClause = {
       schoolId,
@@ -60,9 +61,9 @@ const getNotices = async (req, res, next) => {
       }
     }
 
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const orderBy = [{ createdAt: 'desc' }, { id: 'asc' }];
 
     if (hasPagination) {

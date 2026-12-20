@@ -143,12 +143,13 @@ const updateSection = async (req, res, next) => {
 
 const getSectionStudents = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { sectionId } = req.params;
     const schoolId = req.user.schoolId;
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
 
     // Verify the section belongs to the school and is not archived
     const section = await prisma.section.findFirst({
@@ -196,12 +197,13 @@ const getSectionStudents = async (req, res, next) => {
 
 const getClassStudents = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { classId } = req.params;
     const schoolId = req.user.schoolId;
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
 
     // Verify the class belongs to the school and is not archived
     const cls = await prisma.class.findFirst({

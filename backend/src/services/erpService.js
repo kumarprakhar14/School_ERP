@@ -67,4 +67,4 @@ const generateBatchErpIds = async (prisma, schoolId, schoolCode, count) => {
   return erpIds;
 };
 
-export { generateNextErpId, generateBatchErpIds };
+export { acquireErpLock, generateNextErpId, generateBatchErpIds };

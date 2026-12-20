@@ -104,7 +104,7 @@ export class FeeSummaryRepository {
         LEFT JOIN "StudentProfile" sp ON sp."userId" = u.id
         LEFT JOIN "Section" sec ON sp."sectionId" = sec.id
         LEFT JOIN "Class" cls ON sec."classId" = cls.id
-        LEFT JOIN "FeeInvoice" f ON f."studentId" = u.id
+        LEFT JOIN "FeeInvoice" f ON f."studentId" = u.id AND f."schoolId" = ${schoolParam}
         LEFT JOIN LATERAL (
           SELECT COALESCE(SUM(p.amount),0) as paid FROM "Payment" p WHERE p."invoiceId" = f.id AND p.status = 'SUCCESS'
         ) sub ON true

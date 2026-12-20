@@ -2,6 +2,23 @@ import prisma from '../utils/db.js';
 import crypto from 'crypto';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../errors/index.js';
 import { notifyUser } from '../services/notificationService.js';
+import { lockInvoiceForUpdate } from '../utils/invoiceLock.js';
+
+const parseOptionalDueDate = (dueDate) => {
+  if (dueDate === undefined || dueDate === null) return null;
+  const trimmed = String(dueDate).trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (isNaN(parsed.getTime())) {
+    throw new BadRequestError('Invalid due date');
+  }
+  return parsed;
+};
+
+const getUtcStartOfToday = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+};
 
 const createInvoice = async (req, res, next) => {
   try {
@@ -12,11 +29,13 @@ const createInvoice = async (req, res, next) => {
       where: {
         id: studentId,
         schoolId,
-        role: 'STUDENT'
+        role: 'STUDENT',
+        isActive: true,
+        isArchived: false,
       }
     });
     if (!student) {
-      throw new NotFoundError('Student not found');
+      throw new NotFoundError('Active student not found');
     }
     
     const invoiceNumber = `INV-${year}-${month}-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
@@ -29,7 +48,7 @@ const createInvoice = async (req, res, next) => {
         totalAmount: Math.round(parseFloat(amount) * 100),
         month: parseInt(month),
         year: parseInt(year),
-        dueDate: dueDate ? new Date(dueDate) : null,
+        dueDate: parseOptionalDueDate(dueDate),
         remarks,
         createdBy: req.user.userId
       }
@@ -59,6 +78,7 @@ const recordPayment = async (req, res, next) => {
     const amountPaise = Math.round(Number(amount) * 100);
 
     const { invoice, payment } = await prisma.$transaction(async (tx) => {
+      await lockInvoiceForUpdate(tx, invoiceId, schoolId);
       const foundInvoice = await tx.feeInvoice.findFirst({
         where: { id: invoiceId, schoolId },
       });
@@ -177,7 +197,7 @@ const getFeeSummary = async (req, res, next) => {
         totalAmount += inv.totalAmount;
         let invoicePaid = 0;
         inv.payments.forEach(p => {
-          if (p.status === 'SUCCESS' || !p.status) {
+          if (p.status === 'SUCCESS') {
             invoicePaid += p.amount;
           }
         });
@@ -191,6 +211,7 @@ const getFeeSummary = async (req, res, next) => {
         }
       });
 
+      const utcTodayStart = getUtcStartOfToday();
       let status;
       if (student.feeInvoices.length === 0) {
         status = 'NO_FEES';
@@ -200,7 +221,7 @@ const getFeeSummary = async (req, res, next) => {
         if (totalPaid > 0) status = 'PARTIALLY_PAID';
         else status = 'PENDING';
 
-        if (earliestPending && earliestPending < new Date()) {
+        if (earliestPending && earliestPending < utcTodayStart) {
           status = 'OVERDUE';
         }
       }
@@ -231,18 +252,14 @@ const getTransactionHistory = async (req, res, next) => {
       throw new ForbiddenError('Insufficient permissions to access fee transaction history');
     }
     const schoolId = req.user.schoolId;
-    let studentId = req.query.studentId;
-
-    if (req.user.role === 'STUDENT') {
-      studentId = req.user.userId;
-    }
+    const query = req.validatedQuery || req.query;
+    let studentId = req.user.role === 'STUDENT' ? req.user.userId : (query.studentId || req.query.studentId);
 
     const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || req.query.q !== undefined || req.query.search !== undefined || req.query.status !== undefined || req.query.paymentMode !== undefined || req.query.type !== undefined || req.query.fromDate !== undefined || req.query.toDate !== undefined;
     if (hasPagination) {
       const { TransactionHistoryRepository } = await import('../repositories/TransactionHistoryRepository.js');
-      const query = { ...req.query, ...(req.validatedQuery || {}) };
-      const page = Math.max(1, parseInt(query.page) || 1);
-      const limit = Math.min(100, Math.max(1, parseInt(query.limit) || 20));
+      const page = Math.max(1, parseInt(query.page, 10) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
       const q = query.q || query.search || '';
       const status = query.status || null;
       const paymentMode = query.paymentMode || null;
@@ -335,6 +352,7 @@ const updateInvoice = async (req, res, next) => {
     const newTotalPaise = Math.round(Number(amount) * 100);
 
     const updated = await prisma.$transaction(async (tx) => {
+      await lockInvoiceForUpdate(tx, id, schoolId);
       const invoice = await tx.feeInvoice.findFirst({ where: { id, schoolId } });
       if (!invoice) throw new NotFoundError('Invoice not found');
 
@@ -353,7 +371,7 @@ const updateInvoice = async (req, res, next) => {
           totalAmount: newTotalPaise,
           month: parseInt(month, 10),
           year: parseInt(year, 10),
-          dueDate: dueDate ? new Date(dueDate) : null,
+          dueDate: parseOptionalDueDate(dueDate),
           remarks,
         },
       });
@@ -369,13 +387,14 @@ const deleteInvoice = async (req, res, next) => {
     const { id } = req.params;
     const schoolId = req.user.schoolId;
 
-    const invoice = await prisma.feeInvoice.findFirst({ where: { id, schoolId } });
-    if (!invoice) throw new NotFoundError('Invoice not found');
+    await prisma.$transaction(async (tx) => {
+      await lockInvoiceForUpdate(tx, id, schoolId);
+      const invoice = await tx.feeInvoice.findFirst({ where: { id, schoolId } });
+      if (!invoice) throw new NotFoundError('Invoice not found');
 
-    await prisma.$transaction([
-      prisma.payment.deleteMany({ where: { invoiceId: id } }),
-      prisma.feeInvoice.delete({ where: { id } })
-    ]);
+      await tx.payment.deleteMany({ where: { invoiceId: id } });
+      await tx.feeInvoice.delete({ where: { id } });
+    });
 
     res.json({ message: 'Invoice and associated payments deleted successfully' });
   } catch (error) {
@@ -393,6 +412,14 @@ const updatePayment = async (req, res, next) => {
     const newAmountPaise = Math.round(Number(amount) * 100);
 
     const updated = await prisma.$transaction(async (tx) => {
+      const initial = await tx.payment.findFirst({
+        where: { id, schoolId },
+        select: { id: true, invoiceId: true },
+      });
+      if (!initial) throw new NotFoundError('Payment not found');
+
+      await lockInvoiceForUpdate(tx, initial.invoiceId, schoolId);
+
       const payment = await tx.payment.findFirst({
         where: { id, schoolId },
         include: { invoice: true },
@@ -401,7 +428,12 @@ const updatePayment = async (req, res, next) => {
 
       if (normalizedUtr && payment.status !== 'REJECTED') {
         const duplicateUtr = await tx.payment.findFirst({
-          where: { schoolId, utr: normalizedUtr, status: { not: 'REJECTED' }, id: { not: id } },
+          where: {
+            schoolId,
+            utr: { equals: normalizedUtr, mode: 'insensitive' },
+            status: { not: 'REJECTED' },
+            id: { not: id },
+          },
           select: { id: true },
         });
         if (duplicateUtr) {
@@ -409,9 +441,12 @@ const updatePayment = async (req, res, next) => {
         }
       }
 
-      if (payment.status === 'SUCCESS') {
+      if (payment.status === 'SUCCESS' || payment.status === 'PENDING_VERIFICATION') {
+        const relevantStatuses = payment.status === 'SUCCESS'
+          ? ['SUCCESS']
+          : ['SUCCESS', 'PENDING_VERIFICATION'];
         const otherPaidAgg = await tx.payment.aggregate({
-          where: { invoiceId: payment.invoiceId, status: 'SUCCESS', id: { not: id } },
+          where: { invoiceId: payment.invoiceId, status: { in: relevantStatuses }, id: { not: id } },
           _sum: { amount: true },
         });
         const otherPaid = otherPaidAgg._sum.amount || 0;

@@ -37,4 +37,4 @@ const updateUserSchema = z.object({
   profileData: z.union([z.string(), profileDataSchema]).optional()
 });
 
-export { createUserSchema, updateUserSchema  };
+export { createUserSchema, updateUserSchema, profileDataSchema };

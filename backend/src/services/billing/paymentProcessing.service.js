@@ -67,11 +67,11 @@ export class PaymentProcessingService {
       throw new Error(`PaymentOrder ${paymentOrderId} has expired`);
     }
 
-    // 3. Strict Validation
-    const orderAmount = parseFloat(order.amount.toString());
-    const eventAmount = parseFloat(amount.toString());
+    // 3. Strict Validation (compare in integer minor units to avoid float rounding mismatch)
+    const orderAmount = Number(order.amount.toString());
+    const eventAmount = Number(amount.toString());
 
-    if (orderAmount !== eventAmount) {
+    if (!Number.isFinite(orderAmount) || !Number.isFinite(eventAmount) || Math.round(orderAmount * 100) !== Math.round(eventAmount * 100)) {
       throw new Error(`Amount mismatch. Order: ${orderAmount}, Verified: ${eventAmount}`);
     }
 
@@ -143,38 +143,75 @@ export class PaymentProcessingService {
           return { status: 'IGNORED', reason: 'ALREADY_PAID' };
         }
         if (latest?.expiresAt && new Date(latest.expiresAt) <= now) {
+          await tx.paymentOrder.updateMany({
+            where: { id: order.id, status: { in: CLAIMABLE_ORDER_STATUSES } },
+            data: { status: 'EXPIRED' },
+          });
           throw new Error(`PaymentOrder ${order.id} has expired`);
         }
         throw new Error(`Cannot process payment for order in state: ${latest?.status}`);
       }
 
-      // Find currently active subscription to extend from remaining validity or expire
-      const activeSub = await tx.schoolSubscription.findFirst({
+      const school = await tx.school.findUnique({
+        where: { id: order.schoolId },
+        select: { validUntil: true, status: true, isArchived: true }
+      });
+      if (!school || school.isArchived || school.status === 'INACTIVE') {
+        throw new Error(`Cannot activate subscription for inactive or archived school: ${order.schoolId}`);
+      }
+
+      // Cancel any future scheduled subscriptions so they don't silently override this newly paid plan later
+      await tx.schoolSubscription.updateMany({
         where: {
           schoolId: order.schoolId,
           status: { in: ACTIVE_SUBSCRIPTION_STATUSES },
-          startsAt: { lte: now },
-          OR: [
-            { expiresAt: null },
-            { expiresAt: { gt: now } }
-          ]
+          startsAt: { gt: now },
         },
-        orderBy: [{ expiresAt: 'desc' }, { createdAt: 'desc' }],
+        data: { status: 'CANCELLED' },
       });
 
-      const extensionBase = activeSub?.expiresAt && new Date(activeSub.expiresAt) > now
-        ? new Date(activeSub.expiresAt)
-        : now;
+      // Find all currently active, non-expired subscriptions (exclude expired TRIALs)
+      const activeSubs = await tx.schoolSubscription.findMany({
+        where: {
+          schoolId: order.schoolId,
+          status: { in: ACTIVE_SUBSCRIPTION_STATUSES },
+          AND: [
+            { startsAt: { lte: now } },
+            {
+              OR: [
+                { expiresAt: null },
+                { expiresAt: { gt: now } },
+              ],
+            },
+            {
+              OR: [
+                { status: { not: 'TRIAL' } },
+                { trialEndsAt: null },
+                { trialEndsAt: { gt: now } },
+              ],
+            },
+          ],
+        },
+        orderBy: [{ createdAt: 'desc' }],
+      });
+
+      // Pick the latest future dated expiry (never let expiresAt: null shadow a dated sub via SQL DESC NULLS FIRST)
+      let extensionBase = now;
+      for (const sub of activeSubs) {
+        if (sub.expiresAt && new Date(sub.expiresAt) > extensionBase) {
+          extensionBase = new Date(sub.expiresAt);
+        }
+      }
 
       const expiresAt = calculateSubscriptionExpiry(extensionBase, order.planPricing.interval);
 
-      if (activeSub) {
-        await tx.schoolSubscription.update({
-          where: { id: activeSub.id },
+      if (activeSubs.length > 0) {
+        await tx.schoolSubscription.updateMany({
+          where: { id: { in: activeSubs.map((s) => s.id) } },
           data: {
             expiresAt: now,
-            status: 'EXPIRED'
-          }
+            status: 'EXPIRED',
+          },
         });
       }
 
@@ -194,11 +231,12 @@ export class PaymentProcessingService {
       // Keep School.validUntil synced with paid subscription expiry (including ONCE lifetime plans)
       const targetSchoolValidUntil = order.planPricing.interval === 'ONCE' ? ONCE_VALID_UNTIL : expiresAt;
       if (targetSchoolValidUntil) {
-        const school = await tx.school.findUnique({
-          where: { id: order.schoolId },
-          select: { validUntil: true }
-        });
-        if (school && school.validUntil < targetSchoolValidUntil) {
+        const wasOnceSentinel = school.validUntil && new Date(school.validUntil).getTime() === ONCE_VALID_UNTIL.getTime();
+        if (
+          !school.validUntil ||
+          school.validUntil < targetSchoolValidUntil ||
+          (order.planPricing.interval !== 'ONCE' && wasOnceSentinel)
+        ) {
           await tx.school.update({
             where: { id: order.schoolId },
             data: { validUntil: targetSchoolValidUntil }

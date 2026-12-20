@@ -183,12 +183,12 @@ test('PaymentProcessingService extends active subscription without rollover drif
     prisma.$transaction = async (fn) => fn({
       paymentOrder: { updateMany: async () => ({ count: 1 }) },
       schoolSubscription: {
-        findFirst: async () => ({ id: 'sub-old', expiresAt: activeExpiry }),
-        update: async () => ({}),
+        findMany: async () => [{ id: 'sub-old', expiresAt: activeExpiry }],
+        updateMany: async () => ({ count: 1 }),
         create: async ({ data }) => { createdSubData = data; return { id: 'sub-new', ...data }; },
       },
       school: {
-        findUnique: async () => ({ validUntil: new Date('2026-12-01T00:00:00.000Z') }),
+        findUnique: async () => ({ validUntil: new Date('2026-12-01T00:00:00.000Z'), status: 'ACTIVE', isArchived: false }),
         update: async () => ({}),
       },
       paymentTransaction: {
@@ -221,11 +221,12 @@ test('PaymentProcessingService extends active subscription without rollover drif
     prisma.$transaction = async (fn) => fn({
       paymentOrder: { updateMany: async () => ({ count: 1 }) },
       schoolSubscription: {
-        findFirst: async () => null,
+        findMany: async () => [],
+        updateMany: async () => ({ count: 0 }),
         create: async ({ data }) => { createdSubData = data; return { id: 'sub-once', ...data }; },
       },
       school: {
-        findUnique: async () => ({ validUntil: new Date('2026-12-01T00:00:00.000Z') }),
+        findUnique: async () => ({ validUntil: new Date('2026-12-01T00:00:00.000Z'), status: 'ACTIVE', isArchived: false }),
         update: async ({ data }) => { syncedSchoolValidUntil = data.validUntil; return {}; },
       },
       paymentTransaction: {

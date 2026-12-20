@@ -1,12 +1,14 @@
 import prisma from '../utils/db.js';
 import bcrypt from 'bcryptjs';
-import { generateNextErpId } from '../services/erpService.js';
+import { acquireErpLock, generateNextErpId } from '../services/erpService.js';
+import { assertUserQuotaInTx } from '../services/userQuotaService.js';
+import { profileDataSchema } from '../validators/userSchemas.js';
 import { NotFoundError, ForbiddenError, AppError } from '../errors/index.js';
 
 const validateSectionOwnership = async (db, schoolId, { sectionId, assignedSectionIds } = {}) => {
   if (sectionId) {
     const section = await db.section.findFirst({
-      where: { id: sectionId, class: { schoolId } },
+      where: { id: sectionId, isArchived: false, class: { schoolId, isArchived: false } },
       select: { id: true },
     });
     if (!section) {
@@ -17,7 +19,7 @@ const validateSectionOwnership = async (db, schoolId, { sectionId, assignedSecti
   if (Array.isArray(assignedSectionIds) && assignedSectionIds.length > 0) {
     const uniqueIds = [...new Set(assignedSectionIds)];
     const validSections = await db.section.findMany({
-      where: { id: { in: uniqueIds }, class: { schoolId } },
+      where: { id: { in: uniqueIds }, isArchived: false, class: { schoolId, isArchived: false } },
       select: { id: true },
     });
     if (validSections.length !== uniqueIds.length) {
@@ -33,6 +35,27 @@ const assertActorIsPrimary = async (db, userId, message) => {
   });
   if (!actor?.isPrimary) {
     throw new ForbiddenError(message);
+  }
+};
+
+const assertCanManageTargetUser = async (db, reqUser, targetUser, actionLabel = 'modify') => {
+  if (reqUser.role !== 'SUPER_ADMIN' && targetUser.role === 'SUPER_ADMIN') {
+    throw new ForbiddenError('Insufficient permissions');
+  }
+  const isSelf = targetUser.id === reqUser.userId;
+  if (!isSelf && targetUser.role === 'ADMIN' && reqUser.role !== 'SUPER_ADMIN') {
+    await assertActorIsPrimary(
+      db,
+      reqUser.userId,
+      `Only the primary Admin can ${actionLabel} other Admin accounts`
+    );
+  }
+  if (!isSelf && targetUser.role === 'SUPER_ADMIN' && targetUser.isPrimary) {
+    await assertActorIsPrimary(
+      db,
+      reqUser.userId,
+      `Only the primary Super Admin can ${actionLabel} the primary Super Admin account`
+    );
   }
 };
 
@@ -80,6 +103,16 @@ const createUser = async (req, res, next) => {
     }
 
     const user = await prisma.$transaction(async (tx) => {
+      if (req.user.role !== 'SUPER_ADMIN' && role === 'ADMIN') {
+        await assertActorIsPrimary(tx, req.user.userId, 'Only the primary Admin can create Admin accounts');
+      }
+      if (role !== 'SUPER_ADMIN' && (role === 'STUDENT' || role === 'TEACHER')) {
+        await assertUserQuotaInTx(tx, schoolId, role, 1);
+      }
+      if (role !== 'SUPER_ADMIN' && profileData) {
+        await validateSectionOwnership(tx, schoolId, profileData);
+      }
+
       const erpId = role === 'SUPER_ADMIN'
         ? await generateNextErpId(tx, null, null)
         : await generateNextErpId(tx, schoolId, schoolCode);
@@ -112,7 +145,7 @@ const createUser = async (req, res, next) => {
                 designation: profileData?.designation || 'Teacher',
                 ...(currentYearId && profileData.assignedSectionIds ? {
                   teacherAssignments: {
-                    create: profileData.assignedSectionIds.map(id => ({
+                    create: [...new Set(profileData.assignedSectionIds)].map(id => ({
                       sectionId: id,
                       academicYearId: currentYearId
                     }))
@@ -134,17 +167,18 @@ const createUser = async (req, res, next) => {
 
 const getUsers = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { role, schoolId: querySchoolId } = req.query;
-    const q = (req.query.q || req.query.search || '').trim();
+    const q = String(query.q ?? query.search ?? '').trim();
     let schoolId = req.user.schoolId;
     
     if (req.user.role === 'SUPER_ADMIN' && querySchoolId) {
       schoolId = querySchoolId;
     }
 
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const includeArchived = req.query.includeArchived === 'true';
 
     const whereClause = {
@@ -209,87 +243,129 @@ const getUsers = async (req, res, next) => {
   }
 };
 
+const evaluateUpdatePermissions = async (db, reqUser, userId, targetUser, { role, isPrimary, profileData }) => {
+  await assertCanManageTargetUser(db, reqUser, targetUser, 'modify');
+
+  const roleChanged = role !== undefined && role !== targetUser.role;
+  if (roleChanged) {
+    if (userId === reqUser.userId) {
+      throw new ForbiddenError('You cannot change your own role');
+    }
+    if (targetUser.isPrimary) {
+      throw new ForbiddenError('Transfer primary status before changing the primary account role');
+    }
+    if (reqUser.role !== 'SUPER_ADMIN') {
+      if (role === 'SUPER_ADMIN') {
+        throw new ForbiddenError('Only Super Admins can assign the Super Admin role');
+      }
+      if (role === 'ADMIN' || targetUser.role === 'ADMIN') {
+        await assertActorIsPrimary(db, reqUser.userId, 'Only the primary Admin can promote or demote Admin accounts');
+      }
+    } else if (role === 'SUPER_ADMIN' || targetUser.role === 'SUPER_ADMIN') {
+      throw new ForbiddenError('Cannot change between Super Admin and school-scoped roles');
+    }
+  }
+
+  const effectiveRole = role ?? targetUser.role;
+  const targetSchoolId = targetUser.schoolId;
+
+  if (targetSchoolId && profileData) {
+    await validateSectionOwnership(db, targetSchoolId, profileData);
+  }
+
+  const transferPrimary = isPrimary === true && userId !== reqUser.userId;
+  if (transferPrimary) {
+    if (reqUser.role === 'SUPER_ADMIN') {
+      await assertActorIsPrimary(db, reqUser.userId, 'Only the current primary Super Admin can transfer primary status');
+      if (effectiveRole !== 'SUPER_ADMIN' || targetSchoolId !== null) {
+        throw new ForbiddenError('Primary Super Admin status can only be transferred to another Super Admin');
+      }
+    } else if (reqUser.role === 'ADMIN') {
+      await assertActorIsPrimary(db, reqUser.userId, 'Only the current primary Admin can transfer primary status');
+      if (effectiveRole !== 'ADMIN' || targetSchoolId !== reqUser.schoolId) {
+        throw new ForbiddenError('Primary Admin status can only be transferred to an Admin in the same school');
+      }
+    } else {
+      throw new ForbiddenError('Insufficient permissions to transfer primary status');
+    }
+    if (!targetUser.isActive || targetUser.isArchived) {
+      throw new AppError('Primary status can only be transferred to an active, non-archived account', 400);
+    }
+  }
+
+  return { roleChanged, effectiveRole, targetSchoolId, transferPrimary };
+};
+
 const updateUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
     let { name, erpId, password, role, profileData, contactDetails, isPrimary } = req.body;
 
     if (typeof profileData === 'string') {
+      let parsedProfile;
       try {
-        profileData = JSON.parse(profileData);
-      } catch (e) {
+        parsedProfile = JSON.parse(profileData);
+      } catch {
         throw new AppError('Invalid profileData JSON payload', 400);
       }
+      const validation = profileDataSchema.safeParse(parsedProfile);
+      if (!validation.success) {
+        const msg = validation.error.issues?.[0]?.message || 'Invalid profileData payload';
+        throw new AppError(msg, 400);
+      }
+      profileData = validation.data;
     }
 
-    const targetUser = await prisma.user.findFirst({
-      where: {
-        id: userId,
-        ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }),
-      },
+    const userScopeWhere = {
+      id: userId,
+      ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }),
+    };
+
+    const preTargetUser = await prisma.user.findFirst({
+      where: userScopeWhere,
       include: { teacherProfile: true, studentProfile: true },
     });
-    if (!targetUser) {
+    if (!preTargetUser) {
       throw new NotFoundError('User');
     }
 
-    if (req.user.role !== 'SUPER_ADMIN' && targetUser.role === 'SUPER_ADMIN') {
-      throw new ForbiddenError('Insufficient permissions');
-    }
-
-    if (role !== undefined && role !== targetUser.role) {
-      if (userId === req.user.userId) {
-        throw new ForbiddenError('You cannot change your own role');
-      }
-      if (req.user.role !== 'SUPER_ADMIN') {
-        if (role === 'SUPER_ADMIN') {
-          throw new ForbiddenError('Only Super Admins can assign the Super Admin role');
-        }
-        if (role === 'ADMIN' || targetUser.role === 'ADMIN') {
-          await assertActorIsPrimary(prisma, req.user.userId, 'Only the primary Admin can promote or demote Admin accounts');
-        }
-      } else {
-        if (role === 'SUPER_ADMIN' || targetUser.role === 'SUPER_ADMIN') {
-          throw new ForbiddenError('Cannot change between Super Admin and school-scoped roles');
-        }
-      }
-    }
-
-    const effectiveRole = role ?? targetUser.role;
-    const targetSchoolId = targetUser.schoolId;
-
-    if (targetSchoolId && profileData) {
-      await validateSectionOwnership(prisma, targetSchoolId, profileData);
-    }
-
-    const transferPrimary = isPrimary === true && userId !== req.user.userId;
-    if (transferPrimary) {
-      if (req.user.role === 'SUPER_ADMIN') {
-        await assertActorIsPrimary(prisma, req.user.userId, 'Only the current primary Super Admin can transfer primary status');
-        if (effectiveRole !== 'SUPER_ADMIN' || targetSchoolId !== null) {
-          throw new ForbiddenError('Primary Super Admin status can only be transferred to another Super Admin');
-        }
-      } else if (req.user.role === 'ADMIN') {
-        await assertActorIsPrimary(prisma, req.user.userId, 'Only the current primary Admin can transfer primary status');
-        if (effectiveRole !== 'ADMIN' || targetSchoolId !== req.user.schoolId) {
-          throw new ForbiddenError('Primary Admin status can only be transferred to an Admin in the same school');
-        }
-      } else {
-        throw new ForbiddenError('Insufficient permissions to transfer primary status');
-      }
-    }
+    await evaluateUpdatePermissions(prisma, req.user, userId, preTargetUser, { role, isPrimary, profileData });
 
     const profilePicUrl = req.file ? req.file.path : undefined;
+    const trimmedErpId = erpId !== undefined ? String(erpId).trim() : undefined;
+    if (trimmedErpId !== undefined && !trimmedErpId) {
+      throw new AppError('ERP ID cannot be empty', 400);
+    }
 
-    const data = {};
-    if (name !== undefined) data.name = name;
-    if (erpId !== undefined) {
-      const trimmedErpId = String(erpId).trim();
-      if (!trimmedErpId) {
-        throw new AppError('ERP ID cannot be empty', 400);
+    let parsedAdmissionDate = null;
+    if (profileData?.admissionDate) {
+      parsedAdmissionDate = new Date(profileData.admissionDate);
+      if (isNaN(parsedAdmissionDate.getTime())) {
+        throw new AppError('Invalid admissionDate', 400);
       }
-      if (targetSchoolId === null && trimmedErpId !== targetUser.erpId) {
-        const dup = await prisma.user.findFirst({
+    }
+
+    const passwordHash = password ? await bcrypt.hash(password, 10) : undefined;
+
+    const user = await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findFirst({
+        where: userScopeWhere,
+        include: { teacherProfile: true, studentProfile: true },
+      });
+      if (!targetUser) {
+        throw new NotFoundError('User');
+      }
+
+      const { roleChanged, effectiveRole, targetSchoolId, transferPrimary } =
+        await evaluateUpdatePermissions(tx, req.user, userId, targetUser, { role, isPrimary, profileData });
+
+      if (roleChanged && (effectiveRole === 'STUDENT' || effectiveRole === 'TEACHER')) {
+        await assertUserQuotaInTx(tx, targetSchoolId, effectiveRole, 1);
+      }
+
+      if (trimmedErpId !== undefined && targetSchoolId === null && trimmedErpId !== targetUser.erpId) {
+        await acquireErpLock(tx, null);
+        const dup = await tx.user.findFirst({
           where: { schoolId: null, erpId: trimmedErpId, id: { not: userId } },
           select: { id: true },
         });
@@ -297,19 +373,16 @@ const updateUser = async (req, res, next) => {
           throw new AppError('A Super Admin with this ERP ID already exists', 409);
         }
       }
-      data.erpId = trimmedErpId;
-    }
-    if (role !== undefined) data.role = role;
-    if (contactDetails !== undefined) data.contactDetails = contactDetails;
-    if (profilePicUrl !== undefined) data.profilePicUrl = profilePicUrl;
-    if (password) {
-      data.passwordHash = await bcrypt.hash(password, 10);
-    }
-    if (transferPrimary) {
-      data.isPrimary = true;
-    }
 
-    const user = await prisma.$transaction(async (tx) => {
+      const data = {};
+      if (name !== undefined) data.name = name;
+      if (trimmedErpId !== undefined) data.erpId = trimmedErpId;
+      if (role !== undefined) data.role = role;
+      if (contactDetails !== undefined) data.contactDetails = contactDetails;
+      if (profilePicUrl !== undefined) data.profilePicUrl = profilePicUrl;
+      if (passwordHash) data.passwordHash = passwordHash;
+      if (transferPrimary) data.isPrimary = true;
+
       if (transferPrimary) {
         if (req.user.role === 'SUPER_ADMIN') {
           await tx.user.updateMany({
@@ -330,55 +403,62 @@ const updateUser = async (req, res, next) => {
         select: { id: true, erpId: true, name: true, role: true, isPrimary: true },
       });
 
-      if (profileData) {
-        if (effectiveRole === 'TEACHER') {
-          const tp = await tx.teacherProfile.upsert({
-            where: { userId },
-            update: {
-              designation: profileData.designation || undefined,
-            },
-            create: {
-              userId,
-              designation: profileData.designation || 'Teacher',
-            },
-          });
+      if (effectiveRole === 'TEACHER' && (profileData || (roleChanged && !targetUser.teacherProfile))) {
+        const tp = await tx.teacherProfile.upsert({
+          where: { userId },
+          update: {
+            designation: profileData?.designation || undefined,
+          },
+          create: {
+            userId,
+            designation: profileData?.designation || 'Teacher',
+          },
+        });
 
-          if (profileData.assignedSectionIds !== undefined) {
-            const year = await tx.academicYear.findFirst({ where: { schoolId: targetSchoolId, isCurrent: true } });
-            if (year) {
-              await tx.teacherAssignment.deleteMany({
-                where: { teacherId: tp.id, academicYearId: year.id },
+        if (profileData?.assignedSectionIds !== undefined) {
+          const uniqueAssigned = [...new Set(profileData.assignedSectionIds)];
+          const year = await tx.academicYear.findFirst({ where: { schoolId: targetSchoolId, isCurrent: true } });
+          if (!year) {
+            if (uniqueAssigned.length > 0) {
+              throw new AppError('No active academic year found for assigning sections', 400);
+            }
+          } else {
+            await tx.teacherAssignment.deleteMany({
+              where: { teacherId: tp.id, academicYearId: year.id },
+            });
+            if (uniqueAssigned.length > 0) {
+              await tx.teacherAssignment.createMany({
+                data: uniqueAssigned.map((secId) => ({
+                  teacherId: tp.id,
+                  sectionId: secId,
+                  academicYearId: year.id,
+                })),
               });
-              if (profileData.assignedSectionIds.length > 0) {
-                await tx.teacherAssignment.createMany({
-                  data: [...new Set(profileData.assignedSectionIds)].map((secId) => ({
-                    teacherId: tp.id,
-                    sectionId: secId,
-                    academicYearId: year.id,
-                  })),
-                });
-              }
             }
           }
-        } else if (effectiveRole === 'STUDENT') {
-          if (targetUser.studentProfile) {
+        }
+      } else if (effectiveRole === 'STUDENT' && (profileData || (roleChanged && !targetUser.studentProfile))) {
+        if (targetUser.studentProfile) {
+          const studentUpdate = {};
+          if (profileData?.sectionId) studentUpdate.sectionId = profileData.sectionId;
+          if (parsedAdmissionDate) studentUpdate.admissionDate = parsedAdmissionDate;
+          if (Object.keys(studentUpdate).length > 0) {
             await tx.studentProfile.update({
               where: { userId },
-              data: {
-                sectionId: profileData.sectionId || undefined,
-              },
-            });
-          } else {
-            if (!profileData.sectionId) {
-              throw new AppError('Section ID is required when assigning the Student role', 400);
-            }
-            await tx.studentProfile.create({
-              data: {
-                userId,
-                sectionId: profileData.sectionId,
-              },
+              data: studentUpdate,
             });
           }
+        } else {
+          if (!profileData?.sectionId) {
+            throw new AppError('Section ID is required when assigning the Student role', 400);
+          }
+          await tx.studentProfile.create({
+            data: {
+              userId,
+              sectionId: profileData.sectionId,
+              ...(parsedAdmissionDate ? { admissionDate: parsedAdmissionDate } : {}),
+            },
+          });
         }
       }
 
@@ -394,15 +474,18 @@ const updateUser = async (req, res, next) => {
 const disableUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    const targetUser = await prisma.user.findFirst({
-      where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
-    });
-    if (!targetUser) throw new NotFoundError('User');
-    if (targetUser.isPrimary) throw new ForbiddenError('Cannot disable primary account');
+    await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findFirst({
+        where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
+      });
+      if (!targetUser) throw new NotFoundError('User');
+      if (targetUser.isPrimary) throw new ForbiddenError('Cannot disable primary account');
+      await assertCanManageTargetUser(tx, req.user, targetUser, 'disable');
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { isActive: false }
+      await tx.user.update({
+        where: { id: userId },
+        data: { isActive: false }
+      });
     });
     res.json({ message: 'User disabled successfully' });
   } catch (error) {
@@ -413,14 +496,17 @@ const disableUser = async (req, res, next) => {
 const enableUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    const targetUser = await prisma.user.findFirst({
-      where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
-    });
-    if (!targetUser) throw new NotFoundError('User');
+    await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findFirst({
+        where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
+      });
+      if (!targetUser) throw new NotFoundError('User');
+      await assertCanManageTargetUser(tx, req.user, targetUser, 'enable');
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { isActive: true }
+      await tx.user.update({
+        where: { id: userId },
+        data: { isActive: true }
+      });
     });
     res.json({ message: 'User enabled successfully' });
   } catch (error) {
@@ -431,15 +517,18 @@ const enableUser = async (req, res, next) => {
 const archiveUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    const targetUser = await prisma.user.findFirst({
-      where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
-    });
-    if (!targetUser) throw new NotFoundError('User');
-    if (targetUser.isPrimary) throw new ForbiddenError('Cannot archive primary account');
+    await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findFirst({
+        where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
+      });
+      if (!targetUser) throw new NotFoundError('User');
+      if (targetUser.isPrimary) throw new ForbiddenError('Cannot archive primary account');
+      await assertCanManageTargetUser(tx, req.user, targetUser, 'archive');
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { isArchived: true, isActive: false }
+      await tx.user.update({
+        where: { id: userId },
+        data: { isArchived: true, isActive: false }
+      });
     });
     res.json({ message: 'User archived successfully' });
   } catch (error) {
@@ -450,14 +539,21 @@ const archiveUser = async (req, res, next) => {
 const restoreUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    const targetUser = await prisma.user.findFirst({
-      where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
-    });
-    if (!targetUser) throw new NotFoundError('User');
+    await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findFirst({
+        where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
+      });
+      if (!targetUser) throw new NotFoundError('User');
+      await assertCanManageTargetUser(tx, req.user, targetUser, 'restore');
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { isArchived: false, isActive: true }
+      if (targetUser.isArchived && (targetUser.role === 'STUDENT' || targetUser.role === 'TEACHER')) {
+        await assertUserQuotaInTx(tx, targetUser.schoolId, targetUser.role, 1);
+      }
+
+      await tx.user.update({
+        where: { id: userId },
+        data: { isArchived: false, isActive: true }
+      });
     });
     res.json({ message: 'User restored successfully' });
   } catch (error) {
@@ -468,20 +564,19 @@ const restoreUser = async (req, res, next) => {
 const deleteUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    const targetUser = await prisma.user.findFirst({
-      where: {
-        id: userId,
-        ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }),
-      },
-      include: { teacherProfile: true }
-    });
-    if (!targetUser) throw new NotFoundError('User');
-    if (targetUser.isPrimary) throw new ForbiddenError('Cannot delete primary account');
-    if (req.user.role !== 'SUPER_ADMIN' && targetUser.role === 'SUPER_ADMIN') {
-      throw new ForbiddenError('Insufficient permissions');
-    }
 
     await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findFirst({
+        where: {
+          id: userId,
+          ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }),
+        },
+        include: { teacherProfile: true }
+      });
+      if (!targetUser) throw new NotFoundError('User');
+      if (targetUser.isPrimary) throw new ForbiddenError('Cannot delete primary account');
+      await assertCanManageTargetUser(tx, req.user, targetUser, 'delete');
+
       await tx.assignmentSubmission.deleteMany({ where: { studentId: userId } });
       await tx.attendance.deleteMany({ where: { studentId: userId } });
       await tx.payment.deleteMany({ where: { invoice: { studentId: userId } } });

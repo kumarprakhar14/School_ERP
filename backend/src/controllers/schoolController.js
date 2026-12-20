@@ -5,11 +5,12 @@ import { NotFoundError } from '../errors/index.js';
 // SUPER ADMIN: Get all schools
 const getSchools = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const includeArchived = req.query.includeArchived === 'true';
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const where = {
       ...(!includeArchived && { isArchived: false }),
       ...(q && { OR: [{ name: { contains: q, mode: 'insensitive' } }, { code: { contains: q, mode: 'insensitive' } }] })

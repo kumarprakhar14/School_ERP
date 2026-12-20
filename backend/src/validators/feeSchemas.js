@@ -5,10 +5,18 @@ const INT4_MAX = 2147483647;
 const MAX_AMOUNT_RUPEES = Math.floor(INT4_MAX / 100);
 
 const positiveAmountSchema = z.union([z.number(), z.string()])
-  .transform((val) => Number(val))
+  .transform((val) => {
+    if (typeof val === 'string' && val.trim() === '') return NaN;
+    return Number(val);
+  })
   .refine(
-    (num) => Number.isFinite(num) && num >= 0.01 && Math.round(num * 100) >= 1 && Math.round(num * 100) <= INT4_MAX,
-    { message: `Amount must be a finite number between 0.01 and ${MAX_AMOUNT_RUPEES}` }
+    (num) =>
+      Number.isFinite(num) &&
+      num >= 0.01 &&
+      Math.abs(num * 100 - Math.round(num * 100)) < 1e-6 &&
+      Math.round(num * 100) >= 1 &&
+      Math.round(num * 100) <= INT4_MAX,
+    { message: `Amount must be a finite number (max 2 decimal places) between 0.01 and ${MAX_AMOUNT_RUPEES}` }
   );
 
 const monthSchema = z.union([z.number(), z.string()])
@@ -23,8 +31,24 @@ const yearSchema = z.union([z.number(), z.string()])
     message: 'Year must be between 2000 and 2100',
   });
 
+const isValidCalendarDateString = (val) => {
+  const trimmed = val.trim();
+  if (trimmed === '') return true;
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (dateOnlyMatch) {
+    const y = Number(dateOnlyMatch[1]);
+    const m = Number(dateOnlyMatch[2]);
+    const d = Number(dateOnlyMatch[3]);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+  const parsed = new Date(trimmed);
+  return !isNaN(parsed.getTime());
+};
+
 const dueDateSchema = z.string()
-  .refine((val) => val.trim() === '' || !isNaN(new Date(val).getTime()), {
+  .transform((val) => val.trim() === '' ? null : val.trim())
+  .refine((val) => val === null || isValidCalendarDateString(val), {
     message: 'Invalid due date',
   })
   .optional()
