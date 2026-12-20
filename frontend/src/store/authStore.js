@@ -8,6 +8,7 @@ const useAuthStore = create((set, get) => ({
   refreshToken: localStorage.getItem('refreshToken') || null,
   isLoading: false,
   isInitialized: false,
+  isLoggingOut: false,
 
   applyTheme: (user) => {
     const themeColor = user?.schoolSettings?.themeColor || '#3b82f6';
@@ -23,7 +24,7 @@ const useAuthStore = create((set, get) => ({
       localStorage.setItem('token', token);
       if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
       get().applyTheme(user);
-      set({ user, token, refreshToken, isLoading: false });
+      set({ user, token, refreshToken, isLoading: false, isLoggingOut: false });
       return { success: true };
     } catch (error) {
       set({ isLoading: false });
@@ -42,9 +43,10 @@ const useAuthStore = create((set, get) => ({
     }
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
+    try { sessionStorage.removeItem('redirectAfterLogin'); } catch { /* ignore storage restrictions */ }
     delete api.defaults.headers.common['Authorization'];
     document.documentElement.style.removeProperty('--app-theme-color');
-    set({ user: null, token: null, refreshToken: null });
+    set({ user: null, token: null, refreshToken: null, isLoggingOut: true });
   },
 
   fetchProfile: async () => {
@@ -57,7 +59,7 @@ const useAuthStore = create((set, get) => ({
       const response = await api.get('/auth/me');
       const user = response.data.user;
       get().applyTheme(user);
-      set({ user, isInitialized: true });
+      set({ user, isInitialized: true, isLoggingOut: false });
     } catch (error) {
       console.error('Failed to fetch profile', error);
       const status = error.response?.status;
