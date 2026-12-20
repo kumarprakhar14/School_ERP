@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
+import academicCalendarApi from '../services/api/academicCalendar';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
-import { Calendar, CheckCircle2, XCircle, Search } from 'lucide-react';
+import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle } from 'lucide-react';
 
 const getLocalTodayStr = () => {
   const d = new Date();
@@ -23,6 +24,14 @@ export default function Attendance() {
   const [isLocked, setIsLocked] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [calendarStatus, setCalendarStatus] = useState(null);
+  const [checkingCalendar, setCheckingCalendar] = useState(false);
+
+  const isNonWorkingDay = Boolean(calendarStatus && calendarStatus.status !== 'WORKING');
+  const isReadOnly = isLocked || isSaved || isNonWorkingDay;
+  const nonWorkingMessage = isNonWorkingDay
+    ? `Cannot mark attendance ${calendarStatus.status === 'VACATION' ? 'during vacation' : 'on a holiday'}${calendarStatus.reason ? ` (${calendarStatus.reason})` : ''}.`
+    : '';
 
   const [teacherTimetable, setTeacherTimetable] = useState([]);
 
@@ -60,8 +69,38 @@ export default function Attendance() {
   }, [user]);
 
   useEffect(() => {
+    if (!date || (user?.role !== 'ADMIN' && user?.role !== 'TEACHER')) {
+      setCalendarStatus(null);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingCalendar(true);
+    academicCalendarApi.getStatusForDate(date)
+      .then((res) => {
+        if (!cancelled) {
+          setCalendarStatus(res?.data || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCalendarStatus(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingCalendar(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [date, user?.role]);
+
+  useEffect(() => {
     const handleBeforeUnload = (e) => {
-      if (hasUnsavedChanges && !isLocked && !isSaved) {
+      if (hasUnsavedChanges && !isLocked && !isSaved && !isNonWorkingDay) {
         e.preventDefault();
         e.returnValue = 'You have unsaved or unlocked attendance. Are you sure you want to leave?';
         return e.returnValue;
@@ -69,7 +108,7 @@ export default function Attendance() {
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasUnsavedChanges, isLocked, isSaved]);
+  }, [hasUnsavedChanges, isLocked, isSaved, isNonWorkingDay]);
 
   const handleFetchStudents = async () => {
     if (!selectedClassId) return;
@@ -148,7 +187,11 @@ export default function Attendance() {
       toast.error('Please select a section first.');
       return;
     }
-    if (saving) return;
+    if (isNonWorkingDay) {
+      toast.error(nonWorkingMessage);
+      return;
+    }
+    if (saving || checkingCalendar) return;
     setSaving(true);
     try {
       const records = Object.keys(attendanceRecords).map(studentId => ({
@@ -183,7 +226,11 @@ export default function Attendance() {
       toast.error('Please select a section first.');
       return;
     }
-    if (saving) return;
+    if (endpoint !== 'unlock' && isNonWorkingDay) {
+      toast.error(nonWorkingMessage);
+      return;
+    }
+    if (saving || (endpoint !== 'unlock' && checkingCalendar)) return;
     setSaving(true);
     try {
       await executeStateUpdate(endpoint, successMsg);
@@ -195,7 +242,7 @@ export default function Attendance() {
   };
 
   const markAll = (status) => {
-    if (isLocked || isSaved) return;
+    if (isReadOnly) return;
     const newRecords = { ...attendanceRecords };
     Object.keys(newRecords).forEach(k => newRecords[k] = status);
     setAttendanceRecords(newRecords);
@@ -203,7 +250,7 @@ export default function Attendance() {
   };
 
   const updateRecord = (studentId, status) => {
-    if (isLocked || isSaved) return;
+    if (isReadOnly) return;
     setAttendanceRecords({...attendanceRecords, [studentId]: status});
     setHasUnsavedChanges(true);
   };
@@ -325,6 +372,27 @@ export default function Attendance() {
         </button>
       </div>
 
+      {isNonWorkingDay && (
+        <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
+          calendarStatus.status === 'VACATION'
+            ? 'bg-blue-50 border-blue-200 text-blue-800'
+            : 'bg-red-50 border-red-200 text-red-800'
+        }`}>
+          <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${
+            calendarStatus.status === 'VACATION' ? 'text-blue-600' : 'text-red-600'
+          }`} />
+          <div className="text-sm">
+            <p className="font-semibold">
+              {calendarStatus.status === 'VACATION' ? 'Vacation' : 'Holiday'}
+              {calendarStatus.reason ? ` — ${calendarStatus.reason}` : ''}
+            </p>
+            <p className="mt-0.5 opacity-90">
+              {nonWorkingMessage} If classes are being held on this date, an admin can add a Working Day override in the Academic Calendar.
+            </p>
+          </div>
+        </div>
+      )}
+
       {students.length > 0 && (
         <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-gray-100 overflow-hidden">
           <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50/50 gap-4">
@@ -332,10 +400,15 @@ export default function Attendance() {
               Students ({students.length})
               {isSaved && <span className="ml-3 text-xs font-bold text-white bg-blue-500 px-2 py-1 rounded">FINAL SAVED</span>}
               {isLocked && !isSaved && <span className="ml-3 text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded border border-amber-200">LOCKED</span>}
+              {isNonWorkingDay && <span className={`ml-3 text-xs font-bold px-2 py-1 rounded border ${
+                calendarStatus.status === 'VACATION'
+                  ? 'text-blue-700 bg-blue-100 border-blue-200'
+                  : 'text-red-700 bg-red-100 border-red-200'
+              }`}>{calendarStatus.status}</span>}
             </h3>
             <div className="space-x-2">
-              <button disabled={isLocked || isSaved} onClick={() => markAll('PRESENT')} className="px-3 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">Mark All Present</button>
-              <button disabled={isLocked || isSaved} onClick={() => markAll('ABSENT')} className="px-3 py-1.5 text-xs font-medium bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">Mark All Absent</button>
+              <button disabled={isReadOnly} onClick={() => markAll('PRESENT')} className="px-3 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">Mark All Present</button>
+              <button disabled={isReadOnly} onClick={() => markAll('ABSENT')} className="px-3 py-1.5 text-xs font-medium bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">Mark All Absent</button>
             </div>
           </div>
           
@@ -355,7 +428,7 @@ export default function Attendance() {
                 <div className="flex bg-gray-100 p-1 rounded-xl">
                   <button 
                     onClick={() => updateRecord(s.userId, 'PRESENT')}
-                    disabled={isLocked || isSaved}
+                    disabled={isReadOnly}
                     className={`flex items-center px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
                       attendanceRecords[s.userId] === 'PRESENT' 
                         ? 'bg-white text-emerald-600 shadow-sm border border-emerald-100' 
@@ -366,7 +439,7 @@ export default function Attendance() {
                   </button>
                   <button 
                     onClick={() => updateRecord(s.userId, 'ABSENT')}
-                    disabled={isLocked || isSaved}
+                    disabled={isReadOnly}
                     className={`flex items-center px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
                       attendanceRecords[s.userId] === 'ABSENT' 
                         ? 'bg-white text-red-600 shadow-sm border border-red-100' 
@@ -384,7 +457,7 @@ export default function Attendance() {
             {!isLocked && !isSaved && (
               <button 
                 onClick={() => handleSave(false)}
-                disabled={saving || isLocked || isSaved}
+                disabled={saving || checkingCalendar || isReadOnly}
                 className="px-6 py-2.5 bg-gray-600 text-white rounded-xl font-medium hover:bg-gray-700 transition-colors disabled:opacity-70 shadow-sm"
               >
                 {saving ? 'Saving...' : 'Save Temp'}
@@ -393,7 +466,7 @@ export default function Attendance() {
             {!isLocked && !isSaved && (
               <button 
                 onClick={() => handleSave(true)}
-                disabled={saving || isLocked || isSaved}
+                disabled={saving || checkingCalendar || isReadOnly}
                 className="px-6 py-2.5 bg-amber-600 text-white rounded-xl font-medium hover:bg-amber-700 transition-colors shadow-sm shadow-amber-600/20 disabled:opacity-70"
               >
                 Lock Attendance
@@ -410,7 +483,7 @@ export default function Attendance() {
                 </button>
                 <button 
                   onClick={() => handleStateUpdate('save', 'Attendance Finalized!')}
-                  disabled={saving}
+                  disabled={saving || checkingCalendar || isNonWorkingDay}
                   className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20 disabled:opacity-70"
                 >
                   Final Save

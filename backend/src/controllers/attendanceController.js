@@ -1,5 +1,6 @@
 import prisma from '../utils/db.js';
 import { AppError, BadRequestError, ForbiddenError } from '../errors/index.js';
+import academicCalendarService from '../services/academicCalendarService.js';
 
 const parseUtcDayRange = (dateInput) => {
   let start;
@@ -61,6 +62,15 @@ const verifyTeacherSectionAccess = async (req, sectionId) => {
   }
 };
 
+const ensureWorkingDay = async (schoolId, targetDate, action = 'mark') => {
+  const calendarStatus = await academicCalendarService.getEffectiveStatus(schoolId, targetDate);
+  if (calendarStatus.status !== 'WORKING') {
+    const label = calendarStatus.status === 'VACATION' ? 'during vacation' : 'on a holiday';
+    const reasonSuffix = calendarStatus.reason ? ` (${calendarStatus.reason})` : '';
+    throw new BadRequestError(`Cannot ${action} attendance ${label}${reasonSuffix}.`);
+  }
+};
+
 // TEACHER/ADMIN: Mark attendance
 const markAttendance = async (req, res, next) => {
   try {
@@ -87,6 +97,8 @@ const markAttendance = async (req, res, next) => {
     }
 
     const { start: existingDate, next: nextDate } = parseUtcDayRange(date);
+
+    await ensureWorkingDay(schoolId, existingDate, 'mark');
 
     const whereClause = {
       sectionId,
@@ -130,6 +142,7 @@ const markAttendance = async (req, res, next) => {
 // ANY ROLE: Get attendance
 const getAttendance = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { sectionId, date, studentId } = req.query;
     const schoolId = req.user.schoolId;
 
@@ -150,10 +163,10 @@ const getAttendance = async (req, res, next) => {
       whereClause.studentId = studentId;
     }
 
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const orderBy = [{ date: 'desc' }, { id: 'asc' }];
     let where = whereClause;
     if (q) {
@@ -179,7 +192,7 @@ const getAttendance = async (req, res, next) => {
   }
 };
 
-const updateAttendanceState = async (req, res, next, stateUpdate) => {
+const updateAttendanceState = async (req, res, next, stateUpdate, { workingDayAction = null } = {}) => {
   try {
     const { sectionId, date } = req.body;
     const schoolId = req.user.schoolId;
@@ -188,6 +201,10 @@ const updateAttendanceState = async (req, res, next, stateUpdate) => {
     await verifyTeacherSectionAccess(req, sectionId);
 
     const { start: targetDate, next: nextDate } = parseUtcDayRange(date);
+
+    if (workingDayAction) {
+      await ensureWorkingDay(schoolId, targetDate, workingDayAction);
+    }
 
     const whereClause = {
       sectionId,
@@ -209,8 +226,8 @@ const updateAttendanceState = async (req, res, next, stateUpdate) => {
   }
 };
 
-const lockAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isLocked: true, lockedAt: new Date() });
+const lockAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isLocked: true, lockedAt: new Date() }, { workingDayAction: 'lock' });
 const unlockAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isLocked: false, lockedAt: null });
-const saveAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isSaved: true });
+const saveAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isSaved: true }, { workingDayAction: 'finalize' });
 
 export { markAttendance, getAttendance, lockAttendance, unlockAttendance, saveAttendance  };
