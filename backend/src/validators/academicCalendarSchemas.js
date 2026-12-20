@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
 const createOverrideSchema = z.object({
-  startDate: z.string().datetime({ message: 'Must be a valid ISO date' }),
-  endDate: z.string().datetime({ message: 'Must be a valid ISO date' }),
+  startDate: z.iso.datetime({ message: 'Must be a valid ISO date' }),
+  endDate: z.iso.datetime({ message: 'Must be a valid ISO date' }),
   status: z.enum(['WORKING', 'HOLIDAY', 'VACATION']),
   reason: z.string().optional().nullable()
 }).superRefine((data, ctx) => {
   if (data.status === 'HOLIDAY' || data.status === 'VACATION') {
     if (!data.reason || data.reason.trim() === '') {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Reason is required for HOLIDAY and VACATION',
         path: ['reason']
       });
@@ -22,7 +22,7 @@ const createOverrideSchema = z.object({
 
   if (start < today) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'startDate cannot be in the past',
       path: ['startDate']
     });
@@ -30,7 +30,7 @@ const createOverrideSchema = z.object({
 
   if (end < start) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'endDate must be greater than or equal to startDate',
       path: ['endDate']
     });
@@ -38,7 +38,7 @@ const createOverrideSchema = z.object({
 
   if ((data.status === 'WORKING' || data.status === 'HOLIDAY') && start !== end) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'startDate and endDate must be the same for WORKING and HOLIDAY overrides',
       path: ['endDate']
     });
@@ -46,8 +46,8 @@ const createOverrideSchema = z.object({
 });
 
 const updateOverrideSchema = z.object({
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  startDate: z.iso.datetime().optional(),
+  endDate: z.iso.datetime().optional(),
   status: z.enum(['WORKING', 'HOLIDAY', 'VACATION']).optional(),
   reason: z.string().optional().nullable()
 }).superRefine((data, ctx) => {
@@ -58,7 +58,7 @@ const updateOverrideSchema = z.object({
 
     if (start < today) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'startDate cannot be in the past',
         path: ['startDate']
       });
@@ -66,7 +66,7 @@ const updateOverrideSchema = z.object({
 
     if (end < start) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'endDate must be greater than or equal to startDate',
         path: ['endDate']
       });
@@ -74,7 +74,7 @@ const updateOverrideSchema = z.object({
 
     if ((data.status === 'WORKING' || data.status === 'HOLIDAY') && start !== end) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'startDate and endDate must be the same for WORKING and HOLIDAY overrides',
         path: ['endDate']
       });

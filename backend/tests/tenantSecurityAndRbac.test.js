@@ -207,8 +207,21 @@ test('markAttendance rejects studentIds not belonging to section/school before s
 test('getStudentDashboardStats scopes attendance query by schoolId', async () => {
   const origAttFindFirst = prisma.attendance.findFirst;
   const origStuProfileFind = prisma.studentProfile.findUnique;
+  const origSubFindFirst = prisma.schoolSubscription.findFirst;
+  const origOverrideFindMany = prisma.schoolFeatureOverride.findMany;
+  const origGlobalFindMany = prisma.globalFeatureFlag.findMany;
+  const origFeatureFindMany = prisma.feature.findMany;
   let capturedWhere = null;
 
+  prisma.schoolSubscription.findFirst = async () => ({
+    startsAt: new Date('2025-01-01T00:00:00Z'),
+    expiresAt: new Date('2099-01-01T00:00:00Z'),
+    status: 'ACTIVE',
+    plan: { name: 'Pro', features: [{ featureId: 'f-att', isEnabled: true }] },
+  });
+  prisma.schoolFeatureOverride.findMany = async () => [];
+  prisma.globalFeatureFlag.findMany = async () => [];
+  prisma.feature.findMany = async () => [{ id: 'f-att', key: 'attendance', isCore: false, isActive: true }];
   prisma.attendance.findFirst = async ({ where }) => {
     capturedWhere = where;
     return null;
@@ -221,6 +234,10 @@ test('getStudentDashboardStats scopes attendance query by schoolId', async () =>
   } finally {
     prisma.attendance.findFirst = origAttFindFirst;
     prisma.studentProfile.findUnique = origStuProfileFind;
+    prisma.schoolSubscription.findFirst = origSubFindFirst;
+    prisma.schoolFeatureOverride.findMany = origOverrideFindMany;
+    prisma.globalFeatureFlag.findMany = origGlobalFindMany;
+    prisma.feature.findMany = origFeatureFindMany;
   }
 });
 

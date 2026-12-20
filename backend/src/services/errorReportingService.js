@@ -7,30 +7,77 @@ const SENSITIVE_KEYS = [
   'password', 'confirmpassword', 'token', 'accesstoken', 'refreshtoken',
   'authorization', 'bearer', 'cookie', 'otp', 'secret', 'apikey',
   'privatekey', 'vapid', 'cloudinary', 'databaseurl', 'directurl', 'jwt',
-  'creditcard', 'upi', 'utr', 'referenceno', 'contactdetails', 'session'
+  'creditcard', 'upi', 'utr', 'referenceno', 'contactdetails', 'session',
+  'email', 'phone', 'mobile', 'address', 'name', 'studentname', 'parentname',
+  'father', 'mother', 'dob', 'dateofbirth', 'aadhaar', 'aadhar', 'pan',
+  'cvv', 'pin', 'bank', 'ifsc', 'credential', 'salt', 'hash', 'endpoint',
+  'authtoken', 'authcode', 'authkey', 'authsecret', 'basicauth', 'oauth'
 ];
 
+const MAX_SANITIZE_DEPTH = 6;
+
+const sanitizeText = (value) => {
+  if (typeof value !== 'string') return value;
+  return value
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/eyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+/g, '[REDACTED_JWT]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]')
+    .replace(/\b\d{10,16}\b/g, '[REDACTED_NUMBER]');
+};
+
+const sanitizeRoute = (originalUrl) => {
+  if (!originalUrl || typeof originalUrl !== 'string') return originalUrl;
+  const qIndex = originalUrl.indexOf('?');
+  if (qIndex === -1) return originalUrl;
+  const pathPart = originalUrl.slice(0, qIndex);
+  try {
+    const params = new URLSearchParams(originalUrl.slice(qIndex + 1));
+    const keys = [...new Set([...params.keys()])];
+    if (keys.length === 0) return pathPart;
+    return `${pathPart}?${keys.map((k) => `${encodeURIComponent(k)}=[REDACTED]`).join('&')}`;
+  } catch {
+    return pathPart;
+  }
+};
+
+const maskIp = (ip) => {
+  if (!ip || typeof ip !== 'string') return null;
+  if (ip.includes('.')) {
+    const parts = ip.split('.');
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.${parts[2]}.0`;
+  }
+  if (ip.includes(':')) {
+    return `${ip.split(':').slice(0, 3).join(':')}::`;
+  }
+  return '[REDACTED]';
+};
+
 /**
- * Recursively sanitize sensitive fields in an object
+ * Recursively sanitize sensitive fields in an object with cycle and depth guards.
  */
-export const sanitizeData = (data) => {
-  if (!data) return data;
+export const sanitizeData = (data, depth = 0, seen = new WeakSet()) => {
+  if (data === null || data === undefined) return data;
+  if (typeof data === 'string') return sanitizeText(data);
   if (typeof data !== 'object') return data;
+  if (data instanceof Date) return isNaN(data.getTime()) ? null : data.toISOString();
+  if (depth >= MAX_SANITIZE_DEPTH) return '[TRUNCATED]';
+  if (seen.has(data)) return '[CIRCULAR]';
+  seen.add(data);
 
   if (Array.isArray(data)) {
-    return data.map(item => sanitizeData(item));
+    return data.slice(0, 50).map(item => sanitizeData(item, depth + 1, seen));
   }
 
   const sanitized = {};
   for (const [key, value] of Object.entries(data)) {
     const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-    
+
     if (SENSITIVE_KEYS.some(k => normalizedKey.includes(k))) {
       sanitized[key] = '[REDACTED]';
     } else if (typeof value === 'object' && value !== null) {
-      sanitized[key] = sanitizeData(value);
+      sanitized[key] = sanitizeData(value, depth + 1, seen);
     } else {
-      sanitized[key] = value;
+      sanitized[key] = sanitizeText(value);
     }
   }
   return sanitized;
@@ -67,10 +114,11 @@ export const reportError = async (err, contextStore) => {
     const requestBody = req?.body ? sanitizeData(req.body) : null;
     const queryParams = req?.query ? sanitizeData(req.query) : null;
     const routeParams = req?.params ? sanitizeData(req.params) : null;
-    const clientIp = contextStore?.get('ip') || req?.ip;
-    const userAgent = contextStore?.get('userAgent') || req?.get('User-Agent');
+    const clientIp = maskIp(contextStore?.get('ip') || req?.ip);
+    const rawUserAgent = contextStore?.get('userAgent') || req?.get('User-Agent');
+    const userAgent = typeof rawUserAgent === 'string' ? rawUserAgent.slice(0, 256) : null;
     const httpMethod = req?.method;
-    const apiRoute = req?.originalUrl;
+    const apiRoute = sanitizeRoute(req?.originalUrl);
 
     const schoolId = contextStore?.get('schoolId');
     const schoolName = contextStore?.get('schoolName');
@@ -79,13 +127,15 @@ export const reportError = async (err, contextStore) => {
 
     // Error details
     const errorName = err.name || 'Error';
-    const errorMessage = err.message || 'Unknown error';
-    const stackTrace = err.stack || '';
+    const rawErrorMessage = err.message || 'Unknown error';
+    const rawStackTrace = err.stack || '';
+    const errorMessage = sanitizeText(rawErrorMessage);
+    const stackTrace = sanitizeText(rawStackTrace);
     
     const stackLines = stackTrace.split('\n');
     const rootStackFrame = stackLines.find(line => line.includes('at ') && !line.includes('node:internal')) || null;
 
-    const fingerprint = generateFingerprint(errorName, errorMessage, stackTrace);
+    const fingerprint = generateFingerprint(errorName, rawErrorMessage, rawStackTrace);
 
     const environment = config.nodeEnv;
     const appVersion = config.appVersion || null;
@@ -114,36 +164,55 @@ export const reportError = async (err, contextStore) => {
         }
       });
     } else {
-      isFirstOccurrence = true;
-      dbRecord = await prisma.productionError.create({
-        data: {
-          fingerprint,
-          errorName,
-          errorMessage,
-          stackTrace,
-          rootStackFrame,
-          httpStatusCode: 500,
-          httpMethod,
-          apiRoute,
-          requestId,
-          schoolId,
-          schoolName,
-          userId,
-          userRole,
-          requestBody,
-          queryParams,
-          routeParams,
-          clientIp,
-          userAgent,
-          environment,
-          appVersion,
-          gitCommit,
-          hostname,
-          serverUptime,
-          reportingStatus: 'PENDING',
-          occurrenceCount: 1
+      try {
+        isFirstOccurrence = true;
+        dbRecord = await prisma.productionError.create({
+          data: {
+            fingerprint,
+            errorName,
+            errorMessage,
+            stackTrace,
+            rootStackFrame,
+            httpStatusCode: 500,
+            httpMethod,
+            apiRoute,
+            requestId,
+            schoolId,
+            schoolName,
+            userId,
+            userRole,
+            requestBody,
+            queryParams,
+            routeParams,
+            clientIp,
+            userAgent,
+            environment,
+            appVersion,
+            gitCommit,
+            hostname,
+            serverUptime,
+            reportingStatus: 'PENDING',
+            occurrenceCount: 1
+          }
+        });
+      } catch (createErr) {
+        if (createErr?.code === 'P2002') {
+          isFirstOccurrence = false;
+          const existing = await prisma.productionError.findFirst({
+            where: { fingerprint, resolutionStatus: 'UNRESOLVED' }
+          });
+          if (!existing) throw createErr;
+          dbRecord = await prisma.productionError.update({
+            where: { id: existing.id },
+            data: {
+              occurrenceCount: { increment: 1 },
+              lastSeenAt: new Date(),
+            }
+          });
+        } else {
+          throw createErr;
         }
-      });
+      }
     }
 
     // 2. Transmit to n8n Webhook
@@ -191,14 +260,17 @@ export const reportError = async (err, contextStore) => {
       if (!payload.serverMetadata.gitCommit) delete payload.serverMetadata.gitCommit;
 
       try {
+        if (!config.errorReportingWebhookSecret) {
+          throw new Error('ERROR_REPORTING_WEBHOOK_SECRET is not configured; refusing to send unsigned webhook');
+        }
         const payloadJson = JSON.stringify(payload);
         const timestamp = String(Math.floor(Date.now() / 1000));
-        const headers = { 'Content-Type': 'application/json' };
-        if (config.errorReportingWebhookSecret) {
-          headers['Authorization'] = `Bearer ${config.errorReportingWebhookSecret}`;
-          headers['X-Webhook-Timestamp'] = timestamp;
-          headers['X-Webhook-Signature'] = signWebhookPayload(payloadJson, config.errorReportingWebhookSecret, timestamp);
-        }
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${config.errorReportingWebhookSecret}`,
+          'X-Webhook-Timestamp': timestamp,
+          'X-Webhook-Signature': signWebhookPayload(payloadJson, config.errorReportingWebhookSecret, timestamp),
+        };
 
         const response = await fetch(config.errorReportingWebhookUrl, {
           method: 'POST',

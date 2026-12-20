@@ -1,13 +1,20 @@
 import prisma from '../utils/db.js';
+import { FEATURES } from '../config/features.js';
+import { loadFeatureContext } from './featureContextLoader.js';
+import { isFeatureEnabled } from './userQuotaService.js';
 
 class DashboardService {
   async getAdminDashboardStats(schoolId) {
-    // 1. Fetch core counts
-    const [studentCount, teacherCount, classCount] = await Promise.all([
+    // 1. Fetch core counts and feature context
+    const [studentCount, teacherCount, classCount, featureContext] = await Promise.all([
       prisma.user.count({ where: { schoolId, role: 'STUDENT', isActive: true, isArchived: false } }),
       prisma.user.count({ where: { schoolId, role: 'TEACHER', isActive: true, isArchived: false } }),
-      prisma.class.count({ where: { schoolId } })
+      prisma.class.count({ where: { schoolId } }),
+      loadFeatureContext(schoolId),
     ]);
+    const attendanceEnabled = isFeatureEnabled(featureContext, FEATURES.ATTENDANCE);
+    const feesEnabled = isFeatureEnabled(featureContext, FEATURES.FEES);
+    const noticesEnabled = isFeatureEnabled(featureContext, FEATURES.NOTICES);
 
     const isNewSchool = studentCount === 0 && teacherCount === 0 && classCount === 0;
 
@@ -50,72 +57,92 @@ class DashboardService {
     const todayEnd = new Date(todayStart);
     todayEnd.setDate(todayEnd.getDate() + 1);
 
-    // 3. Compute today's attendance rate
-    const attendanceToday = await prisma.attendance.findMany({
-      where: {
-        section: { class: { schoolId } },
-        date: { gte: todayStart, lt: todayEnd }
-      },
-      select: { status: true }
-    });
-    const totalMarkedToday = attendanceToday.length;
-    const presentToday = attendanceToday.filter(a => a.status === 'PRESENT').length;
-    const leaveToday = attendanceToday.filter(a => a.status === 'LEAVE').length;
-    const attendanceTodayRate = totalMarkedToday > 0 ? Math.round(((presentToday + leaveToday) / totalMarkedToday) * 100) : 0;
+    // 3. Compute today's attendance rate (only if attendance feature enabled)
+    let totalMarkedToday = 0;
+    let attendanceTodayRate = 0;
+    if (attendanceEnabled) {
+      const attendanceToday = await prisma.attendance.findMany({
+        where: {
+          section: { class: { schoolId } },
+          date: { gte: todayStart, lt: todayEnd }
+        },
+        select: { status: true }
+      });
+      totalMarkedToday = attendanceToday.length;
+      const presentToday = attendanceToday.filter(a => a.status === 'PRESENT').length;
+      const leaveToday = attendanceToday.filter(a => a.status === 'LEAVE').length;
+      attendanceTodayRate = totalMarkedToday > 0 ? Math.round(((presentToday + leaveToday) / totalMarkedToday) * 100) : 0;
+    }
 
-    // 4. Compute fee summary totals
-    const [totalInvoicesAgg, totalPaymentsAgg] = await Promise.all([
-      prisma.feeInvoice.aggregate({ where: { schoolId }, _sum: { totalAmount: true } }),
-      prisma.payment.aggregate({ where: { schoolId, status: 'SUCCESS' }, _sum: { amount: true } })
-    ]);
-    const totalFees = totalInvoicesAgg._sum.totalAmount || 0;
-    const feesCollected = totalPaymentsAgg._sum.amount || 0;
-    const pendingFees = Math.max(0, totalFees - feesCollected);
-    const collectionRate = totalFees > 0 ? Math.round((feesCollected / totalFees) * 100) : 0;
+    // 4. Compute fee summary totals (only if fees feature enabled)
+    let totalFees = 0;
+    let feesCollected = 0;
+    let pendingFees = 0;
+    let collectionRate = 0;
+    if (feesEnabled) {
+      const [totalInvoicesAgg, totalPaymentsAgg] = await Promise.all([
+        prisma.feeInvoice.aggregate({ where: { schoolId }, _sum: { totalAmount: true } }),
+        prisma.payment.aggregate({ where: { schoolId, status: 'SUCCESS' }, _sum: { amount: true } })
+      ]);
+      totalFees = totalInvoicesAgg._sum.totalAmount || 0;
+      feesCollected = totalPaymentsAgg._sum.amount || 0;
+      pendingFees = Math.max(0, totalFees - feesCollected);
+      collectionRate = totalFees > 0 ? Math.round((feesCollected / totalFees) * 100) : 0;
+    }
 
     // 5. Compute action items
     // (a) Active sections and today's marked section count
-    const activeSections = await prisma.section.findMany({
-      where: { class: { schoolId, isArchived: false }, isArchived: false },
-      include: { class: true }
-    });
-    const markedSectionsToday = await prisma.attendance.groupBy({
-      by: ['sectionId'],
-      where: {
-        section: { class: { schoolId } },
-        date: { gte: todayStart, lt: todayEnd }
-      }
-    });
-    const markedSectionIds = new Set(markedSectionsToday.map(s => s.sectionId).filter(Boolean));
-    const attendancePendingCount = activeSections.filter(s => !markedSectionIds.has(s.id)).length;
+    let attendancePendingCount = 0;
+    if (attendanceEnabled) {
+      const [activeSections, markedSectionsToday] = await Promise.all([
+        prisma.section.findMany({
+          where: { class: { schoolId, isArchived: false }, isArchived: false },
+          include: { class: true }
+        }),
+        prisma.attendance.groupBy({
+          by: ['sectionId'],
+          where: {
+            section: { class: { schoolId } },
+            date: { gte: todayStart, lt: todayEnd }
+          }
+        })
+      ]);
+      const markedSectionIds = new Set(markedSectionsToday.map(s => s.sectionId).filter(Boolean));
+      attendancePendingCount = activeSections.filter(s => !markedSectionIds.has(s.id)).length;
+    }
 
     // (b) Pending student fees records count (computed in DB without loading all invoices/payments)
-    const pendingFeeCountRows = await prisma.$queryRaw`
-      SELECT COUNT(*)::int AS count
-      FROM "FeeInvoice" fi
-      WHERE fi."schoolId" = ${schoolId}
-        AND fi."totalAmount" > COALESCE((
-          SELECT SUM(p."amount")
-          FROM "Payment" p
-          WHERE p."invoiceId" = fi.id AND p."status" = 'SUCCESS'
-        ), 0)
-    `;
-    const pendingFeeRecordsCount = Number(pendingFeeCountRows?.[0]?.count || 0);
+    let pendingFeeRecordsCount = 0;
+    if (feesEnabled) {
+      const pendingFeeCountRows = await prisma.$queryRaw`
+        SELECT COUNT(*)::int AS count
+        FROM "FeeInvoice" fi
+        WHERE fi."schoolId" = ${schoolId}
+          AND fi."totalAmount" > COALESCE((
+            SELECT SUM(p."amount")
+            FROM "Payment" p
+            WHERE p."invoiceId" = fi.id AND p."status" = 'SUCCESS'
+          ), 0)
+      `;
+      pendingFeeRecordsCount = Number(pendingFeeCountRows?.[0]?.count || 0);
+    }
 
     // (c) Recent notice summary info
-    const recentNoticesList = await prisma.notice.findMany({
-      where: { schoolId, isArchived: false },
-      orderBy: { createdAt: 'desc' },
-      take: 5
-    });
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const noticesThisWeek = recentNoticesList.filter(n => n.createdAt >= sevenDaysAgo).length;
-    let recentNoticesText = "No recent notices published";
-    if (noticesThisWeek > 0) {
-      recentNoticesText = `${noticesThisWeek} notice${noticesThisWeek > 1 ? 's' : ''} published this week`;
-    } else if (recentNoticesList.length > 0) {
-      recentNoticesText = `Latest: ${recentNoticesList[0].title}`;
+    let recentNoticesText = noticesEnabled ? "No recent notices published" : "Notices disabled";
+    if (noticesEnabled) {
+      const recentNoticesList = await prisma.notice.findMany({
+        where: { schoolId, isArchived: false },
+        orderBy: { createdAt: 'desc' },
+        take: 5
+      });
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const noticesThisWeek = recentNoticesList.filter(n => n.createdAt >= sevenDaysAgo).length;
+      if (noticesThisWeek > 0) {
+        recentNoticesText = `${noticesThisWeek} notice${noticesThisWeek > 1 ? 's' : ''} published this week`;
+      } else if (recentNoticesList.length > 0) {
+        recentNoticesText = `Latest: ${recentNoticesList[0].title}`;
+      }
     }
 
     // (d) Detect recent imports dynamically by checking if multiple students/teachers are created in same minute
@@ -146,8 +173,8 @@ class DashboardService {
     }
 
     // 6. Compute School Health Ratings
-    let attendanceTodayRating = "Attendance pending today";
-    if (totalMarkedToday > 0) {
+    let attendanceTodayRating = attendanceEnabled ? "Attendance pending today" : "Attendance disabled";
+    if (attendanceEnabled && totalMarkedToday > 0) {
       if (attendancePendingCount > 0) {
         attendanceTodayRating = `Pending: ${attendancePendingCount} class${attendancePendingCount > 1 ? 'es' : ''}`;
       } else {
@@ -155,14 +182,16 @@ class DashboardService {
       }
     }
 
-    let feeCollectionRating = "No fee records yet";
-    if (totalFees > 0) {
+    let feeCollectionRating = feesEnabled ? "No fee records yet" : "Fees disabled";
+    if (feesEnabled && totalFees > 0) {
       feeCollectionRating = `✓ ₹${(feesCollected / 100).toLocaleString('en-IN')} collected (${collectionRate}%)`;
     }
 
     let teacherActivityRating = "No teachers registered";
     if (teacherCount > 0) {
-      if (attendancePendingCount === 0) {
+      if (!attendanceEnabled) {
+        teacherActivityRating = "✓ Active";
+      } else if (attendancePendingCount === 0) {
         teacherActivityRating = "✓ Teacher checklist complete";
       } else {
         teacherActivityRating = `${attendancePendingCount} class${attendancePendingCount > 1 ? 'es' : ''} awaiting marking`;
@@ -218,14 +247,16 @@ class DashboardService {
 
     const windowStart = new Date(sevenDaySlots[0].startMs);
     const windowEnd = new Date(sevenDaySlots[sevenDaySlots.length - 1].endMs);
-    const groupedAttendance = await prisma.attendance.groupBy({
-      by: ['date', 'status'],
-      where: {
-        section: { class: { schoolId } },
-        date: { gte: windowStart, lt: windowEnd }
-      },
-      _count: { _all: true }
-    });
+    const groupedAttendance = attendanceEnabled
+      ? await prisma.attendance.groupBy({
+          by: ['date', 'status'],
+          where: {
+            section: { class: { schoolId } },
+            date: { gte: windowStart, lt: windowEnd }
+          },
+          _count: { _all: true }
+        })
+      : [];
 
     groupedAttendance.forEach((row) => {
       const ts = new Date(row.date).getTime();
@@ -238,10 +269,12 @@ class DashboardService {
       }
     });
 
-    const attendanceSnapshot = sevenDaySlots.map((slot) => ({
-      date: slot.label,
-      rate: slot.total > 0 ? Math.round((slot.presentOrLeave / slot.total) * 100) : null
-    }));
+    const attendanceSnapshot = attendanceEnabled
+      ? sevenDaySlots.map((slot) => ({
+          date: slot.label,
+          rate: slot.total > 0 ? Math.round((slot.presentOrLeave / slot.total) * 100) : null
+        }))
+      : [];
 
     // 9. unified Recent Activity Feed (Group bulk, list singular)
     const [rawUsers, rawNotices, rawPayments, rawAttendance] = await Promise.all([
@@ -251,24 +284,30 @@ class DashboardService {
         orderBy: { createdAt: 'desc' },
         take: 30
       }),
-      prisma.notice.findMany({
-        where: { schoolId, isArchived: false },
-        select: { id: true, title: true, targetRoles: true, createdAt: true },
-        orderBy: { createdAt: 'desc' },
-        take: 10
-      }),
-      prisma.payment.findMany({
-        where: { schoolId },
-        select: { id: true, status: true, amount: true, paidAt: true, invoice: { select: { month: true, year: true, student: { select: { name: true, erpId: true } } } } },
-        orderBy: { paidAt: 'desc' },
-        take: 15
-      }),
-      prisma.attendance.findMany({
-        where: { section: { class: { schoolId } } },
-        select: { createdAt: true, date: true, section: { select: { name: true, class: { select: { name: true } } } } },
-        orderBy: { createdAt: 'desc' },
-        take: 60
-      })
+      noticesEnabled
+        ? prisma.notice.findMany({
+            where: { schoolId, isArchived: false },
+            select: { id: true, title: true, targetRoles: true, createdAt: true },
+            orderBy: { createdAt: 'desc' },
+            take: 10
+          })
+        : Promise.resolve([]),
+      feesEnabled
+        ? prisma.payment.findMany({
+            where: { schoolId },
+            select: { id: true, status: true, amount: true, paidAt: true, invoice: { select: { month: true, year: true, student: { select: { name: true, erpId: true } } } } },
+            orderBy: { paidAt: 'desc' },
+            take: 15
+          })
+        : Promise.resolve([]),
+      attendanceEnabled
+        ? prisma.attendance.findMany({
+            where: { section: { class: { schoolId } } },
+            select: { createdAt: true, date: true, section: { select: { name: true, class: { select: { name: true } } } } },
+            orderBy: { createdAt: 'desc' },
+            take: 60
+          })
+        : Promise.resolve([])
     ]);
 
     const mergedActivities = [];
@@ -420,22 +459,31 @@ class DashboardService {
     const nextDate = new Date(today);
     nextDate.setDate(nextDate.getDate() + 1);
 
+    const featureContext = await loadFeatureContext(schoolId);
+    const attendanceEnabled = isFeatureEnabled(featureContext, FEATURES.ATTENDANCE);
+    const assignmentsEnabled = isFeatureEnabled(featureContext, FEATURES.ASSIGNMENTS);
+
     const [attendance, profile] = await Promise.all([
-      prisma.attendance.findFirst({
-        where: {
-          studentId: userId,
-          section: { class: { schoolId } },
-          date: { gte: today, lt: nextDate }
-        }
-      }),
-      prisma.studentProfile.findUnique({ where: { userId } })
+      attendanceEnabled
+        ? prisma.attendance.findFirst({
+            where: {
+              studentId: userId,
+              section: { class: { schoolId } },
+              date: { gte: today, lt: nextDate }
+            }
+          })
+        : Promise.resolve(null),
+      assignmentsEnabled
+        ? prisma.studentProfile.findUnique({ where: { userId } })
+        : Promise.resolve(null)
     ]);
 
     let pendingAssignments = 0;
-    if (profile) {
+    if (assignmentsEnabled && profile) {
       pendingAssignments = await prisma.assignment.count({
         where: {
           schoolId,
+          isArchived: false,
           sectionId: profile.sectionId,
           dueDate: { gte: new Date() },
           submissions: { none: { studentId: userId } }
@@ -444,7 +492,7 @@ class DashboardService {
     }
 
     return { 
-      attendanceStatus: attendance ? attendance.status : 'NOT_MARKED',
+      attendanceStatus: attendanceEnabled ? (attendance ? attendance.status : 'NOT_MARKED') : 'DISABLED',
       pendingAssignments 
     };
   }

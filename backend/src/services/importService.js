@@ -1,5 +1,6 @@
 import prisma from '../utils/db.js';
 import { generateBatchErpIds } from './erpService.js';
+import { assertUserQuotaInTx } from './userQuotaService.js';
 import bcrypt from 'bcryptjs';
 import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
 
@@ -78,6 +79,7 @@ const importStudents = async (schoolId, fileBuffer) => {
       if (!school) {
         throw new Error('School not found');
       }
+      await assertUserQuotaInTx(tx, schoolId, 'STUDENT', validRows.length);
       const erpIds = await generateBatchErpIds(tx, schoolId, school.code, validRows.length);
       const passwordHash = await bcrypt.hash('password123', 10);
       
@@ -205,6 +207,7 @@ const importTeachers = async (schoolId, fileBuffer) => {
       if (!school) {
         throw new Error('School not found');
       }
+      await assertUserQuotaInTx(tx, schoolId, 'TEACHER', validRows.length);
       const erpIds = await generateBatchErpIds(tx, schoolId, school.code, validRows.length);
       const passwordHash = await bcrypt.hash('password123', 10);
 

@@ -56,10 +56,35 @@ test('getAdminDashboardStats uses grouped attendance query, DB pending count, an
   const origUserFindMany = prisma.user.findMany;
   const origPayFindMany = prisma.payment.findMany;
   const origQueryRaw = prisma.$queryRaw;
+  const origSubFindFirst = prisma.schoolSubscription.findFirst;
+  const origOverrideFindMany = prisma.schoolFeatureOverride.findMany;
+  const origGlobalFindMany = prisma.globalFeatureFlag.findMany;
+  const origFeatureFindMany = prisma.feature.findMany;
 
   let groupByCalls = 0;
   let attendanceFindManyCalls = 0;
   let feeFindManyCalls = 0;
+
+  prisma.schoolSubscription.findFirst = async () => ({
+    startsAt: new Date('2025-01-01T00:00:00Z'),
+    expiresAt: new Date('2099-01-01T00:00:00Z'),
+    status: 'ACTIVE',
+    plan: {
+      name: 'Pro',
+      features: [
+        { featureId: 'f-att', isEnabled: true },
+        { featureId: 'f-fee', isEnabled: true },
+        { featureId: 'f-not', isEnabled: true },
+      ],
+    },
+  });
+  prisma.schoolFeatureOverride.findMany = async () => [];
+  prisma.globalFeatureFlag.findMany = async () => [];
+  prisma.feature.findMany = async () => [
+    { id: 'f-att', key: 'attendance', isCore: false, isActive: true },
+    { id: 'f-fee', key: 'fees', isCore: false, isActive: true },
+    { id: 'f-not', key: 'notices', isCore: true, isActive: true },
+  ];
 
   prisma.user.count = async () => 5;
   prisma.attendance.findMany = async (args) => {
@@ -116,6 +141,10 @@ test('getAdminDashboardStats uses grouped attendance query, DB pending count, an
     prisma.user.findMany = origUserFindMany;
     prisma.payment.findMany = origPayFindMany;
     prisma.$queryRaw = origQueryRaw;
+    prisma.schoolSubscription.findFirst = origSubFindFirst;
+    prisma.schoolFeatureOverride.findMany = origOverrideFindMany;
+    prisma.globalFeatureFlag.findMany = origGlobalFindMany;
+    prisma.feature.findMany = origFeatureFindMany;
   }
 });
 

@@ -28,15 +28,16 @@ const submitBug = async (req, res, next) => {
 
 const getAllBugs = async (req, res, next) => {
   try {
-    const q = (req.query.q || req.query.search || '').trim();
-    const status = req.query.status || null;
+    const query = req.validatedQuery || req.query;
+    const q = String(query.q ?? query.search ?? '').trim();
+    const status = query.status || null;
     const where = {
       ...(status && { status }),
       ...(q && { OR: [{ title: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] }),
     };
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q || status;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q) || Boolean(status);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const orderBy = [{ createdAt: 'desc' }, { id: 'asc' }];
 
     if (hasPagination) {

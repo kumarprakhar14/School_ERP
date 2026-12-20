@@ -24,7 +24,7 @@ const createSchoolSchema = z.object({
   themeColor: themeColorSchema,
   description: z.string().optional(),
   adminName: z.string().optional(),
-  adminEmail: z.string().email('Invalid email format').optional(),
+  adminEmail: z.email('Invalid email format').optional(),
   adminPassword: z.string().min(6, 'Admin password must be at least 6 characters').optional()
 });
 

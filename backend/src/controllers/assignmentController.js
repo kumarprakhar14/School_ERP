@@ -46,8 +46,9 @@ const createAssignment = async (req, res, next) => {
 
 const getAssignments = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { sectionId } = req.query;
-    const q = (req.query.q || req.query.search || '').trim();
+    const q = String(query.q ?? query.search ?? '').trim();
     const schoolId = req.user.schoolId;
     
     const whereClause = { schoolId, isArchived: false };
@@ -67,9 +68,9 @@ const getAssignments = async (req, res, next) => {
       }
     }
 
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const orderBy = [{ createdAt: 'desc' }, { id: 'asc' }];
 
     if (hasPagination) {
@@ -176,10 +177,11 @@ const getAssignmentSubmissions = async (req, res, next) => {
       throw new ForbiddenError('Students are not authorized to view all submissions');
     }
 
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const query = req.validatedQuery || req.query;
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const where = { assignmentId, ...(q && { student: { OR: [{ name: { contains: q, mode: 'insensitive' } }, { erpId: { contains: q, mode: 'insensitive' } }] } }) };
     const orderBy = [{ submittedAt: 'desc' }, { id: 'asc' }];
 
