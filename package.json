@@ -1,0 +1,20 @@
+{
+  "name": "schoolchakra-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "packages/*",
+    "mobile"
+  ],
+  "scripts": {
+    "shared:test": "npm --workspace=@schoolchakra/shared test",
+    "shared:typecheck": "npm --workspace=@schoolchakra/shared run typecheck",
+    "mobile:start": "npm --workspace=@schoolchakra/mobile run start",
+    "mobile:web": "npm --workspace=@schoolchakra/mobile run web",
+    "mobile:typecheck": "npm --workspace=@schoolchakra/mobile run typecheck",
+    "mobile:lint": "npm --workspace=@schoolchakra/mobile run lint",
+    "mobile:test": "npm --workspace=@schoolchakra/mobile test",
+    "typecheck": "npm --workspace=@schoolchakra/shared run typecheck && npm --workspace=@schoolchakra/mobile run typecheck",
+    "test": "npm --workspace=@schoolchakra/shared test && npm --workspace=@schoolchakra/mobile test"
+  }
+}

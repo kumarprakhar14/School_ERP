@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest';
+import { computeSchoolThemeVars } from '@schoolchakra/shared';
+import { tokens } from '../src/theme/tokens';
+import { ROLE_NAV_ITEMS } from '../src/components/shell/NavConfig';
+import { getApiBaseUrl } from '../src/lib/env';
+
+vi.mock('react-native', () => ({
+  Platform: { OS: 'android' },
+}));
+
+vi.mock('lucide-react-native', () => {
+  const Icon = () => null;
+  return {
+    BookOpen: Icon,
+    Bug: Icon,
+    Building2: Icon,
+    Calendar: Icon,
+    CreditCard: Icon,
+    FileText: Icon,
+    Home: Icon,
+    Layers: Icon,
+    Settings: Icon,
+    TrendingUp: Icon,
+    Users: Icon,
+  };
+});
+
+describe('mobile design tokens and navigation config', () => {
+  it('defines consistent semantic colors, radii, spacing, and typography scales', () => {
+    expect(tokens.colors.brand.schoolNavy).toBe('#001A65');
+    expect(tokens.colors.brand.chakraBlue).toBe('#0066D6');
+    expect(tokens.radii.lg).toBe(12);
+    expect(tokens.radii.xl).toBe(16);
+    expect(tokens.typography.sizes.sm).toBe(14);
+  });
+
+  it('computes full 50..950 shade scale for school theme switching', () => {
+    const emerald = computeSchoolThemeVars('#10b981');
+    const indigo = computeSchoolThemeVars('#4f46e5');
+    expect(emerald.shades[500]).toBe('#10b981');
+    expect(indigo.shades[500]).toBe('#4f46e5');
+    expect(emerald.shades[50]).not.toBe(indigo.shades[50]);
+  });
+
+  it('defines navigation items for all 5 SchoolChakra roles', () => {
+    expect(ROLE_NAV_ITEMS.SUPER_ADMIN.length).toBeGreaterThan(0);
+    expect(ROLE_NAV_ITEMS.ADMIN.some((i) => i.path === '/admin/users')).toBe(true);
+    expect(ROLE_NAV_ITEMS.TEACHER.some((i) => i.path === '/attendance')).toBe(true);
+    expect(ROLE_NAV_ITEMS.STUDENT.some((i) => i.path === '/fees')).toBe(true);
+    expect(ROLE_NAV_ITEMS.ACCOUNTS.some((i) => i.path === '/reports')).toBe(true);
+  });
+
+  it('resolves EXPO_PUBLIC_API_URL or Android emulator localhost bridge', () => {
+    const original = process.env.EXPO_PUBLIC_API_URL;
+    delete process.env.EXPO_PUBLIC_API_URL;
+    expect(getApiBaseUrl()).toBe('http://10.0.2.2:5000/api');
+
+    process.env.EXPO_PUBLIC_API_URL = 'https://staging.example.com/api/';
+    expect(getApiBaseUrl()).toBe('https://staging.example.com/api');
+
+    if (original === undefined) {
+      delete process.env.EXPO_PUBLIC_API_URL;
+    } else {
+      process.env.EXPO_PUBLIC_API_URL = original;
+    }
+  });
+});

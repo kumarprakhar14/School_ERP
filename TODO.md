@@ -1,5 +1,18 @@
 # TODO
 
+## Android App
+### Admin Dashboard
+- add paddings on dashboard cards
+- Check the user management screen of mobile responsive webapp and the native app
+- in user management tab, the search form - "Searh user or ERP ID...." is not live search while in web app, it is.
+- on time table tab, on table scroll, 1st column doesn't freeze
+- every cell of the table needs padding
+- in fee tab, neither of the invoice download button work pro- per
+  - keep only 1 button, download pdf, but it should silently download it in download folder and send success.
+- fee report is not working in app while it is work on web. it says unexpected error
+- the theme logic on android and web does not seem to be in sync
+- the sidebar does not slide open/close
+
 ## User Database
 ### Current Schema
 ```sql

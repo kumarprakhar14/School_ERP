@@ -1,0 +1,14 @@
+{
+  "window.title": "${dirty}${activeEditorShort}${separator}${rootName} [MOBILE MONOREPO]",
+  "workbench.colorCustomizations": {
+    "titleBar.activeBackground": "#5c1a28",
+    "titleBar.activeForeground": "#f3e6e8",
+    "titleBar.inactiveBackground": "#42121c",
+    "titleBar.inactiveForeground": "#b89ca2",
+    "statusBar.background": "#5c1a28",
+    "statusBar.foreground": "#f3e6e8",
+    "activityBar.background": "#45131e",
+    "activityBar.foreground": "#f3e6e8",
+    "activityBar.inactiveForeground": "#b89ca2"
+  }
+}
