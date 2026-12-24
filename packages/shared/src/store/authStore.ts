@@ -1,4 +1,4 @@
-import type { AxiosError, AxiosInstance } from 'axios';
+import type { AxiosError, AxiosInstance, AxiosRequestConfig } from 'axios';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_SCHOOL_THEME_COLOR, normalizeHexColor } from '../theme/computeSchoolThemeVars';
 import type { AuthUser, LoginResponse, MeResponse } from '../types/auth';
@@ -16,6 +16,7 @@ export interface AuthState {
   refreshToken: string | null;
   isLoading: boolean;
   isInitialized: boolean;
+  isLoggingOut: boolean;
   pendingRedirect: string | null;
   login: (erpId: string, password: string, schoolId?: string) => Promise<AuthActionResult>;
   logout: () => Promise<void>;
@@ -54,6 +55,7 @@ export function createAuthStore(config: CreateAuthStoreConfig): AuthStore {
     refreshToken: null,
     isLoading: false,
     isInitialized: false,
+    isLoggingOut: false,
     pendingRedirect: null,
 
     setUser: (user) => {
@@ -109,6 +111,7 @@ export function createAuthStore(config: CreateAuthStoreConfig): AuthStore {
           refreshToken: refreshToken ?? null,
           isLoading: false,
           isInitialized: true,
+          isLoggingOut: false,
         });
         return { success: true, user };
       } catch (error) {
@@ -121,6 +124,15 @@ export function createAuthStore(config: CreateAuthStoreConfig): AuthStore {
     },
 
     logout: async () => {
+      const token = (await storage.getToken()) ?? get().token;
+      const refreshToken = (await storage.getRefreshToken()) ?? get().refreshToken;
+      if (refreshToken) {
+        const logoutConfig: AxiosRequestConfig & { _skipAuthRefresh?: boolean } = {
+          _skipAuthRefresh: true,
+          ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+        };
+        api.post('/auth/logout', { refreshToken }, logoutConfig).catch(() => {});
+      }
       await storage.clearTokens();
       onThemeColorChange?.(DEFAULT_SCHOOL_THEME_COLOR);
       set({
@@ -129,6 +141,7 @@ export function createAuthStore(config: CreateAuthStoreConfig): AuthStore {
         refreshToken: null,
         pendingRedirect: null,
         isInitialized: true,
+        isLoggingOut: true,
       });
     },
 
@@ -152,11 +165,17 @@ export function createAuthStore(config: CreateAuthStoreConfig): AuthStore {
           token: latestToken ?? token,
           refreshToken: latestRefresh ?? refreshToken,
           isInitialized: true,
+          isLoggingOut: false,
         });
-      } catch {
-        await storage.clearTokens();
-        onThemeColorChange?.(DEFAULT_SCHOOL_THEME_COLOR);
-        set({ user: null, token: null, refreshToken: null, isInitialized: true });
+      } catch (error) {
+        const status = (error as AxiosError | undefined)?.response?.status;
+        if (status === 401 || status === 403) {
+          await storage.clearTokens();
+          onThemeColorChange?.(DEFAULT_SCHOOL_THEME_COLOR);
+          set({ user: null, token: null, refreshToken: null, isInitialized: true });
+        } else {
+          set({ isInitialized: true });
+        }
       }
     },
   }));

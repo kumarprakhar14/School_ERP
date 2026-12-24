@@ -119,13 +119,13 @@ describe('Critical Mobile App Journeys (Contract Flow Tests)', () => {
 
     // Unauthenticated notification tap capture -> login -> replay target route
     const targetRoute = resolveNotificationRoute('invoice', 'inv-42', 'STUDENT');
-    expect(targetRoute).toBe('/fees');
+    expect(targetRoute).toBe('/invoices/inv-42');
     authStoreRef.getState().setPendingRedirect(targetRoute);
 
     const loginResult = await authStoreRef.getState().login('660010', 'secret');
     expect(loginResult.success).toBe(true);
     expect(loginResult.user?.id).toBe('stu-1');
-    expect(authStoreRef.getState().consumePendingRedirect()).toBe('/fees');
+    expect(authStoreRef.getState().consumePendingRedirect()).toBe('/invoices/inv-42');
     expect(authStoreRef.getState().consumePendingRedirect()).toBeNull();
 
     // Per-school theme derivation

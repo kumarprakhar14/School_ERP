@@ -51,11 +51,17 @@ export interface MeResponse {
   user: AuthUser;
 }
 
-export type AuthForceLogoutCode = 'ACCOUNT_DISABLED' | 'ACCOUNT_ARCHIVED' | 'SCHOOL_EXPIRED';
+export type AuthForceLogoutCode =
+  | 'ACCOUNT_DISABLED'
+  | 'ACCOUNT_ARCHIVED'
+  | 'SCHOOL_EXPIRED'
+  | 'SCHOOL_ARCHIVED'
+  | 'SCHOOL_INACTIVE';
 
 export type AuthErrorCode =
   | AuthForceLogoutCode
   | 'USER_NOT_FOUND'
   | 'TOKEN_EXPIRED'
+  | 'TOKEN_REVOKED'
   | 'INVALID_TOKEN'
   | 'SCHOOL_EXPIRED_ADMIN';

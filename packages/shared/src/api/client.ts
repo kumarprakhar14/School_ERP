@@ -27,8 +27,9 @@ export interface CreateApiClientConfig {
   timeoutMs?: number;
 }
 
-interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+export interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
+  _skipAuthRefresh?: boolean;
 }
 
 interface ApiErrorPayload {
@@ -40,6 +41,8 @@ const FORCE_LOGOUT_CODES = new Set<string>([
   'ACCOUNT_DISABLED',
   'ACCOUNT_ARCHIVED',
   'SCHOOL_EXPIRED',
+  'SCHOOL_ARCHIVED',
+  'SCHOOL_INACTIVE',
 ]);
 
 export function createApiClient(config: CreateApiClientConfig): AxiosInstance {
@@ -69,9 +72,16 @@ export function createApiClient(config: CreateApiClientConfig): AxiosInstance {
   };
 
   api.interceptors.request.use(async (reqConfig) => {
-    const token = await storage.getToken();
-    if (token) {
-      reqConfig.headers.Authorization = `Bearer ${token}`;
+    const hasExplicitAuth =
+      typeof reqConfig.headers?.has === 'function'
+        ? reqConfig.headers.has('Authorization')
+        : Boolean(reqConfig.headers?.Authorization || reqConfig.headers?.authorization);
+
+    if (!hasExplicitAuth) {
+      const token = await storage.getToken();
+      if (token) {
+        reqConfig.headers.Authorization = `Bearer ${token}`;
+      }
     }
     return reqConfig;
   });
@@ -84,7 +94,16 @@ export function createApiClient(config: CreateApiClientConfig): AxiosInstance {
       const code = error.response?.data?.code;
       const message = error.response?.data?.message;
 
-      if (status === 401 && originalRequest) {
+      if (status === 401) {
+        const requestUrl = originalRequest?.url || '';
+        if (
+          originalRequest?._skipAuthRefresh ||
+          requestUrl.includes('/auth/login') ||
+          requestUrl.includes('/auth/logout')
+        ) {
+          return Promise.reject(error);
+        }
+
         if (code && FORCE_LOGOUT_CODES.has(code)) {
           await storage.clearTokens();
           if (!forceLogoutInFlight) {
@@ -101,13 +120,13 @@ export function createApiClient(config: CreateApiClientConfig): AxiosInstance {
           return Promise.reject(error);
         }
 
-        if (code === 'TOKEN_EXPIRED' || !originalRequest._retry) {
-          if (originalRequest.url === '/auth/refresh') {
-            await storage.clearTokens();
-            await callbacks.onUnauthorized?.({ code, message });
-            return Promise.reject(error);
-          }
+        if (requestUrl.includes('/auth/refresh')) {
+          await storage.clearTokens();
+          await callbacks.onUnauthorized?.({ code, message });
+          return Promise.reject(error);
+        }
 
+        if (code === 'TOKEN_EXPIRED' && originalRequest && !originalRequest._retry) {
           if (isRefreshing) {
             try {
               const token = await new Promise<string>((resolve, reject) => {
@@ -126,44 +145,50 @@ export function createApiClient(config: CreateApiClientConfig): AxiosInstance {
           const refreshToken = await storage.getRefreshToken();
           const token = await storage.getToken();
 
-          if (refreshToken) {
-            try {
-              const refreshRes = await axios.post<RefreshResponse>(
-                `${baseURL}/auth/refresh`,
-                { token, refreshToken },
-                { timeout: timeoutMs }
-              );
-              const newAccessToken = refreshRes.data.token;
-              const newRefreshToken = refreshRes.data.refreshToken;
-
-              await storage.setToken(newAccessToken);
-              if (newRefreshToken) {
-                await storage.setRefreshToken(newRefreshToken);
-              }
-              await callbacks.onTokensUpdated?.({
-                token: newAccessToken,
-                refreshToken: newRefreshToken,
-              });
-
-              api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-              originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-              processQueue(null, newAccessToken);
-              return api(originalRequest);
-            } catch (refreshError) {
-              processQueue(refreshError, null);
-              await storage.clearTokens();
-              await callbacks.onUnauthorized?.({ code, message });
-              return Promise.reject(refreshError);
-            } finally {
-              isRefreshing = false;
-            }
-          } else {
+          if (!refreshToken) {
             isRefreshing = false;
+            processQueue(error, null);
             await storage.clearTokens();
             await callbacks.onUnauthorized?.({ code, message });
+            return Promise.reject(error);
+          }
+
+          try {
+            const refreshRes = await axios.post<RefreshResponse>(
+              `${baseURL}/auth/refresh`,
+              { token, refreshToken },
+              { timeout: timeoutMs }
+            );
+            const newAccessToken = refreshRes.data?.token;
+            const newRefreshToken = refreshRes.data?.refreshToken;
+
+            if (!newAccessToken) {
+              throw new Error('Refresh response missing access token');
+            }
+
+            await storage.setToken(newAccessToken);
+            if (newRefreshToken) {
+              await storage.setRefreshToken(newRefreshToken);
+            }
+            await callbacks.onTokensUpdated?.({
+              token: newAccessToken,
+              refreshToken: newRefreshToken ?? refreshToken,
+            });
+
+            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+            processQueue(null, newAccessToken);
+            return api(originalRequest);
+          } catch (refreshError) {
+            processQueue(refreshError, null);
+            await storage.clearTokens();
+            await callbacks.onUnauthorized?.({ code, message });
+            return Promise.reject(refreshError);
+          } finally {
+            isRefreshing = false;
           }
         } else {
+          // Non-expired 401 (e.g. INVALID_TOKEN, USER_NOT_FOUND, TOKEN_REVOKED) or failed retry
           await storage.clearTokens();
           await callbacks.onUnauthorized?.({ code, message });
         }

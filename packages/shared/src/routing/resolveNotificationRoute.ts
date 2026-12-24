@@ -8,7 +8,7 @@ import type { Role } from '../types/auth';
  */
 export function resolveNotificationRoute(
   entityType?: string | null,
-  _entityId?: string | null,
+  entityId?: string | null,
   _userRole?: Role | string | null
 ): string {
   switch (entityType) {
@@ -17,8 +17,9 @@ export function resolveNotificationRoute(
     case 'assignment':
       return '/assignments';
     case 'invoice':
+      return entityId ? `/invoices/${entityId}` : '/fees';
     case 'payment':
-      return '/fees';
+      return entityId ? `/payments/${entityId}` : '/fees';
     default:
       return '/notifications';
   }
