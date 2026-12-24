@@ -26,15 +26,17 @@ export function unwrapPaginated(res) {
     return { data: body.data, pagination: body.pagination, raw: body };
   }
 
-  // 1b) Canonical report shape { metadata, data, pagination } — data is array
+  // 1b) Canonical report shape { metadata, data, pagination? } — data is array
   if (body && typeof body === 'object' && Array.isArray(body.data) && body.metadata) {
-    // report list endpoint after migration: { metadata, data, pagination }
-    if (body.pagination) {
-      return { data: body.data, pagination: body.pagination, metadata: body.metadata, raw: body };
-    }
+    return { data: body.data, pagination: body.pagination || null, metadata: body.metadata, raw: body };
   }
 
-  // 1c) Canonical with legacy key + pagination e.g. { bugs: [...], pagination }
+  // 1c) Wrapped { data: [...] } without pagination (e.g. { success: true, data: [...] })
+  if (body && typeof body === 'object' && Array.isArray(body.data) && !body.pagination) {
+    return { data: body.data, pagination: null, raw: body };
+  }
+
+  // 1d) Canonical with legacy key + pagination e.g. { bugs: [...], pagination }
   if (body && typeof body === 'object' && body.pagination && (Array.isArray(body.bugs) || Array.isArray(body.notifications))) {
     const data = body.bugs || body.notifications || body.data;
     return { data, pagination: body.pagination, raw: body };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
@@ -58,7 +58,7 @@ export default function FeeImportWizard() {
         setCurrentStep(2);
       } else {
         // Perfect match
-        fetchPreview(newJobId);
+        await fetchPreview(newJobId);
       }
       
     } catch (error) {
@@ -72,19 +72,28 @@ export default function FeeImportWizard() {
 
   // STEP 2: Resolve Ambiguity
   const handleResolve = (rowNumber, studentId) => {
-    setResolutions(prev => ({ ...prev, [rowNumber]: studentId }));
+    setResolutions(prev => {
+      const next = { ...prev };
+      if (studentId) {
+        next[rowNumber] = studentId;
+      } else {
+        delete next[rowNumber];
+      }
+      return next;
+    });
   };
 
   const submitResolutions = async () => {
+    const validEntries = Object.entries(resolutions).filter(([, resolvedStudentId]) => Boolean(resolvedStudentId));
     // Only allow proceeding if all rows are resolved
-    if (Object.keys(resolutions).length < ambiguousRows.length) {
+    if (validEntries.length < ambiguousRows.length) {
       toast.error('Please map all ambiguous rows before proceeding');
       return;
     }
 
     setIsProcessing(true);
     try {
-      const resArray = Object.entries(resolutions).map(([rowNumber, resolvedStudentId]) => ({
+      const resArray = validEntries.map(([rowNumber, resolvedStudentId]) => ({
         rowNumber: parseInt(rowNumber, 10),
         resolvedStudentId
       }));
@@ -92,7 +101,7 @@ export default function FeeImportWizard() {
       const res = await api.post(`/import/fees/${jobId}/resolve`, { resolutions: resArray });
       
       if (res.data.status === 'READY_FOR_PREVIEW') {
-        fetchPreview(jobId);
+        await fetchPreview(jobId);
       } else {
         toast.error('Failed to fully resolve. Please check again.');
       }
@@ -111,7 +120,9 @@ export default function FeeImportWizard() {
       setPreviewData(res.data);
       setCurrentStep(3);
     } catch (error) {
-      toast.error('Failed to generate preview');
+      const msg = error.response?.data?.message || 'Failed to generate preview';
+      toast.error(msg);
+      throw error;
     } finally {
       setIsProcessing(false);
     }
@@ -141,7 +152,8 @@ export default function FeeImportWizard() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (error) {
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch {
       toast.error('Failed to download template');
     }
   };
@@ -169,7 +181,7 @@ export default function FeeImportWizard() {
           <div className={`border-2 border-dashed rounded-3xl p-10 text-center transition-all duration-300 relative ${file ? 'border-blue-400 bg-blue-50/30' : 'border-gray-200 hover:border-blue-400 hover:bg-gray-50'}`}>
             <input 
               type="file" 
-              accept=".xlsx, .xls, .csv" 
+              accept=".xlsx, .csv" 
               onChange={e => setFile(e.target.files[0])}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
@@ -26,18 +26,15 @@ export default function SuperAdminProfile() {
   // Editing state for inline edits
   const [editingField, setEditingField] = useState(null);
   const editInputRef = useRef(null);
+  const previewBlobUrlRef = useRef(null);
 
   useEffect(() => {
-    if (id) {
-      fetchUser();
-    }
-  }, [id]);
-
-  useEffect(() => {
-    if (editingField && editInputRef.current) {
-      editInputRef.current.focus();
-    }
-  }, [editingField]);
+    return () => {
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   const fetchUser = async () => {
     setLoading(true);
@@ -53,7 +50,7 @@ export default function SuperAdminProfile() {
         password: '' // New password field
       });
       setPreviewPicUrl(res.data.profilePicUrl);
-    } catch (error) {
+    } catch {
       toast.error('Failed to fetch user details');
       navigate('/super-admin/schools');
     } finally {
@@ -61,12 +58,35 @@ export default function SuperAdminProfile() {
     }
   };
 
+  useEffect(() => {
+    if (id) {
+      fetchUser();
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (editingField && editInputRef.current) {
+      editInputRef.current.focus();
+    }
+  }, [editingField]);
+
   const handleUpdate = async () => {
+    const trimmedName = formData.name?.trim();
+    const trimmedErpId = formData.erpId?.trim();
+    if (!trimmedName) {
+      toast.error('Name cannot be empty');
+      return;
+    }
+    if (!trimmedErpId) {
+      toast.error('ERP ID cannot be empty');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formDataToSend = new FormData();
-      formDataToSend.append('name', formData.name);
-      formDataToSend.append('erpId', formData.erpId);
+      formDataToSend.append('name', trimmedName);
+      formDataToSend.append('erpId', trimmedErpId);
       
       if (formData.password) {
         formDataToSend.append('password', formData.password);
@@ -85,8 +105,8 @@ export default function SuperAdminProfile() {
       });
       
       toast.success('Super Admin profile updated successfully');
-      setFormData(prev => ({...prev, password: ''})); // clear password
-      fetchUser(); 
+      setFormData(prev => ({...prev, name: trimmedName, erpId: trimmedErpId, password: ''}));
+      await Promise.all([fetchUser(), useAuthStore.getState().fetchProfile()]);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update profile');
     } finally {
@@ -196,10 +216,15 @@ export default function SuperAdminProfile() {
               </div>
               <label className="absolute bottom-0 right-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white cursor-pointer shadow-md hover:bg-blue-700 transition-colors border-2 border-white z-10">
                 <Camera className="w-5 h-5" />
-                <input type="file" className="hidden" accept="image/*" onChange={(e) => {
+                <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
                   if (e.target.files[0]) {
+                    if (previewBlobUrlRef.current) {
+                      URL.revokeObjectURL(previewBlobUrlRef.current);
+                    }
+                    const nextUrl = URL.createObjectURL(e.target.files[0]);
+                    previewBlobUrlRef.current = nextUrl;
                     setProfilePic(e.target.files[0]);
-                    setPreviewPicUrl(URL.createObjectURL(e.target.files[0]));
+                    setPreviewPicUrl(nextUrl);
                   }
                 }} />
               </label>

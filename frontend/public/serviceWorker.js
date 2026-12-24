@@ -1,6 +1,15 @@
+/* global clients */
 // Push notification handler — display notification with payload data
 self.addEventListener('push', (event) => {
-  const data = event.data ? event.data.json() : { title: 'SchoolChakra', body: 'New update' };
+  let data = { title: 'SchoolChakra', body: 'New update' };
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch {
+      const text = event.data.text();
+      if (text) data = { title: 'SchoolChakra', body: text };
+    }
+  }
   
   event.waitUntil(
     self.registration.showNotification(data.title, {

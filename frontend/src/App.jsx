@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import Layout from './components/layout/Layout';
 import Login from './pages/Login';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import useAuthStore from './store/authStore';
+import { getSafeRedirectPath } from './lib/sanitizeRedirect';
 
 import SuperAdminDashboard from './pages/super-admin/SuperAdminDashboard';
 import SchoolsManagement from './pages/super-admin/SchoolsManagement';
@@ -32,9 +34,10 @@ import Fees from './pages/Fees';
 import Profile from './pages/Profile';
 import TimeTable from './pages/TimeTable';
 import Notifications from './pages/Notifications';
-import InvoicePage from './pages/InvoicePage';
-import PaymentReceiptPage from './pages/PaymentReceiptPage';
 import ReportsDashboard from './pages/reports/ReportsDashboard';
+
+const InvoicePage = lazy(() => import('./pages/InvoicePage'));
+const PaymentReceiptPage = lazy(() => import('./pages/PaymentReceiptPage'));
 
 function DashboardRouter() {
   const user = useAuthStore(state => state.user);
@@ -68,10 +71,10 @@ function PublicRoute({ children }) {
   }
 
   if (user) {
-    const from = location.state?.from
+    const rawFrom = location.state?.from
       ? `${location.state.from.pathname}${location.state.from.search || ''}`
-      : new URLSearchParams(location.search).get('redirect') || "/";
-    return <Navigate to={from} replace />;
+      : new URLSearchParams(location.search).get('redirect');
+    return <Navigate to={getSafeRedirectPath(rawFrom)} replace />;
   }
   return children;
 }
@@ -79,9 +82,16 @@ function PublicRoute({ children }) {
 import UserGuide from './pages/UserGuide';
 import NotFound from './pages/NotFound';
 
+function StudentsRouteRedirect() {
+  const user = useAuthStore(state => state.user);
+  if (user?.role === 'ADMIN') return <Navigate to="/admin/users" replace />;
+  if (user?.role === 'ACCOUNTS') return <Navigate to="/fees" replace />;
+  return <Navigate to="/academics" replace />;
+}
+
 function App() {
   return (
-    <>
+    <ErrorBoundary>
       <Toaster 
         position="top-center"
         toastOptions={{
@@ -130,17 +140,53 @@ function App() {
             </Route>
 
             {/* Phase 3 & 4 routes */}
-            <Route path="students" element={<div className="text-gray-600 p-6">Students Module Coming Soon...</div>} />
-            <Route path="academics" element={<Academics />} />
-            <Route path="attendance" element={<Attendance />} />
-            <Route path="assignments" element={<Assignments />} />
-            <Route path="fees" element={<Fees />} />
-            <Route path="reports" element={<ReportsDashboard />} />
-            <Route path="timetable" element={<TimeTable />} />
-            <Route path="profile" element={<Profile />} />
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'ACCOUNTS']} />}>
+              <Route path="students" element={<StudentsRouteRedirect />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'STUDENT']} />}>
+              <Route path="academics" element={<Academics />} />
+              <Route path="attendance" element={<Attendance />} />
+              <Route path="assignments" element={<Assignments />} />
+              <Route path="timetable" element={<TimeTable />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS', 'STUDENT']} />}>
+              <Route path="fees" element={<Fees />} />
+              <Route
+                path="invoices/:invoiceId"
+                element={
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center min-h-[60vh]">
+                        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                      </div>
+                    }
+                  >
+                    <InvoicePage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="payments/:paymentId"
+                element={
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center min-h-[60vh]">
+                        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                      </div>
+                    }
+                  >
+                    <PaymentReceiptPage />
+                  </Suspense>
+                }
+              />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS']} />}>
+              <Route path="reports" element={<ReportsDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'ACCOUNTS', 'STUDENT']} />}>
+              <Route path="profile" element={<Profile />} />
+            </Route>
             <Route path="notifications" element={<Notifications />} />
-            <Route path="invoices/:invoiceId" element={<InvoicePage />} />
-            <Route path="payments/:paymentId" element={<PaymentReceiptPage />} />
           </Route>
         </Route>
         
@@ -148,7 +194,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Router>
-    </>
+    </ErrorBoundary>
   );
 }
 

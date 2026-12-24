@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import useAuthStore from '../../store/authStore';
@@ -30,10 +30,6 @@ export default function Dashboard() {
   // Delete Confirmation State
   const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, noticeId: null });
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, [user]);
-
   const fetchDashboardData = async () => {
     try {
       const [noticeRes, statsRes, calRes] = await Promise.all([
@@ -61,6 +57,10 @@ export default function Dashboard() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [user]);
 
   const handlePostNotice = async (e) => {
     e.preventDefault();

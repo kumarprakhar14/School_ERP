@@ -5,8 +5,9 @@ import { AppError } from '../errors/index.js';
 class SearchController {
   async search(req, res, next) {
     try {
-      const query = req.query.q || '';
-      
+      const rawQuery = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
+      const query = typeof rawQuery === 'string' ? rawQuery.trim() : '';
+
       if (query.length < 3) {
         return res.status(200).json({}); // Do not search if less than 3 chars
       }

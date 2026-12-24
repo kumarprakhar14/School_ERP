@@ -5,16 +5,17 @@ import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
 import { createSchoolSchema, updateSchoolSchema, updateSchoolSettingsSchema } from '../validators/schoolSchemas.js';
+import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 
 // Admin routes for settings
-import { upload } from '../utils/cloudinary.js';
+import { uploadImage } from '../utils/cloudinary.js';
 router.get('/settings', schoolValidityMiddleware, roleMiddleware(['ADMIN']), getSchoolSettings);
-router.put('/settings', schoolValidityMiddleware, roleMiddleware(['ADMIN']), upload.single('logo'), validate({ body: updateSchoolSettingsSchema }), updateSchoolSettings);
+router.put('/settings', schoolValidityMiddleware, roleMiddleware(['ADMIN']), uploadImage.single('logo'), validate({ body: updateSchoolSettingsSchema }), updateSchoolSettings);
 
 // Super Admin routes for school CRUD
-router.get('/', roleMiddleware(['SUPER_ADMIN']), getSchools);
+router.get('/', roleMiddleware(['SUPER_ADMIN']), validate({ query: paginatedSearchQuerySchema }), getSchools);
 router.get('/:id', roleMiddleware(['SUPER_ADMIN']), getSchoolById);
 router.post('/', roleMiddleware(['SUPER_ADMIN']), validate({ body: createSchoolSchema }), createSchool);
 router.put('/:id', roleMiddleware(['SUPER_ADMIN']), validate({ body: updateSchoolSchema }), updateSchool);

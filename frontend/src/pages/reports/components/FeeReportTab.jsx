@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { reportsApi } from '../../../services/api/reports';
 import { Banknote, TrendingUp, TrendingDown, CreditCard, AlertOctagon } from 'lucide-react';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
@@ -9,21 +9,6 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
   const [defaulters, setDefaulters] = useState([]);
   const [defaultersPage, setDefaultersPage] = useState(1);
   const [defaultersHasMore, setDefaultersHasMore] = useState(true);
-
-  useEffect(() => {
-    fetchSummary();
-    if (defaultersPage !== 1) {
-      setDefaultersPage(1);
-    } else {
-      fetchDefaulters(1);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    if (defaultersPage > 1) {
-      fetchDefaulters(defaultersPage);
-    }
-  }, [defaultersPage]);
 
   const fetchSummary = async () => {
     try {
@@ -46,15 +31,28 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
       const res = await reportsApi.getFeeDefaulters({ ...filters, page: pageNum, limit: 10 });
       const { data, pagination } = res.data ? res : { data: res.data || res, pagination: res.pagination };
       if (pageNum === 1) {
-        setDefaulters(data || []);
+        setDefaulters(data);
       } else {
-        setDefaulters(prev => [...prev, ...(data || [])]);
+        setDefaulters(prev => [...prev, ...data]);
       }
       setDefaultersHasMore(pageNum < (pagination?.totalPages || 1));
     } catch (error) {
-      console.error(error);
+      onError(error);
     }
   };
+
+  useEffect(() => {
+    fetchSummary();
+    setDefaultersPage(1);
+    fetchDefaulters(1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
+
+  useEffect(() => {
+    if (defaultersPage > 1) {
+      fetchDefaulters(defaultersPage);
+    }
+  }, [defaultersPage]);
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
@@ -135,7 +133,7 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
               <p className="text-gray-500 text-sm text-center">No payment data available.</p>
             ) : (
               <div className="space-y-5">
-                {paymentMethods.sort((a, b) => b.amount - a.amount).map((pm, idx) => {
+                {[...paymentMethods].sort((a, b) => b.amount - a.amount).map((pm, idx) => {
                   const total = paymentMethods.reduce((sum, item) => sum + item.amount, 0);
                   const percent = total > 0 ? (pm.amount / total) * 100 : 0;
                   const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-purple-500', 'bg-amber-500', 'bg-pink-500'];

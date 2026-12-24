@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 
 export default function ProtectedRoute({ allowedRoles }) {
-  const { user, isInitialized, fetchProfile } = useAuthStore();
+  const { user, isInitialized, isLoggingOut, fetchProfile } = useAuthStore();
   const location = useLocation();
 
   useEffect(() => {
@@ -21,7 +21,13 @@ export default function ProtectedRoute({ allowedRoles }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={isLoggingOut ? undefined : { from: location }}
+        replace
+      />
+    );
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

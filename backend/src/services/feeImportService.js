@@ -1,10 +1,14 @@
-import xlsx from 'xlsx';
+import crypto from 'crypto';
 import prisma from '../utils/db.js';
 import { ValidationError, BadRequestError, NotFoundError } from '../errors/index.js';
+import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
 
-const findJobForSchool = async (jobId, schoolId) => {
+export const findJobForSchool = async (jobId, schoolId) => {
+  if (!schoolId) {
+    throw new BadRequestError('School context is required');
+  }
   const job = await prisma.importJob.findFirst({
-    where: schoolId ? { id: jobId, schoolId } : { id: jobId },
+    where: { id: jobId, schoolId },
   });
   if (!job) throw new NotFoundError('Import job not found');
   return job;
@@ -15,10 +19,7 @@ const findJobForSchool = async (jobId, schoolId) => {
  * Parses spreadsheet, creates ImportJob, stores parsed rows.
  */
 export const uploadFees = async (schoolId, fileBuffer, fileName) => {
-  const workbook = xlsx.read(fileBuffer, { type: 'buffer' });
-  const sheetName = workbook.SheetNames[0];
-  const sheet = workbook.Sheets[sheetName];
-  const data = xlsx.utils.sheet_to_json(sheet, { defval: '' });
+  const data = await parseSpreadsheet(fileBuffer, fileName);
 
   const totalRows = data.length;
 
@@ -216,24 +217,23 @@ export const matchFees = async (jobId, schoolId) => {
  */
 export const reconcileMatching = async (jobId, schoolId) => {
   const job = await findJobForSchool(jobId, schoolId);
+  if (!['MATCHED', 'AWAITING_RESOLUTION'].includes(job.status)) {
+    throw new BadRequestError('Invalid state for reconciliation');
+  }
 
   const { ambiguousRows, unmatchedRows } = job;
-  
-  // The resolvedRows are updated dynamically, so we compute remaining issues
-  // wait, unmatched and ambiguous rows don't decrease, they stay the same, but
-  // resolvedOverrides contains the resolutions. 
   const resolvedOverrides = job.resolvedOverrides || {};
   const resolvedCount = Object.keys(resolvedOverrides).length;
-  
+
   const totalIssues = ambiguousRows + unmatchedRows;
-  const unresolvedCount = totalIssues - resolvedCount;
+  const unresolvedCount = Math.max(0, totalIssues - resolvedCount);
 
   let newStatus = 'AWAITING_RESOLUTION';
   if (unresolvedCount === 0) {
-    newStatus = 'READY_FOR_PREVIEW'; // We can proceed to preview.
+    newStatus = 'READY_FOR_PREVIEW';
   }
 
-  const updatedJob = await prisma.importJob.update({
+  await prisma.importJob.update({
     where: { id: jobId },
     data: { status: newStatus, resolvedRows: resolvedCount },
   });
@@ -252,27 +252,50 @@ export const reconcileMatching = async (jobId, schoolId) => {
  * 5. Ambiguity Resolution
  */
 export const resolveAmbiguity = async (jobId, resolutions, schoolId) => {
-  // resolutions is an array of { rowNumber, resolvedStudentId }
   const job = await findJobForSchool(jobId, schoolId);
   if (job.status !== 'MATCHED' && job.status !== 'AWAITING_RESOLUTION') {
     throw new BadRequestError('Invalid state for resolution');
   }
 
-  const studentIds = [...new Set(resolutions.map(r => r.resolvedStudentId).filter(Boolean))];
-  if (studentIds.length > 0) {
-    const validStudents = await prisma.user.findMany({
-      where: { id: { in: studentIds }, schoolId: job.schoolId, role: 'STUDENT' },
-      select: { id: true },
-    });
-    if (validStudents.length !== studentIds.length) {
-      throw new BadRequestError('One or more resolved students do not belong to this school');
+  const data = job.spreadsheetData || [];
+  const matchingData = job.matchingData || [];
+  const maxRowNumber = data.length + 1;
+  const resolvableRowNumbers = new Set(
+    matchingData
+      .filter((m) => m.status === 'AMBIGUOUS' || m.status === 'UNMATCHED')
+      .map((m) => m.rowNumber)
+  );
+
+  for (const r of resolutions) {
+    if (!Number.isInteger(r.rowNumber) || r.rowNumber < 2 || r.rowNumber > maxRowNumber) {
+      throw new BadRequestError(`Invalid row number: ${r.rowNumber}`);
+    }
+    if (!resolvableRowNumbers.has(r.rowNumber)) {
+      throw new BadRequestError(`Row ${r.rowNumber} is not an ambiguous or unmatched row`);
+    }
+    if (!r.resolvedStudentId || typeof r.resolvedStudentId !== 'string' || !r.resolvedStudentId.trim()) {
+      throw new BadRequestError(`Row ${r.rowNumber} requires a valid student ID`);
     }
   }
 
-  const currentOverrides = job.resolvedOverrides || {};
-  
+  const studentIds = [...new Set(resolutions.map(r => r.resolvedStudentId.trim()))];
+  const validStudents = await prisma.user.findMany({
+    where: {
+      id: { in: studentIds },
+      schoolId: job.schoolId,
+      role: 'STUDENT',
+      isActive: true,
+      isArchived: false,
+    },
+    select: { id: true },
+  });
+  if (validStudents.length !== studentIds.length) {
+    throw new BadRequestError('One or more resolved students are inactive or do not belong to this school');
+  }
+
+  const currentOverrides = { ...(job.resolvedOverrides || {}) };
   resolutions.forEach((res) => {
-    currentOverrides[res.rowNumber] = res.resolvedStudentId;
+    currentOverrides[String(res.rowNumber)] = res.resolvedStudentId.trim();
   });
 
   await prisma.importJob.update({
@@ -316,8 +339,8 @@ export const getAmbiguousRows = async (jobId, schoolId) => {
  */
 export const previewFees = async (jobId, schoolId) => {
   const job = await findJobForSchool(jobId, schoolId);
-  if (job.status !== 'READY_FOR_PREVIEW' && job.status !== 'MATCHED') {
-     // If there were no unmatched rows, it might be MATCHED. Let's allow READY_FOR_PREVIEW and MATCHED and AWAITING_RESOLUTION(if resolvedCount == totalIssues)
+  if (!['READY_FOR_PREVIEW', 'MATCHED', 'AWAITING_RESOLUTION'].includes(job.status)) {
+    throw new BadRequestError(`Invalid state for preview: ${job.status}`);
   }
 
   const data = job.spreadsheetData || [];
@@ -403,6 +426,18 @@ export const confirmFees = async (jobId, adminUserId, schoolId) => {
     throw new BadRequestError('Import not ready for confirmation. Please run preview first.');
   }
 
+  const claim = await prisma.importJob.updateMany({
+    where: {
+      id: jobId,
+      schoolId: job.schoolId,
+      status: 'READY_FOR_CONFIRMATION',
+    },
+    data: { status: 'PROCESSING' },
+  });
+  if (claim.count !== 1) {
+    throw new BadRequestError('Import job is already being processed or not ready for confirmation.');
+  }
+
   const data = job.spreadsheetData || [];
   const matchingData = job.matchingData || [];
   const overrides = job.resolvedOverrides || {};
@@ -419,6 +454,9 @@ export const confirmFees = async (jobId, adminUserId, schoolId) => {
         let studentId = match?.matchedStudentId;
         if (overrides[rowNumber]) {
           studentId = overrides[rowNumber];
+        }
+        if (!studentId) {
+          throw new BadRequestError(`Row ${rowNumber} is not resolved to a student.`);
         }
 
         const totalFee = Math.round(parseFloat(row['Total Fee']) * 100);

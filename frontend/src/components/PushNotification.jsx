@@ -1,7 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Bell, BellOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import usePushNotification from '../hooks/usePushNotification';
+
+function computeShouldShow({ isSupported, isSubscribed, permission, dismissed }) {
+  if (!isSupported || isSubscribed || dismissed) return false;
+  if (permission === 'denied') return true;
+  if (permission !== 'default' && permission !== 'granted') return false;
+
+  const dismissStateStr = localStorage.getItem('notificationBannerDismissState');
+  if (!dismissStateStr) return true;
+
+  try {
+    const dismissState = JSON.parse(dismissStateStr);
+    const { count, lastDismissedAt } = dismissState;
+    const daysSinceDismiss = (Date.now() - lastDismissedAt) / (1000 * 60 * 60 * 24);
+    if (count === 1 && daysSinceDismiss >= 7) return true;
+    if (count === 2 && daysSinceDismiss >= 30) return true;
+    return false;
+  } catch {
+    localStorage.removeItem('notificationBannerDismissState');
+    return true;
+  }
+}
 
 /**
  * Push Notification Permission UI
@@ -11,53 +32,13 @@ import usePushNotification from '../hooks/usePushNotification';
  */
 export default function PushNotification() {
   const { isSupported, isSubscribed, permission, isLoading, subscribe } = usePushNotification();
-  const [shouldShow, setShouldShow] = useState(false);
-
-  useEffect(() => {
-    if (!isSupported) return;
-
-    if (permission === 'granted' || isSubscribed) {
-      setShouldShow(false);
-      return;
-    }
-
-    if (permission === 'denied') {
-      setShouldShow(true);
-      return;
-    }
-
-    if (permission === 'default') {
-      const dismissStateStr = localStorage.getItem('notificationBannerDismissState');
-      if (!dismissStateStr) {
-        setShouldShow(true);
-        return;
-      }
-
-      try {
-        const dismissState = JSON.parse(dismissStateStr);
-        const { count, lastDismissedAt } = dismissState;
-        const daysSinceDismiss = (Date.now() - lastDismissedAt) / (1000 * 60 * 60 * 24);
-
-        if (count === 1 && daysSinceDismiss >= 7) {
-          setShouldShow(true);
-        } else if (count === 2 && daysSinceDismiss >= 30) {
-          setShouldShow(true);
-        } else if (count >= 3) {
-          setShouldShow(false);
-        } else {
-          setShouldShow(false);
-        }
-      } catch (e) {
-        localStorage.removeItem('notificationBannerDismissState');
-        setShouldShow(true);
-      }
-    }
-  }, [isSupported, isSubscribed, permission]);
+  const [dismissed, setDismissed] = useState(false);
+  const shouldShow = computeShouldShow({ isSupported, isSubscribed, permission, dismissed });
 
   if (!shouldShow) return null;
 
   const handleDismiss = () => {
-    setShouldShow(false);
+    setDismissed(true);
     
     if (permission === 'default') {
       const dismissStateStr = localStorage.getItem('notificationBannerDismissState');
@@ -66,7 +47,9 @@ export default function PushNotification() {
         try {
           const dismissState = JSON.parse(dismissStateStr);
           count = dismissState.count + 1;
-        } catch (e) {}
+        } catch {
+          count = 1;
+        }
       }
       localStorage.setItem('notificationBannerDismissState', JSON.stringify({
         count,
@@ -79,7 +62,7 @@ export default function PushNotification() {
     const result = await subscribe();
     if (result.success) {
       toast.success('Notifications enabled successfully!');
-      setShouldShow(false);
+      setDismissed(true);
     } else {
       toast.error(result.message || 'Failed to enable notifications.');
     }
@@ -104,7 +87,7 @@ export default function PushNotification() {
             How to Enable
           </button>
           <button
-            onClick={() => setShouldShow(false)}
+            onClick={() => setDismissed(true)}
             className="text-red-400 hover:text-red-700 transition-colors p-1"
             title="Dismiss"
           >

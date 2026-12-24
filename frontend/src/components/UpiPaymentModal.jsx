@@ -4,7 +4,7 @@ import { X, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import api from '../lib/api';
 import { toast } from 'sonner';
 
-export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
+export default function UpiPaymentModal({ invoiceId, expectedAmountPaise = null, onClose, onSuccess }) {
   const [step, setStep] = useState(1); // 1: QR, 2: Submit
   const [loading, setLoading] = useState(true);
   const [qrData, setQrData] = useState(null);
@@ -13,53 +13,95 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
   const [utr, setUtr] = useState('');
   const [screenshot, setScreenshot] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile] = useState(() => {
+    const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+    if (/android|ipad|playbook|silk/i.test(userAgent) || /iphone|ipod/i.test(userAgent)) {
+      return true;
+    }
+    return ('ontouchstart' in window) && window.innerWidth <= 768;
+  });
 
-  const fetchUri = async () => {
+  const validateUpiUri = (uri, expectedPaise) => {
+    if (typeof uri !== 'string' || !uri.startsWith('upi://pay?')) return false;
     try {
-      const res = await api.get(`/fees/upi/${invoiceId}/uri`);
-      setQrData(res.data);
-      const url = await QRCode.toDataURL(res.data.uri, {
-        width: 250,
-        margin: 2,
-        color: {
-          dark: '#000000',
-          light: '#ffffff'
-        }
-      });
-      setQrImageUrl(url);
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to generate UPI QR. Ensure school UPI settings are configured.');
-      onClose();
-    } finally {
-      setLoading(false);
+      const queryPart = uri.slice('upi://pay?'.length);
+      const params = new URLSearchParams(queryPart);
+      const pa = params.get('pa');
+      const am = params.get('am');
+      if (!pa || !pa.includes('@')) return false;
+      if (expectedPaise != null && am !== (expectedPaise / 100).toFixed(2)) return false;
+      return true;
+    } catch {
+      return false;
     }
   };
 
   useEffect(() => {
-    const checkMobile = () => {
-      const userAgent = navigator.userAgent || navigator.vendor || window.opera;
-      if (/android|ipad|playbook|silk/i.test(userAgent) || /iphone|ipod/i.test(userAgent)) {
-        return true;
+    let cancelled = false;
+
+    const loadUri = async () => {
+      setLoading(true);
+      setQrData(null);
+      setQrImageUrl('');
+      try {
+        const res = await api.get(`/fees/upi/${invoiceId}/uri`);
+        if (cancelled) return;
+        const amountToVerify = expectedAmountPaise ?? res.data?.amount;
+        if (
+          expectedAmountPaise != null &&
+          res.data?.amount != null &&
+          Number(res.data.amount) !== Number(expectedAmountPaise)
+        ) {
+          throw new Error('Invoice amount changed. Please refresh and try again.');
+        }
+        if (!validateUpiUri(res.data?.uri, amountToVerify)) {
+          throw new Error('Invalid UPI payment URI returned by server.');
+        }
+        setQrData(res.data);
+        const url = await QRCode.toDataURL(res.data.uri, {
+          width: 250,
+          margin: 2,
+          color: {
+            dark: '#000000',
+            light: '#ffffff'
+          }
+        });
+        if (!cancelled) {
+          setQrImageUrl(url);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(error.response?.data?.message || error.message || 'Failed to generate UPI QR. Ensure school UPI settings are configured.');
+          onClose();
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-      // Also check for touch capability + narrow screen as fallback for some tablets
-      return ('ontouchstart' in window) && window.innerWidth <= 768;
     };
-    setIsMobile(checkMobile());
-    fetchUri();
+
+    if (invoiceId) {
+      loadUri();
+    }
+
+    return () => {
+      cancelled = true;
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [invoiceId, expectedAmountPaise]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!utr.trim()) {
+    const trimmedUtr = utr.trim();
+    if (!trimmedUtr) {
       toast.error('UTR is required');
       return;
     }
 
     setSubmitting(true);
     const formData = new FormData();
-    formData.append('utr', utr);
+    formData.append('utr', trimmedUtr);
     if (screenshot) {
       formData.append('screenshot', screenshot);
     }
@@ -186,7 +228,7 @@ export default function UpiPaymentModal({ invoiceId, onClose, onSuccess }) {
                     <input 
                       type="file" 
                       className="hidden" 
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       onChange={(e) => setScreenshot(e.target.files[0])}
                     />
                   </label>

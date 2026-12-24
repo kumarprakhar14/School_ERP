@@ -130,8 +130,8 @@ const getTimeTable = async (req, res, next) => {
       if (!profile || !profile.sectionId) return res.json([]);
       where.sectionId = profile.sectionId;
     }
-    // For teachers, restrict to their own profile if not admin
-    if (req.user.role === 'TEACHER' && !teacherId) {
+    // For teachers, always restrict to their own profile regardless of query teacherId
+    if (req.user.role === 'TEACHER') {
       const profile = await prisma.teacherProfile.findUnique({ where: { userId: req.user.userId } });
       if (!profile) return res.json([]);
       where.teacherId = profile.id;
@@ -156,39 +156,26 @@ const getTimeTable = async (req, res, next) => {
   }
 };
 
-// Fix 5: Verify all referenced IDs belong to user's school
+const verifyTimeTableReferences = async (db, schoolId, { classId, sectionId, subjectId, teacherId, periodId }) => {
+  const [section, subject, period, teacher] = await Promise.all([
+    db.section.findFirst({ where: { id: sectionId, classId, class: { schoolId } } }),
+    db.subject.findFirst({ where: { id: subjectId, schoolId } }),
+    db.period.findFirst({ where: { id: periodId, schoolId } }),
+    db.teacherProfile.findFirst({ where: { id: teacherId, user: { schoolId } } }),
+  ]);
+
+  if (!section) throw new ForbiddenError('The specified class or section does not belong to your school');
+  if (!subject) throw new ForbiddenError('The specified subject does not belong to your school');
+  if (!period) throw new ForbiddenError('The specified period does not belong to your school');
+  if (!teacher) throw new ForbiddenError('The specified teacher does not belong to your school');
+};
+
 const createTimeTableEntry = async (req, res, next) => {
   try {
     const { classId, sectionId, subjectId, teacherId, periodId, dayOfWeek } = req.body;
     const schoolId = req.user.schoolId;
 
-    // Verify classId and sectionId belong to user's school
-    const section = await prisma.section.findFirst({ 
-      where: { id: sectionId, classId, class: { schoolId } } 
-    });
-    if (!section) {
-      throw new ForbiddenError('The specified class or section does not belong to your school');
-    }
-
-    // Fix 5: Verify subjectId belongs to user's school
-    const subject = await prisma.subject.findFirst({ where: { id: subjectId, schoolId } });
-    if (!subject) {
-      throw new ForbiddenError('The specified subject does not belong to your school');
-    }
-
-    // Fix 5: Verify periodId belongs to user's school
-    const period = await prisma.period.findFirst({ where: { id: periodId, schoolId } });
-    if (!period) {
-      throw new ForbiddenError('The specified period does not belong to your school');
-    }
-
-    // Fix 5: Verify teacherId belongs to user's school
-    const teacher = await prisma.teacherProfile.findFirst({
-      where: { id: teacherId, user: { schoolId } }
-    });
-    if (!teacher) {
-      throw new ForbiddenError('The specified teacher does not belong to your school');
-    }
+    await verifyTimeTableReferences(prisma, schoolId, { classId, sectionId, subjectId, teacherId, periodId });
 
     const entry = await prisma.timeTableEntry.create({
       data: { classId, sectionId, subjectId, teacherId, periodId, dayOfWeek },
@@ -201,6 +188,42 @@ const createTimeTableEntry = async (req, res, next) => {
       }
     });
     res.status(201).json(entry);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Atomic update inside transaction so a 409 Conflict never loses the existing slot
+const updateTimeTableEntry = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { classId, sectionId, subjectId, teacherId, periodId, dayOfWeek } = req.body;
+    const schoolId = req.user.schoolId;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const existing = await tx.timeTableEntry.findFirst({
+        where: { id, class: { schoolId } },
+      });
+      if (!existing) {
+        throw new ForbiddenError('The specified timetable entry does not belong to your school');
+      }
+
+      await verifyTimeTableReferences(tx, schoolId, { classId, sectionId, subjectId, teacherId, periodId });
+
+      return tx.timeTableEntry.update({
+        where: { id },
+        data: { classId, sectionId, subjectId, teacherId, periodId, dayOfWeek },
+        include: {
+          subject: true,
+          period: true,
+          teacher: { include: { user: { select: { name: true } } } },
+          class: true,
+          section: true,
+        },
+      });
+    });
+
+    res.json(updated);
   } catch (error) {
     next(error);
   }
@@ -229,5 +252,5 @@ const deleteTimeTableEntry = async (req, res, next) => {
 
 export { getSubjects, createSubject, deleteSubject,
   getPeriods, createPeriod, updatePeriod, deletePeriod,
-  getTimeTable, createTimeTableEntry, deleteTimeTableEntry
+  getTimeTable, createTimeTableEntry, updateTimeTableEntry, deleteTimeTableEntry
  };

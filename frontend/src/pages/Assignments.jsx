@@ -1,9 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../lib/api';
 import { unwrapPaginated } from '../lib/unwrapPaginated';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import { BookOpen, Plus, FileText, Calendar } from 'lucide-react';
+
+const getSafeHref = (url) => {
+  try {
+    const parsed = new URL(String(url || '').trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function Assignments() {
   const { user } = useAuthStore();
@@ -36,20 +45,13 @@ export default function Assignments() {
       try {
         const res = await api.get(`/assignments/${assignmentId}/submissions`);
         setSubmissionsMap(prev => ({ ...prev, [assignmentId]: res.data }));
-      } catch (error) {
+      } catch {
         toast.error('Failed to load submissions');
       } finally {
         setLoadingSubmissions(false);
       }
     }
   };
-
-  useEffect(() => {
-    fetchAssignments();
-    if (user?.role === 'TEACHER' || user?.role === 'ADMIN') {
-      fetchClasses();
-    }
-  }, [user]);
 
   const fetchAssignments = async () => {
     setLoading(true);
@@ -71,6 +73,13 @@ export default function Assignments() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchAssignments();
+    if (user?.role === 'TEACHER' || user?.role === 'ADMIN') {
+      fetchClasses();
+    }
+  }, [user]);
 
   const handleCreateAssignment = async (e) => {
     e.preventDefault();
@@ -96,10 +105,14 @@ export default function Assignments() {
 
   const handleSubmitAssignment = async (e) => {
     e.preventDefault();
+    if (!submitFile && !submitUrl.trim()) {
+      toast.error('Please upload a file or provide a submission URL.');
+      return;
+    }
     setSubmitting(true);
     const data = new FormData();
     if (submitFile) data.append('file', submitFile);
-    if (submitUrl) data.append('fileUrl', submitUrl);
+    if (submitUrl.trim()) data.append('fileUrl', submitUrl.trim());
 
     try {
       await api.post(`/assignments/${showSubmitModal}/submit`, data, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -108,7 +121,7 @@ export default function Assignments() {
       setSubmitUrl('');
       fetchAssignments();
       toast.success('Assignment submitted successfully');
-    } catch (error) {
+    } catch {
       toast.error('Failed to submit assignment');
     } finally {
       setSubmitting(false);
@@ -159,8 +172,8 @@ export default function Assignments() {
                   {assign.teacher?.name ? `By ${assign.teacher.name} • ` : ''}Class {assign.section?.class?.name || assign.class?.name || 'N/A'} {assign.section ? `(${assign.section.name})` : ''}
                 </div>
                 
-                {assign.fileUrl && (
-                  <a href={assign.fileUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center">
+                {getSafeHref(assign.fileUrl) && (
+                  <a href={getSafeHref(assign.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center">
                     <FileText className="w-4 h-4 mr-1" /> View Resource
                   </a>
                 )}
@@ -210,9 +223,13 @@ export default function Assignments() {
                                 <p className="text-sm font-bold text-gray-900">{sub.student?.name}</p>
                                 <p className="text-xs text-gray-500 font-mono">{sub.student?.erpId}</p>
                               </div>
-                              <a href={sub.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex items-center">
-                                <FileText className="w-3 h-3 mr-1" /> View
-                              </a>
+                              {getSafeHref(sub.fileUrl) ? (
+                                <a href={getSafeHref(sub.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex items-center">
+                                  <FileText className="w-3 h-3 mr-1" /> View
+                                </a>
+                              ) : (
+                                <span className="text-xs text-gray-400 italic">Invalid URL</span>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -258,7 +275,7 @@ export default function Assignments() {
                 {formData.classId && classes.find(c => c.id === formData.classId)?.sections?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
 
-              <input type="file" onChange={e=>setFormData({...formData, file: e.target.files[0]})} className="w-full p-2 border rounded-xl text-sm" />
+              <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setFormData({...formData, file: e.target.files[0]})} className="w-full p-2 border rounded-xl text-sm" />
               
               <div className="flex justify-end space-x-2 pt-4">
                 <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 bg-gray-100 rounded-xl text-sm">Cancel</button>
@@ -279,10 +296,10 @@ export default function Assignments() {
             <form onSubmit={handleSubmitAssignment} className="p-5 space-y-4">
               <input type="url" placeholder="Paste URL (Google Drive, Docs, etc.)" value={submitUrl} onChange={e=>setSubmitUrl(e.target.value)} className="w-full p-2.5 border rounded-xl text-sm" />
               <div className="text-center text-sm font-medium text-gray-500">OR</div>
-              <input type="file" onChange={e=>setSubmitFile(e.target.files[0])} className="w-full p-2 border rounded-xl text-sm" />
+              <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setSubmitFile(e.target.files[0])} className="w-full p-2 border rounded-xl text-sm" />
               
               <div className="flex justify-end space-x-2 pt-4">
-                <button type="button" onClick={() => setShowSubmitModal(null)} className="px-4 py-2 bg-gray-100 rounded-xl text-sm font-medium">Cancel</button>
+                <button type="button" onClick={() => { setShowSubmitModal(null); setSubmitFile(null); setSubmitUrl(''); }} className="px-4 py-2 bg-gray-100 rounded-xl text-sm font-medium">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium disabled:opacity-50">{submitting ? 'Submitting...' : 'Turn In'}</button>
               </div>
             </form>

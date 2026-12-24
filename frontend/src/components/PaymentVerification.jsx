@@ -14,10 +14,6 @@ export default function PaymentVerification() {
   
   const [verifyConfirm, setVerifyConfirm] = useState({ isOpen: false, payment: null, action: null });
 
-  useEffect(() => {
-    fetchPendingPayments(page);
-  }, [page]);
-
   const fetchPendingPayments = async (pageNum = 1) => {
     if (pageNum === 1) setLoading(true);
     try {
@@ -37,6 +33,10 @@ export default function PaymentVerification() {
     }
   };
 
+  useEffect(() => {
+    fetchPendingPayments(page);
+  }, [page]);
+
   const handleVerify = async () => {
     try {
       const { payment, action } = verifyConfirm;
@@ -51,10 +51,11 @@ export default function PaymentVerification() {
   };
 
   const filteredPayments = payments.filter(p => {
+    const q = search.toLowerCase();
     return (
-      p.invoice?.student?.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.invoice?.student?.erpId.toLowerCase().includes(search.toLowerCase()) ||
-      p.utr?.toLowerCase().includes(search.toLowerCase())
+      p.invoice?.student?.name?.toLowerCase().includes(q) ||
+      p.invoice?.student?.erpId?.toLowerCase().includes(q) ||
+      p.utr?.toLowerCase().includes(q)
     );
   });
 

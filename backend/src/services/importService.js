@@ -1,26 +1,23 @@
-import xlsx from 'xlsx';
 import prisma from '../utils/db.js';
-import crypto from 'crypto';
 import { generateBatchErpIds } from './erpService.js';
+import { assertUserQuotaInTx } from './userQuotaService.js';
 import bcrypt from 'bcryptjs';
+import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
 
-const parseExcel = (buffer) => {
-  const workbook = xlsx.read(buffer, { type: 'buffer' });
-  const sheetName = workbook.SheetNames[0];
-  const sheet = workbook.Sheets[sheetName];
-  const data = xlsx.utils.sheet_to_json(sheet, { defval: '' });
-  return data;
+const neutralizeCsvCell = (value) => {
+  const str = String(value ?? '');
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
 };
 
 const buildErrorReport = (errors) => {
   // errors: Array of { row: number, field: string, error: string }
   let csv = 'Row,Field,Error\n';
   errors.forEach(e => {
-    // Basic CSV escaping
-    const row = e.row;
-    const field = `"${String(e.field).replace(/"/g, '""')}"`;
+    const row = neutralizeCsvCell(e.row);
+    const safeField = neutralizeCsvCell(e.field);
+    const field = `"${safeField.replace(/"/g, '""')}"`;
     // Replace newlines with spaces so Excel doesn't hide the text
-    const errString = String(e.error || '').replace(/\r?\n|\r/g, ' ');
+    const errString = neutralizeCsvCell(String(e.error || '').replace(/\r?\n|\r/g, ' '));
     const err = `"${errString.replace(/"/g, '""')}"`;
     csv += `${row},${field},${err}\n`;
   });
@@ -28,7 +25,7 @@ const buildErrorReport = (errors) => {
 };
 
 const importStudents = async (schoolId, fileBuffer) => {
-  const data = parseExcel(fileBuffer);
+  const data = await parseSpreadsheet(fileBuffer);
   const errors = [];
   const validRows = [];
   
@@ -58,8 +55,9 @@ const importStudents = async (schoolId, fileBuffer) => {
 
     if (!name) errors.push({ row: rowNum, field: 'Student Name', error: 'Required field missing' });
     if (!className) errors.push({ row: rowNum, field: 'Class', error: 'Required field missing' });
+    if (!sectionName) errors.push({ row: rowNum, field: 'Section', error: 'Required field missing' });
 
-    if (name && className) {
+    if (name && className && sectionName) {
       validRows.push({
         name,
         className,
@@ -78,6 +76,10 @@ const importStudents = async (schoolId, fileBuffer) => {
   try {
     await prisma.$transaction(async (tx) => {
       const school = await tx.school.findUnique({ where: { id: schoolId } });
+      if (!school) {
+        throw new Error('School not found');
+      }
+      await assertUserQuotaInTx(tx, schoolId, 'STUDENT', validRows.length);
       const erpIds = await generateBatchErpIds(tx, schoolId, school.code, validRows.length);
       const passwordHash = await bcrypt.hash('password123', 10);
       
@@ -144,7 +146,7 @@ const importStudents = async (schoolId, fileBuffer) => {
 };
 
 const importTeachers = async (schoolId, fileBuffer) => {
-  const data = parseExcel(fileBuffer);
+  const data = await parseSpreadsheet(fileBuffer);
   const errors = [];
   const validRows = [];
   
@@ -202,6 +204,10 @@ const importTeachers = async (schoolId, fileBuffer) => {
   try {
     await prisma.$transaction(async (tx) => {
       const school = await tx.school.findUnique({ where: { id: schoolId } });
+      if (!school) {
+        throw new Error('School not found');
+      }
+      await assertUserQuotaInTx(tx, schoolId, 'TEACHER', validRows.length);
       const erpIds = await generateBatchErpIds(tx, schoolId, school.code, validRows.length);
       const passwordHash = await bcrypt.hash('password123', 10);
 
@@ -279,5 +285,6 @@ const importTeachers = async (schoolId, fileBuffer) => {
 
 
 export { importStudents,
-  importTeachers
+  importTeachers,
+  buildErrorReport
  };

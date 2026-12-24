@@ -1,4 +1,3 @@
-import React from 'react';
 import { 
   Bell, Send, User, Clock, CheckCircle, Calendar, 
   FileText, Activity, ListTodo, Edit, Trash2, X

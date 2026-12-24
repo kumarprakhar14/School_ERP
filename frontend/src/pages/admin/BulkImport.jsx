@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
@@ -33,7 +33,8 @@ export default function BulkImport() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (error) {
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch {
       toast.error('Failed to download template');
     }
   };
@@ -71,14 +72,17 @@ export default function BulkImport() {
       const duration = ((Date.now() - startTime) / 1000).toFixed(1);
       
       if (error.response && error.response.status === 400 && error.response.data) {
-        // Validation failed, backend sends CSV string
-        const csvString = error.response.data;
-        setResult({
-          success: false,
-          csvString: csvString,
-          duration: duration
-        });
-        toast.error('Validation failed. Please review the error report.');
+        if (typeof error.response.data === 'string') {
+          // Validation failed, backend sends CSV string
+          setResult({
+            success: false,
+            csvString: error.response.data,
+            duration: duration
+          });
+          toast.error('Validation failed. Please review the error report.');
+        } else {
+          toast.error(error.response.data.message || 'Validation failed.');
+        }
       } else {
         toast.error('An unexpected error occurred during import.');
       }
@@ -97,6 +101,7 @@ export default function BulkImport() {
     document.body.appendChild(link);
     link.click();
     link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   };
 
   return (
@@ -161,7 +166,7 @@ export default function BulkImport() {
               >
                 <input 
                   type="file" 
-                  accept=".xlsx, .xls, .csv" 
+                  accept=".xlsx, .csv" 
                   onChange={handleFileChange}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 />
@@ -179,7 +184,7 @@ export default function BulkImport() {
                   ) : (
                     <div>
                       <p className="text-lg font-semibold text-gray-900 mb-1">Click or drag file to this area to upload</p>
-                      <p className="text-sm text-gray-500">Support for single .xlsx, .xls, or .csv upload.</p>
+                      <p className="text-sm text-gray-500">Support for single .xlsx or .csv upload (max 5 MB).</p>
                     </div>
                   )}
                 </div>

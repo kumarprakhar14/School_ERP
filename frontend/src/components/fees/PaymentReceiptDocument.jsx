@@ -1,4 +1,3 @@
-import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 
 const styles = StyleSheet.create({
@@ -63,7 +62,6 @@ const PaymentReceiptDocument = ({ data, qrUrl }) => {
     paymentMode,
     referenceNo,
     utr,
-    paidAt,
     createdAt,
     remarks,
     status,
@@ -74,7 +72,7 @@ const PaymentReceiptDocument = ({ data, qrUrl }) => {
   const student = invoice?.student;
   const isSuccess = status === 'SUCCESS';
   
-  const statusText = isSuccess ? 'PAYMENT SUCCESSFUL' : status.replace('_', ' ');
+  const statusText = isSuccess ? 'PAYMENT SUCCESSFUL' : String(status || 'PENDING').replace(/_/g, ' ');
 
   const formatAmount = (amt) => `Rs. ${(amt / 100).toFixed(2)}`;
 

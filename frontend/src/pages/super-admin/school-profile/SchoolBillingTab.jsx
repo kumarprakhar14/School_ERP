@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { CreditCard, Loader2, PlayCircle, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import api from '../../../lib/api';
 import { toast } from 'sonner';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
 
-export default function SchoolBillingTab({ schoolId }) {
+export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
   const [orders, setOrders] = useState([]);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +34,7 @@ export default function SchoolBillingTab({ schoolId }) {
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
       if (pageNum === 1) setPlans(plansRes.data);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load billing data');
     } finally {
       setLoading(false);
@@ -68,6 +68,7 @@ export default function SchoolBillingTab({ schoolId }) {
       toast.success(`Payment simulation ${result.toLowerCase()} recorded`);
       setSimulateModal({ isOpen: false, orderId: null });
       refreshData();
+      if (onBillingUpdated) onBillingUpdated();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to simulate payment');
     }
@@ -214,8 +215,7 @@ export default function SchoolBillingTab({ schoolId }) {
           onCancel={() => setSimulateModal({ isOpen: false, orderId: null })}
           confirmText="Simulate SUCCESS"
           cancelText="Cancel"
-          icon={PlayCircle}
-          confirmColor="bg-green-600 hover:bg-green-700 text-white"
+          isDestructive={false}
         />
       )}
     </div>

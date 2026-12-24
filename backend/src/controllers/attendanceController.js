@@ -1,15 +1,74 @@
 import prisma from '../utils/db.js';
-import { AppError, ForbiddenError } from '../errors/index.js';
+import { AppError, BadRequestError, ForbiddenError } from '../errors/index.js';
+import academicCalendarService from '../services/academicCalendarService.js';
 
-// Helper to verify a sectionId belongs to the user's school
+const parseUtcDayRange = (dateInput) => {
+  let start;
+  if (typeof dateInput === 'string') {
+    const trimmed = dateInput.trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (match) {
+      const y = Number(match[1]);
+      const m = Number(match[2]);
+      const d = Number(match[3]);
+      start = new Date(Date.UTC(y, m - 1, d));
+      if (start.getUTCFullYear() !== y || start.getUTCMonth() !== m - 1 || start.getUTCDate() !== d) {
+        throw new BadRequestError('Invalid date format');
+      }
+      return { start, next: new Date(Date.UTC(y, m - 1, d + 1)) };
+    }
+  }
+  const parsed = new Date(dateInput);
+  if (isNaN(parsed.getTime())) {
+    throw new BadRequestError('Invalid date format');
+  }
+  start = new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
+  const next = new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate() + 1));
+  return { start, next };
+};
+
+// Helper to verify a sectionId belongs to the user's school (and teacher is assigned to it if role === 'TEACHER')
 const verifySectionBelongsToSchool = async (sectionId, schoolId) => {
   const section = await prisma.section.findFirst({
-    where: { id: sectionId, class: { schoolId } }
+    where: { id: sectionId, isArchived: false, class: { schoolId, isArchived: false } }
   });
   if (!section) {
     throw new ForbiddenError('The specified section does not belong to your school');
   }
   return section;
+};
+
+const verifyTeacherSectionAccess = async (req, sectionId) => {
+  if (req.user.role !== 'TEACHER') return;
+  const teacherProfile = await prisma.teacherProfile.findUnique({
+    where: { userId: req.user.userId },
+    select: { id: true },
+  });
+  if (!teacherProfile) {
+    throw new ForbiddenError('You are not assigned to this section');
+  }
+  const [assignment, timetableSlot] = await Promise.all([
+    prisma.teacherAssignment.findFirst({
+      where: { teacherId: teacherProfile.id, sectionId },
+      select: { id: true },
+    }),
+    prisma.timeTableEntry.findFirst({
+      where: { teacherId: teacherProfile.id, sectionId },
+      select: { id: true },
+    }),
+  ]);
+  if (!assignment && !timetableSlot) {
+    throw new ForbiddenError('You are not assigned to mark or modify attendance for this section');
+  }
+};
+
+const ensureWorkingDay = async (schoolId, targetDate, action = 'mark') => {
+  const calendarStatus = await academicCalendarService.getEffectiveStatus(schoolId, targetDate);
+  if (calendarStatus.status !== 'WORKING') {
+    const label = calendarStatus.status === 'VACATION' ? 'during vacation' : 'on a holiday';
+    const reasonSuffix = calendarStatus.reason ? ` (${calendarStatus.reason})` : '';
+    throw new BadRequestError(`Cannot ${action} attendance ${label}${reasonSuffix}.`);
+  }
 };
 
 // TEACHER/ADMIN: Mark attendance
@@ -19,11 +78,27 @@ const markAttendance = async (req, res, next) => {
     const schoolId = req.user.schoolId;
 
     await verifySectionBelongsToSchool(sectionId, schoolId);
+    await verifyTeacherSectionAccess(req, sectionId);
 
-    const existingDate = new Date(date);
-    existingDate.setHours(0,0,0,0);
-    const nextDate = new Date(existingDate);
-    nextDate.setDate(nextDate.getDate() + 1);
+    const uniqueStudentIds = [...new Set(records.map((r) => r.studentId))];
+    const validStudents = await prisma.user.findMany({
+      where: {
+        id: { in: uniqueStudentIds },
+        schoolId,
+        role: 'STUDENT',
+        isActive: true,
+        isArchived: false,
+        studentProfile: { sectionId },
+      },
+      select: { id: true },
+    });
+    if (validStudents.length !== uniqueStudentIds.length) {
+      throw new ForbiddenError('One or more students do not belong to the specified section or school');
+    }
+
+    const { start: existingDate, next: nextDate } = parseUtcDayRange(date);
+
+    await ensureWorkingDay(schoolId, existingDate, 'mark');
 
     const whereClause = {
       sectionId,
@@ -67,6 +142,7 @@ const markAttendance = async (req, res, next) => {
 // ANY ROLE: Get attendance
 const getAttendance = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { sectionId, date, studentId } = req.query;
     const schoolId = req.user.schoolId;
 
@@ -77,10 +153,7 @@ const getAttendance = async (req, res, next) => {
     if (sectionId) whereClause.sectionId = sectionId;
 
     if (date) {
-      const targetDate = new Date(date);
-      targetDate.setHours(0,0,0,0);
-      const nextDate = new Date(targetDate);
-      nextDate.setDate(nextDate.getDate() + 1);
+      const { start: targetDate, next: nextDate } = parseUtcDayRange(date);
       whereClause.date = { gte: targetDate, lt: nextDate };
     }
 
@@ -90,10 +163,10 @@ const getAttendance = async (req, res, next) => {
       whereClause.studentId = studentId;
     }
 
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const orderBy = [{ date: 'desc' }, { id: 'asc' }];
     let where = whereClause;
     if (q) {
@@ -119,17 +192,19 @@ const getAttendance = async (req, res, next) => {
   }
 };
 
-const updateAttendanceState = async (req, res, next, stateUpdate) => {
+const updateAttendanceState = async (req, res, next, stateUpdate, { workingDayAction = null } = {}) => {
   try {
     const { sectionId, date } = req.body;
     const schoolId = req.user.schoolId;
 
     await verifySectionBelongsToSchool(sectionId, schoolId);
+    await verifyTeacherSectionAccess(req, sectionId);
 
-    const targetDate = new Date(date);
-    targetDate.setHours(0,0,0,0);
-    const nextDate = new Date(targetDate);
-    nextDate.setDate(nextDate.getDate() + 1);
+    const { start: targetDate, next: nextDate } = parseUtcDayRange(date);
+
+    if (workingDayAction) {
+      await ensureWorkingDay(schoolId, targetDate, workingDayAction);
+    }
 
     const whereClause = {
       sectionId,
@@ -151,8 +226,8 @@ const updateAttendanceState = async (req, res, next, stateUpdate) => {
   }
 };
 
-const lockAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isLocked: true, lockedAt: new Date() });
+const lockAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isLocked: true, lockedAt: new Date() }, { workingDayAction: 'lock' });
 const unlockAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isLocked: false, lockedAt: null });
-const saveAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isSaved: true });
+const saveAttendance = (req, res, next) => updateAttendanceState(req, res, next, { isSaved: true }, { workingDayAction: 'finalize' });
 
 export { markAttendance, getAttendance, lockAttendance, unlockAttendance, saveAttendance  };

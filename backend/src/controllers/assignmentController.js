@@ -1,6 +1,7 @@
 import prisma from '../utils/db.js';
 import { AppError, ForbiddenError } from '../errors/index.js';
 import { notifySection } from '../services/notificationService.js';
+import { isSafeHttpUrl } from '../validators/assignmentSchemas.js';
 
 const createAssignment = async (req, res, next) => {
   try {
@@ -45,11 +46,12 @@ const createAssignment = async (req, res, next) => {
 
 const getAssignments = async (req, res, next) => {
   try {
+    const query = req.validatedQuery || req.query;
     const { sectionId } = req.query;
-    const q = (req.query.q || req.query.search || '').trim();
+    const q = String(query.q ?? query.search ?? '').trim();
     const schoolId = req.user.schoolId;
     
-    const whereClause = { schoolId };
+    const whereClause = { schoolId, isArchived: false };
     if (sectionId) whereClause.sectionId = sectionId;
     if (q) whereClause.title = { contains: q, mode: 'insensitive' };
 
@@ -57,15 +59,18 @@ const getAssignments = async (req, res, next) => {
       const profile = await prisma.studentProfile.findUnique({ where: { userId: req.user.userId } });
       if (profile && profile.sectionId) {
         whereClause.sectionId = profile.sectionId;
-      } else if (profile && !profile.sectionId) {
-        // Student without section => no assignments
-        return res.json({ data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+      } else {
+        // Student without profile or section => no assignments
+        if (req.query.page !== undefined || req.query.limit !== undefined || q) {
+          return res.json({ data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+        }
+        return res.json([]);
       }
     }
 
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const orderBy = [{ createdAt: 'desc' }, { id: 'asc' }];
 
     if (hasPagination) {
@@ -110,22 +115,34 @@ const submitAssignment = async (req, res, next) => {
   try {
     const { assignmentId } = req.params;
     const schoolId = req.user.schoolId;
-    let fileUrl = req.body.fileUrl; 
+    let fileUrl = typeof req.body?.fileUrl === 'string' ? req.body.fileUrl.trim() : '';
 
     if (req.file) {
-      fileUrl = req.file.path; 
+      fileUrl = req.file.path;
+    } else if (fileUrl && !isSafeHttpUrl(fileUrl)) {
+      throw new AppError('Submission URL must use http:// or https://', 400);
     }
 
     if (!fileUrl) {
       throw new AppError('A file or URL is required for submission.', 400);
     }
 
-    // Fix 5: Verify the assignment belongs to the student's school
-    const assignment = await prisma.assignment.findFirst({
-      where: { id: assignmentId, schoolId }
-    });
+    // Verify assignment belongs to the student's school, is active, and matches student's enrolled section
+    const [assignment, profile] = await Promise.all([
+      prisma.assignment.findFirst({
+        where: { id: assignmentId, schoolId, isArchived: false },
+      }),
+      prisma.studentProfile.findUnique({
+        where: { userId: req.user.userId },
+        select: { sectionId: true },
+      }),
+    ]);
+
     if (!assignment) {
       throw new ForbiddenError('The specified assignment does not belong to your school');
+    }
+    if (!profile?.sectionId || profile.sectionId !== assignment.sectionId) {
+      throw new ForbiddenError('You are not enrolled in the section for this assignment');
     }
 
     const submission = await prisma.assignmentSubmission.create({
@@ -160,10 +177,11 @@ const getAssignmentSubmissions = async (req, res, next) => {
       throw new ForbiddenError('Students are not authorized to view all submissions');
     }
 
-    const q = (req.query.q || req.query.search || '').trim();
-    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || q;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const query = req.validatedQuery || req.query;
+    const q = String(query.q ?? query.search ?? '').trim();
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined || Boolean(q);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const where = { assignmentId, ...(q && { student: { OR: [{ name: { contains: q, mode: 'insensitive' } }, { erpId: { contains: q, mode: 'insensitive' } }] } }) };
     const orderBy = [{ submittedAt: 'desc' }, { id: 'asc' }];
 

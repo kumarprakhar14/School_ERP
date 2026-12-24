@@ -9,6 +9,8 @@ import {
   deletePricing
 } from '../controllers/plans.controller.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
+import { validate } from '../validators/validate.js';
+import { createPlanSchema, updatePlanSchema, addPricingSchema, updatePricingSchema } from '../validators/subscriptionSchemas.js';
 
 const router = Router();
 
@@ -16,13 +18,13 @@ const router = Router();
 router.use(authMiddleware, roleMiddleware(['SUPER_ADMIN']));
 
 router.get('/', getPlans);
-router.post('/', createPlan);
-router.put('/:id', updatePlan);
+router.post('/', validate({ body: createPlanSchema }), createPlan);
+router.put('/:id', validate({ body: updatePlanSchema }), updatePlan);
 router.delete('/:id', deletePlan);
 
 // Pricing routes for a plan
-router.post('/:id/pricing', addPricing);
-router.put('/:id/pricing/:pricingId', updatePricing);
+router.post('/:id/pricing', validate({ body: addPricingSchema }), addPricing);
+router.put('/:id/pricing/:pricingId', validate({ body: updatePricingSchema }), updatePricing);
 router.delete('/:id/pricing/:pricingId', deletePricing);
 
 export default router;

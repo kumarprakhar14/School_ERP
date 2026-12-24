@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
-import { Plus, Building2, Calendar, Users, X, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, Building2, Users, X, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 
 export default function SchoolsManagement() {
@@ -26,10 +26,6 @@ export default function SchoolsManagement() {
     adminPassword: ''
   });
 
-  useEffect(() => {
-    fetchSchools(page);
-  }, [page]);
-
   const fetchSchools = async (pageNum = 1) => {
     if (pageNum === 1) setLoading(true);
     try {
@@ -50,11 +46,19 @@ export default function SchoolsManagement() {
     }
   };
 
+  useEffect(() => {
+    fetchSchools(page);
+  }, [page]);
+
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await api.post('/schools', formData);
+      const payload = { ...formData };
+      if (!payload.adminPassword || !payload.adminPassword.trim()) {
+        delete payload.adminPassword;
+      }
+      await api.post('/schools', payload);
       setShowAddModal(false);
       setFormData({ name: '', code: '', validUntil: '', themeColor: '#3b82f6', description: '', adminName: '', adminPassword: '' });
       if (page === 1) fetchSchools(1);

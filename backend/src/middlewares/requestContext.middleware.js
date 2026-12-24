@@ -1,14 +1,19 @@
 import { v4 as uuidv4 } from 'uuid';
 import { requestContext } from '../utils/requestContext.js';
 
+const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * Middleware to initialize the AsyncLocalStorage context for each request.
  */
 export const requestContextMiddleware = (req, res, next) => {
   const store = new Map();
   
-  // Generate or extract a Request ID
-  const requestId = req.headers['x-request-id'] || uuidv4();
+  // Generate or extract a validated Request ID
+  const incomingId = req.headers['x-request-id'];
+  const requestId = typeof incomingId === 'string' && SAFE_REQUEST_ID_RE.test(incomingId.trim())
+    ? incomingId.trim()
+    : uuidv4();
   
   // Pre-populate useful request metadata
   store.set('requestId', requestId);

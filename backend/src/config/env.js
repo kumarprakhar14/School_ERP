@@ -35,6 +35,9 @@ export const config = {
         subject: requireEnv("VAPID_SUBJECT", "mailto:info@contact.kumarprakhar.online"),
     },
     errorReportingWebhookUrl: requireEnv("ERROR_REPORTING_WEBHOOK_URL", ""),
+    errorReportingWebhookSecret: requireEnv("ERROR_REPORTING_WEBHOOK_SECRET", ""),
     appVersion: requireEnv("APP_VERSION", "1.0.0"),
     gitCommit: requireEnv("RENDER_GIT_COMMIT", "local-build"),
+    databaseSslCa: process.env.DATABASE_SSL_CA || "",
+    databaseSslRejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false",
 };

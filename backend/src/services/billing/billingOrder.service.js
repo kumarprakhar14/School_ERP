@@ -9,9 +9,11 @@ export class BillingOrderService {
    * Initialize a new PaymentOrder
    */
   async createOrder({ schoolId, planPricingId, purpose, amount, currency, provider = 'DUMMY', metadata = {} }) {
-    // Basic validation
-    if (!schoolId || !planPricingId || !amount || !currency) {
-      throw new Error('Missing required fields for PaymentOrder');
+    // Basic validation (allow amount === 0 for free plans, reject blank strings)
+    const isBlankString = typeof amount === 'string' && amount.trim() === '';
+    const numericAmount = amount == null || isBlankString ? NaN : Number(amount);
+    if (!schoolId || !planPricingId || amount == null || isBlankString || !Number.isFinite(numericAmount) || numericAmount < 0 || !currency) {
+      throw new Error('Missing or invalid required fields for PaymentOrder');
     }
 
     const order = await prisma.paymentOrder.create({
@@ -36,31 +38,41 @@ export class BillingOrderService {
    * Update order status to AWAITING_PAYMENT (typically after provider intent is created)
    */
   async markAwaitingPayment(orderId, providerOrderId) {
-    return await prisma.paymentOrder.update({
-      where: { id: orderId },
-      data: { 
+    const claim = await prisma.paymentOrder.updateMany({
+      where: {
+        id: orderId,
+        status: { in: ['CREATED', 'AWAITING_PAYMENT'] },
+      },
+      data: {
         status: 'AWAITING_PAYMENT',
-        providerOrderId
-      }
+        providerOrderId,
+      },
     });
+    if (claim.count !== 1) {
+      const latest = await prisma.paymentOrder.findUnique({ where: { id: orderId }, select: { status: true } });
+      if (!latest) throw new Error('Order not found');
+      throw new Error(`Cannot mark order as awaiting payment from status ${latest.status}`);
+    }
+    return await prisma.paymentOrder.findUnique({ where: { id: orderId } });
   }
 
   /**
-   * Cancel an order
+   * Cancel an order atomically (never overwrites PAID/CANCELLED/EXPIRED)
    */
   async cancelOrder(orderId) {
-    const order = await prisma.paymentOrder.findUnique({ where: { id: orderId } });
-    if (!order) throw new Error('Order not found');
-    
-    // Check state machine
-    if (['PAID', 'SUCCESS', 'CANCELLED', 'EXPIRED'].includes(order.status)) {
-      throw new Error(`Cannot cancel order in status ${order.status}`);
-    }
-
-    return await prisma.paymentOrder.update({
-      where: { id: orderId },
-      data: { status: 'CANCELLED' }
+    const claim = await prisma.paymentOrder.updateMany({
+      where: {
+        id: orderId,
+        status: { in: ['CREATED', 'AWAITING_PAYMENT', 'PROCESSING', 'FAILED'] },
+      },
+      data: { status: 'CANCELLED' },
     });
+    if (claim.count !== 1) {
+      const latest = await prisma.paymentOrder.findUnique({ where: { id: orderId }, select: { status: true } });
+      if (!latest) throw new Error('Order not found');
+      throw new Error(`Cannot cancel order in status ${latest.status}`);
+    }
+    return await prisma.paymentOrder.findUnique({ where: { id: orderId } });
   }
 
   /**

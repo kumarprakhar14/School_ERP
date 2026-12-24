@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import api from '../lib/api';
+import api, { registerAuthSync } from '../lib/api';
+import { unsubscribeFromPush } from '../lib/pushNotification';
 
 const useAuthStore = create((set, get) => ({
   user: null,
@@ -7,6 +8,7 @@ const useAuthStore = create((set, get) => ({
   refreshToken: localStorage.getItem('refreshToken') || null,
   isLoading: false,
   isInitialized: false,
+  isLoggingOut: false,
 
   applyTheme: (user) => {
     const themeColor = user?.schoolSettings?.themeColor || '#3b82f6';
@@ -16,12 +18,13 @@ const useAuthStore = create((set, get) => ({
   login: async (erpId, password, schoolId) => {
     set({ isLoading: true });
     try {
-      const response = await api.post('/auth/login', { erpId, password, schoolId });
+      const payload = { erpId, password, ...(schoolId ? { schoolId } : {}) };
+      const response = await api.post('/auth/login', payload);
       const { token, refreshToken, user } = response.data;
       localStorage.setItem('token', token);
       if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
       get().applyTheme(user);
-      set({ user, token, refreshToken, isLoading: false });
+      set({ user, token, refreshToken, isLoading: false, isLoggingOut: false });
       return { success: true };
     } catch (error) {
       set({ isLoading: false });
@@ -30,10 +33,20 @@ const useAuthStore = create((set, get) => ({
   },
 
   logout: () => {
+    const token = localStorage.getItem('token');
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (token) {
+      unsubscribeFromPush(token).catch(() => {});
+    }
+    if (refreshToken) {
+      api.post('/auth/logout', { refreshToken }).catch(() => {});
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
+    try { sessionStorage.removeItem('redirectAfterLogin'); } catch { /* ignore storage restrictions */ }
+    delete api.defaults.headers.common['Authorization'];
     document.documentElement.style.removeProperty('--app-theme-color');
-    set({ user: null, token: null, refreshToken: null });
+    set({ user: null, token: null, refreshToken: null, isLoggingOut: true });
   },
 
   fetchProfile: async () => {
@@ -46,14 +59,28 @@ const useAuthStore = create((set, get) => ({
       const response = await api.get('/auth/me');
       const user = response.data.user;
       get().applyTheme(user);
-      set({ user, isInitialized: true });
+      set({ user, isInitialized: true, isLoggingOut: false });
     } catch (error) {
       console.error('Failed to fetch profile', error);
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      set({ user: null, token: null, refreshToken: null, isInitialized: true });
+      const status = error.response?.status;
+      if (status === 401 || status === 403) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        delete api.defaults.headers.common['Authorization'];
+        set({ user: null, token: null, refreshToken: null, isInitialized: true });
+      } else {
+        set({ isInitialized: true });
+      }
     }
   }
 }));
+
+registerAuthSync((token, refreshToken) => {
+  useAuthStore.setState(() => ({
+    token,
+    refreshToken,
+    ...(token === null ? { user: null } : {}),
+  }));
+});
 
 export default useAuthStore;

@@ -1,13 +1,17 @@
 import prisma from '../utils/db.js';
+import { FEATURES } from '../config/features.js';
+import { loadFeatureContext } from './featureContextLoader.js';
+import { isFeatureEnabled } from './userQuotaService.js';
 
 /**
  * Standardize search result format for the frontend
  */
-const formatResult = (id, type, title, subtitle = undefined) => ({
+const formatResult = (id, type, title, subtitle = undefined, schoolId = undefined) => ({
   id,
   type,
   title,
   subtitle,
+  ...(schoolId ? { schoolId } : {}),
 });
 
 /**
@@ -53,6 +57,13 @@ class SearchService {
 
     const searchQueries = [];
 
+    const featureContext = role !== 'SUPER_ADMIN' && schoolId
+      ? await loadFeatureContext(schoolId)
+      : null;
+    const feesEnabled = isFeatureEnabled(featureContext, FEATURES.FEES);
+    const noticesEnabled = isFeatureEnabled(featureContext, FEATURES.NOTICES);
+    const assignmentsEnabled = isFeatureEnabled(featureContext, FEATURES.ASSIGNMENTS);
+
     // Helper for contains query
     const containsQ = { contains: query, mode: 'insensitive' };
     
@@ -65,7 +76,7 @@ class SearchService {
     if (role === 'SUPER_ADMIN') {
       searchQueries.push(
         prisma.school.findMany({
-          where: { OR: [{ name: containsQ }, { code: containsQ }] },
+          where: { isArchived: false, OR: [{ name: containsQ }, { code: containsQ }] },
           take: takeAmount,
         }).then(schools => {
           const sorted = prioritizeResults(schools, query, 'name', 'code');
@@ -75,14 +86,16 @@ class SearchService {
 
       searchQueries.push(
         prisma.user.findMany({
-          where: { 
+          where: {
+            isActive: true,
+            isArchived: false,
             role: { in: ['SUPER_ADMIN', 'ADMIN'] },
-            OR: [{ name: containsQ }, { erpId: containsQ }] 
+            OR: [{ name: containsQ }, { erpId: containsQ }]
           },
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
-          grouped.admins = sorted.map(u => formatResult(u.id, 'admin', u.name, `ERP: ${u.erpId} | ${u.role}`));
+          grouped.admins = sorted.map(u => formatResult(u.id, 'admin', u.name, `ERP: ${u.erpId} | ${u.role}`, u.schoolId));
         })
       );
     }
@@ -93,7 +106,7 @@ class SearchService {
     if (role === 'ADMIN') {
       searchQueries.push(
         prisma.user.findMany({
-          where: { schoolId, OR: [{ name: containsQ }, { erpId: containsQ }] },
+          where: { schoolId, isActive: true, isArchived: false, OR: [{ name: containsQ }, { erpId: containsQ }] },
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
@@ -112,37 +125,41 @@ class SearchService {
         })
       );
 
-      searchQueries.push(
-        prisma.feeInvoice.findMany({
-          where: { schoolId, OR: [{ invoiceNumber: containsQ }, { student: { name: containsQ } }, { student: { erpId: containsQ } }] },
-          include: { student: true },
-          take: takeAmount,
-        }).then(invoices => {
-          const sorted = prioritizeResults(invoices, query, 'invoiceNumber');
-          grouped.invoices = sorted.map(i => formatResult(i.id, 'invoice', `Invoice: ${i.invoiceNumber}`, `Student: ${i.student.name} | ERP: ${i.student.erpId}`));
-        })
-      );
+      if (feesEnabled) {
+        searchQueries.push(
+          prisma.feeInvoice.findMany({
+            where: { schoolId, OR: [{ invoiceNumber: containsQ }, { student: { name: containsQ } }, { student: { erpId: containsQ } }] },
+            include: { student: true },
+            take: takeAmount,
+          }).then(invoices => {
+            const sorted = prioritizeResults(invoices, query, 'invoiceNumber');
+            grouped.invoices = sorted.map(i => formatResult(i.id, 'invoice', `Invoice: ${i.invoiceNumber}`, `Student: ${i.student.name} | ERP: ${i.student.erpId}`));
+          })
+        );
 
-      searchQueries.push(
-        prisma.payment.findMany({
-          where: { schoolId, OR: [{ id: containsQ }, { invoice: { invoiceNumber: containsQ } }, { invoice: { student: { name: containsQ } } }] },
-          include: { invoice: { include: { student: true } } },
-          take: takeAmount,
-        }).then(payments => {
-          const sorted = prioritizeResults(payments, query, 'id');
-          grouped.payments = sorted.map(p => formatResult(p.id, 'payment', `Payment: ₹${(p.amount / 100).toFixed(2)}`, `Invoice: ${p.invoice.invoiceNumber}`));
-        })
-      );
+        searchQueries.push(
+          prisma.payment.findMany({
+            where: { schoolId, OR: [{ id: containsQ }, { invoice: { invoiceNumber: containsQ } }, { invoice: { student: { name: containsQ } } }] },
+            include: { invoice: { include: { student: true } } },
+            take: takeAmount,
+          }).then(payments => {
+            const sorted = prioritizeResults(payments, query, 'id');
+            grouped.payments = sorted.map(p => formatResult(p.id, 'payment', `Payment: ₹${(p.amount / 100).toFixed(2)}`, `Invoice: ${p.invoice.invoiceNumber}`));
+          })
+        );
+      }
 
-      searchQueries.push(
-        prisma.notice.findMany({
-          where: { schoolId, title: containsQ },
-          take: takeAmount,
-        }).then(notices => {
-          const sorted = prioritizeResults(notices, query, 'title');
-          grouped.notices = sorted.map(n => formatResult(n.id, 'notice', n.title, 'Notice'));
-        })
-      );
+      if (noticesEnabled) {
+        searchQueries.push(
+          prisma.notice.findMany({
+            where: { schoolId, isArchived: false, title: containsQ },
+            take: takeAmount,
+          }).then(notices => {
+            const sorted = prioritizeResults(notices, query, 'title');
+            grouped.notices = sorted.map(n => formatResult(n.id, 'notice', n.title, 'Notice'));
+          })
+        );
+      }
     }
 
     // ----------------------------------------------------
@@ -151,7 +168,7 @@ class SearchService {
     if (role === 'ACCOUNTS') {
       searchQueries.push(
         prisma.user.findMany({
-          where: { schoolId, role: 'STUDENT', OR: [{ name: containsQ }, { erpId: containsQ }] },
+          where: { schoolId, role: 'STUDENT', isActive: true, isArchived: false, OR: [{ name: containsQ }, { erpId: containsQ }] },
           take: takeAmount,
         }).then(students => {
           const sorted = prioritizeResults(students, query, 'name', 'erpId');
@@ -159,27 +176,29 @@ class SearchService {
         })
       );
 
-      searchQueries.push(
-        prisma.feeInvoice.findMany({
-          where: { schoolId, OR: [{ invoiceNumber: containsQ }, { student: { name: containsQ } }, { student: { erpId: containsQ } }] },
-          include: { student: true },
-          take: takeAmount,
-        }).then(invoices => {
-          const sorted = prioritizeResults(invoices, query, 'invoiceNumber');
-          grouped.invoices = sorted.map(i => formatResult(i.id, 'invoice', `Invoice: ${i.invoiceNumber}`, `Student: ${i.student.name}`));
-        })
-      );
+      if (feesEnabled) {
+        searchQueries.push(
+          prisma.feeInvoice.findMany({
+            where: { schoolId, OR: [{ invoiceNumber: containsQ }, { student: { name: containsQ } }, { student: { erpId: containsQ } }] },
+            include: { student: true },
+            take: takeAmount,
+          }).then(invoices => {
+            const sorted = prioritizeResults(invoices, query, 'invoiceNumber');
+            grouped.invoices = sorted.map(i => formatResult(i.id, 'invoice', `Invoice: ${i.invoiceNumber}`, `Student: ${i.student.name}`));
+          })
+        );
 
-      searchQueries.push(
-        prisma.payment.findMany({
-          where: { schoolId, OR: [{ id: containsQ }, { invoice: { invoiceNumber: containsQ } }] },
-          include: { invoice: { include: { student: true } } },
-          take: takeAmount,
-        }).then(payments => {
-          const sorted = prioritizeResults(payments, query, 'id');
-          grouped.payments = sorted.map(p => formatResult(p.id, 'payment', `Payment: ₹${(p.amount / 100).toFixed(2)}`, `Invoice: ${p.invoice.invoiceNumber}`));
-        })
-      );
+        searchQueries.push(
+          prisma.payment.findMany({
+            where: { schoolId, OR: [{ id: containsQ }, { invoice: { invoiceNumber: containsQ } }] },
+            include: { invoice: { include: { student: true } } },
+            take: takeAmount,
+          }).then(payments => {
+            const sorted = prioritizeResults(payments, query, 'id');
+            grouped.payments = sorted.map(p => formatResult(p.id, 'payment', `Payment: ₹${(p.amount / 100).toFixed(2)}`, `Invoice: ${p.invoice.invoiceNumber}`));
+          })
+        );
+      }
     }
 
     // ----------------------------------------------------
@@ -188,7 +207,7 @@ class SearchService {
     if (role === 'TEACHER') {
       searchQueries.push(
         prisma.user.findMany({
-          where: { schoolId, role: { in: ['STUDENT', 'TEACHER'] }, OR: [{ name: containsQ }, { erpId: containsQ }] },
+          where: { schoolId, isActive: true, isArchived: false, role: { in: ['STUDENT', 'TEACHER'] }, OR: [{ name: containsQ }, { erpId: containsQ }] },
           take: takeAmount,
         }).then(users => {
           const sorted = prioritizeResults(users, query, 'name', 'erpId');
@@ -202,57 +221,74 @@ class SearchService {
         })
       );
 
-      searchQueries.push(
-        prisma.notice.findMany({
-          where: { schoolId, title: containsQ, targetRoles: { hasSome: ['TEACHER'] } }, // Simplified permission for search context
-          take: takeAmount,
-        }).then(notices => {
-          const sorted = prioritizeResults(notices, query, 'title');
-          grouped.notices = sorted.map(n => formatResult(n.id, 'notice', n.title, 'Notice'));
-        })
-      );
+      if (noticesEnabled) {
+        searchQueries.push(
+          prisma.notice.findMany({
+            where: {
+              schoolId,
+              isArchived: false,
+              title: containsQ,
+              OR: [{ targetRoles: { has: 'TEACHER' } }, { targetRoles: { isEmpty: true } }],
+            },
+            take: takeAmount,
+          }).then(notices => {
+            const sorted = prioritizeResults(notices, query, 'title');
+            grouped.notices = sorted.map(n => formatResult(n.id, 'notice', n.title, 'Notice'));
+          })
+        );
+      }
 
-      searchQueries.push(
-        prisma.assignment.findMany({
-          where: { schoolId, createdBy: user.userId, title: containsQ },
-          take: takeAmount,
-        }).then(assignments => {
-          const sorted = prioritizeResults(assignments, query, 'title');
-          grouped.assignments = sorted.map(a => formatResult(a.id, 'assignment', a.title, 'Assignment'));
-        })
-      );
+      if (assignmentsEnabled) {
+        searchQueries.push(
+          prisma.assignment.findMany({
+            where: { schoolId, isArchived: false, createdBy: user.userId, title: containsQ },
+            take: takeAmount,
+          }).then(assignments => {
+            const sorted = prioritizeResults(assignments, query, 'title');
+            grouped.assignments = sorted.map(a => formatResult(a.id, 'assignment', a.title, 'Assignment'));
+          })
+        );
+      }
     }
 
     // ----------------------------------------------------
     // ROLE: STUDENT
     // ----------------------------------------------------
     if (role === 'STUDENT') {
-      searchQueries.push(
-        prisma.notice.findMany({
-          where: { schoolId, title: containsQ, targetRoles: { hasSome: ['STUDENT'] } },
-          take: takeAmount,
-        }).then(notices => {
-          const sorted = prioritizeResults(notices, query, 'title');
-          grouped.notices = sorted.map(n => formatResult(n.id, 'notice', n.title, 'Notice'));
-        })
-      );
-
-      // We only fetch assignments belonging to sections the student is in
-      // To save complex queries, we fetch the student's profile section first, or do a relational lookup
-      searchQueries.push(
-        prisma.studentProfile.findUnique({ where: { userId: user.userId } })
-          .then(profile => {
-            if (profile) {
-              return prisma.assignment.findMany({
-                where: { schoolId, sectionId: profile.sectionId, title: containsQ },
-                take: takeAmount,
-              }).then(assignments => {
-                const sorted = prioritizeResults(assignments, query, 'title');
-                grouped.assignments = sorted.map(a => formatResult(a.id, 'assignment', a.title, 'Assignment'));
-              });
-            }
+      if (noticesEnabled) {
+        searchQueries.push(
+          prisma.notice.findMany({
+            where: {
+              schoolId,
+              isArchived: false,
+              title: containsQ,
+              OR: [{ targetRoles: { has: 'STUDENT' } }, { targetRoles: { isEmpty: true } }],
+            },
+            take: takeAmount,
+          }).then(notices => {
+            const sorted = prioritizeResults(notices, query, 'title');
+            grouped.notices = sorted.map(n => formatResult(n.id, 'notice', n.title, 'Notice'));
           })
-      );
+        );
+      }
+
+      if (assignmentsEnabled) {
+        // We only fetch assignments belonging to sections the student is in
+        searchQueries.push(
+          prisma.studentProfile.findUnique({ where: { userId: user.userId } })
+            .then(profile => {
+              if (profile) {
+                return prisma.assignment.findMany({
+                  where: { schoolId, isArchived: false, sectionId: profile.sectionId, title: containsQ },
+                  take: takeAmount,
+                }).then(assignments => {
+                  const sorted = prioritizeResults(assignments, query, 'title');
+                  grouped.assignments = sorted.map(a => formatResult(a.id, 'assignment', a.title, 'Assignment'));
+                });
+              }
+            })
+        );
+      }
     }
 
     // Wait for all queries to resolve

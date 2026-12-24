@@ -1,4 +1,3 @@
-import React from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
 /**
@@ -34,6 +33,7 @@ export default function ResponsiveTable({
       dataLength={data.length}
       next={onLoadMore}
       hasMore={hasMore}
+      scrollableTarget="app-scroll-container"
       loader={
         <div className="p-4 mt-2 text-center text-sm font-medium text-gray-500 bg-white rounded-xl border border-gray-100 shadow-sm">
           Loading more records...
@@ -60,7 +60,7 @@ export default function ResponsiveTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {data.map((item, rowIndex) => (
+              {data.map((item) => (
                 <tr 
                   key={keyExtractor(item)} 
                   className={`hover:bg-gray-50/30 transition-colors group ${onRowClick ? 'cursor-pointer' : ''}`}

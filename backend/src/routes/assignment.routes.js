@@ -7,18 +7,23 @@ import {
   getAssignmentSubmissions
 } from '../controllers/assignmentController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
-import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
-import { upload } from '../utils/cloudinary.js';
+import { schoolValidityMiddleware, requireSchoolContext } from '../middlewares/schoolMiddleware.js';
+import { requireFeature } from '../middlewares/feature.middleware.js';
+import { FEATURES } from '../config/features.js';
+import { uploadDocument } from '../utils/cloudinary.js';
 import { validate } from '../validators/validate.js';
-import { createAssignmentSchema } from '../validators/assignmentSchemas.js';
+import { createAssignmentSchema, submitAssignmentSchema } from '../validators/assignmentSchemas.js';
+import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
+router.use(requireSchoolContext);
+router.use(requireFeature(FEATURES.ASSIGNMENTS));
 
-router.get('/', getAssignments);
-router.get('/:assignmentId/submissions', roleMiddleware(['TEACHER', 'ADMIN']), getAssignmentSubmissions);
+router.get('/', validate({ query: paginatedSearchQuerySchema }), getAssignments);
+router.get('/:assignmentId/submissions', roleMiddleware(['TEACHER', 'ADMIN']), validate({ query: paginatedSearchQuerySchema }), getAssignmentSubmissions);
 // Validation runs after multer parses multipart form data
-router.post('/', roleMiddleware(['TEACHER', 'ADMIN']), upload.single('file'), validate({ body: createAssignmentSchema }), createAssignment);
-router.post('/:assignmentId/submit', roleMiddleware(['STUDENT']), upload.single('file'), submitAssignment);
+router.post('/', roleMiddleware(['TEACHER', 'ADMIN']), uploadDocument.single('file'), validate({ body: createAssignmentSchema }), createAssignment);
+router.post('/:assignmentId/submit', roleMiddleware(['STUDENT']), uploadDocument.single('file'), validate({ body: submitAssignmentSchema }), submitAssignment);
 
 export default router;

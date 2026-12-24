@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Upload, Loader2, AlertCircle } from 'lucide-react';
+import { X, Upload, Loader2 } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 
@@ -21,6 +21,7 @@ export default function ReportBugModal({ isOpen, onClose }) {
       }
       setFiles([...files, ...selectedFiles]);
     }
+    e.target.value = '';
   };
 
   const removeFile = (index) => {
@@ -52,7 +53,7 @@ export default function ReportBugModal({ isOpen, onClose }) {
       setDescription('');
       setFiles([]);
       onClose();
-    } catch (error) {
+    } catch {
       toast.error('Failed to submit bug report. Please try again later.');
     } finally {
       setIsSubmitting(false);
@@ -105,11 +106,11 @@ export default function ReportBugModal({ isOpen, onClose }) {
                 <div className="flex text-sm text-gray-600 justify-center">
                   <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
                     <span>Upload a file</span>
-                    <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple accept="image/*" onChange={handleFileChange} disabled={files.length >= 3} />
+                    <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={files.length >= 3} />
                   </label>
                   <p className="pl-1">or drag and drop</p>
                 </div>
-                <p className="text-xs text-gray-500">PNG, JPG up to 5MB</p>
+                <p className="text-xs text-gray-500">PNG, JPG, WebP up to 5MB</p>
               </div>
             </div>
 

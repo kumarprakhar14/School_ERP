@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
@@ -66,23 +66,6 @@ export default function TimeTable() {
     return () => document.removeEventListener('keydown', handleEscape);
   }, [editingCell]);
 
-  useEffect(() => {
-    fetchInitialData();
-  }, []);
-
-  // Fetch timetable based on view mode and filters
-  useEffect(() => {
-    if (user?.role === 'STUDENT' || user?.role === 'TEACHER') {
-      fetchTimetable();
-    } else if (viewMode === 'class' && selectedClassId) {
-      fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
-    } else if (viewMode === 'teacher' && selectedTeacherId) {
-      fetchTimetable({ teacherId: selectedTeacherId });
-    } else {
-      setTimetable([]);
-    }
-  }, [selectedClassId, selectedSectionId, selectedTeacherId, viewMode, user?.role]);
-
   const fetchInitialData = async () => {
     try {
       if (user?.role === 'ADMIN') {
@@ -120,14 +103,32 @@ export default function TimeTable() {
     }
   };
 
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
+
+  // Fetch timetable based on view mode and filters
+  useEffect(() => {
+    if (user?.role === 'STUDENT' || user?.role === 'TEACHER') {
+      fetchTimetable();
+    } else if (viewMode === 'class' && selectedClassId) {
+      fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
+    } else if (viewMode === 'teacher' && selectedTeacherId) {
+      fetchTimetable({ teacherId: selectedTeacherId });
+    } else {
+      setTimetable([]);
+    }
+  }, [selectedClassId, selectedSectionId, selectedTeacherId, viewMode, user?.role]);
+
   // --- Inline cell editing handlers (class view only) ---
 
-  const handleCellClick = (day, periodId, entry) => {
+  const handleCellClick = (day, periodId, entry, e) => {
     if (user?.role !== 'ADMIN') return;
     if (viewMode !== 'class') return; // No inline editing in teacher view
     if (!selectedClassId || !selectedSectionId) return;
 
-    setEditingCell({ day, periodId, entry: entry || null });
+    const rect = e?.currentTarget?.getBoundingClientRect?.() || null;
+    setEditingCell({ day, periodId, entry: entry || null, rect });
     setCellFormData({
       subjectId: entry?.subjectId || '',
       teacherId: entry?.teacherId || ''
@@ -137,19 +138,20 @@ export default function TimeTable() {
   const handleCellSave = async () => {
     if (!editingCell || !cellFormData.subjectId || !cellFormData.teacherId) return;
     setCellSaving(true);
+    const payload = {
+      classId: selectedClassId,
+      sectionId: selectedSectionId,
+      subjectId: cellFormData.subjectId,
+      teacherId: cellFormData.teacherId,
+      periodId: editingCell.periodId,
+      dayOfWeek: editingCell.day
+    };
     try {
-      // If editing an existing entry, delete it first, then create a new one
       if (editingCell.entry) {
-        await api.delete(`/timetable/${editingCell.entry.id}`);
+        await api.put(`/timetable/${editingCell.entry.id}`, payload);
+      } else {
+        await api.post('/timetable', payload);
       }
-      await api.post('/timetable', {
-        classId: selectedClassId,
-        sectionId: selectedSectionId,
-        subjectId: cellFormData.subjectId,
-        teacherId: cellFormData.teacherId,
-        periodId: editingCell.periodId,
-        dayOfWeek: editingCell.day
-      });
       toast.success(editingCell.entry ? 'Entry updated' : 'Entry added');
       setEditingCell(null);
       fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
@@ -239,14 +241,22 @@ export default function TimeTable() {
     }
   };
 
-  const getEntry = (day, periodId) => {
-    return timetable.find(t => t.dayOfWeek === day && t.periodId === periodId);
+  const getEntries = (day, periodId) => {
+    return timetable.filter(t => t.dayOfWeek === day && t.periodId === periodId);
   };
 
-  // For teacher view: a teacher can have multiple entries in the same period+day (if data is bad),
-  // but normally it's one. We use find for consistency.
-  const getTeacherEntry = (day, periodId) => {
-    return timetable.find(t => t.dayOfWeek === day && t.periodId === periodId);
+  const getCollidingTeacherIds = (entries) => {
+    const counts = new Map();
+    entries.forEach(entry => {
+      const teacherKey = entry.teacherId || entry.teacher?.id || entry.teacher?.user?.id;
+      if (!teacherKey) return;
+      counts.set(teacherKey, (counts.get(teacherKey) || 0) + 1);
+    });
+    const colliding = new Set();
+    counts.forEach((count, key) => {
+      if (count > 1) colliding.add(key);
+    });
+    return colliding;
   };
 
   const isCellEditing = (day, periodId) => {
@@ -366,7 +376,7 @@ export default function TimeTable() {
                   className="border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-full sm:w-64"
                 >
                   <option value="">Select Teacher...</option>
-                  {teachers.map(t => <option key={t.id} value={t.teacherProfile?.id}>{t.name}</option>)}
+                  {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
                 </select>
                 {selectedTeacherName && (
                   <div className="flex items-center text-xs text-purple-600 bg-purple-50 px-3 py-1.5 rounded-lg border border-purple-100 ml-auto">
@@ -432,22 +442,40 @@ export default function TimeTable() {
 
                     {/* Day cells */}
                     {days.map(day => {
-                      const entry = getEntry(day, period.id);
+                      const entries = getEntries(day, period.id);
+                      const collidingTeacherIds = getCollidingTeacherIds(entries);
                       const isEditing = isCellEditing(day, period.id);
 
                       if (viewMode === 'teacher') {
+                        const hasTeacherCollision = entries.length > 1;
                         // --- TEACHER VIEW CELL ---
                         return (
                           <td key={`${period.id}-${day}`} className="p-1.5 border-r border-gray-100 last:border-0 align-top">
-                            {entry ? (
-                              <div className="bg-gradient-to-br from-purple-50 to-violet-50/50 p-2.5 rounded-xl border border-purple-100/50 h-full min-h-[80px] overflow-hidden">
-                                <div className="font-semibold text-purple-900 text-sm mb-1 truncate">
-                                  {entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}
-                                </div>
-                                <div className="text-xs text-gray-600 flex items-center truncate">
-                                  <BookOpen className="w-3 h-3 mr-1 flex-shrink-0" />
-                                  <span className="truncate">{entry.subject.name}</span>
-                                </div>
+                            {entries.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {entries.map((entry, idx) => (
+                                  <div
+                                    key={entry.id || `${period.id}-${day}-${idx}`}
+                                    className={`p-2.5 rounded-xl border min-h-[80px] overflow-hidden ${
+                                      hasTeacherCollision
+                                        ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
+                                        : 'bg-gradient-to-br from-purple-50 to-violet-50/50 border-purple-100/50'
+                                    }`}
+                                  >
+                                    {hasTeacherCollision && (
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wide">
+                                        Collision
+                                      </span>
+                                    )}
+                                    <div className={`font-semibold text-sm mb-1 truncate ${hasTeacherCollision ? 'text-red-900' : 'text-purple-900'}`}>
+                                      {entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}
+                                    </div>
+                                    <div className="text-xs text-gray-600 flex items-center truncate">
+                                      <BookOpen className="w-3 h-3 mr-1 flex-shrink-0" />
+                                      <span className="truncate">{entry.subject?.name || '-'}</span>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             ) : (
                               <div className="h-full min-h-[80px] rounded-xl border border-dashed border-gray-200 bg-gray-50/30 flex items-center justify-center text-gray-400 text-xs">
@@ -461,32 +489,50 @@ export default function TimeTable() {
                       // --- CLASS VIEW CELL ---
                       return (
                         <td key={`${period.id}-${day}`} className="p-1.5 border-r border-gray-100 last:border-0 align-top relative">
-                          {entry ? (
-                            /* Filled cell */
-                            <div
-                              onClick={() => handleCellClick(day, period.id, entry)}
-                              className={`
-                                bg-gradient-to-br from-blue-50 to-indigo-50/50 p-2.5 rounded-xl border h-full min-h-[80px] overflow-hidden
-                                transition-all duration-150
-                                ${canEdit
-                                  ? 'cursor-pointer border-blue-100/50 hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 hover:from-blue-100/80 hover:to-indigo-100/60 active:scale-[0.98]'
-                                  : 'border-blue-100/50'
-                                }
-                                ${isEditing ? 'ring-2 ring-blue-400 border-blue-300 shadow-md shadow-blue-100/50' : ''}
-                              `}
-                            >
-                              <div className="font-semibold text-blue-900 text-sm mb-1 truncate">{entry.subject.name}</div>
-                              {user?.role !== 'TEACHER' && (
-                                <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher.user.name}</span></div>
-                              )}
-                              {user?.role !== 'STUDENT' && (
-                                <div className="text-xs text-gray-600 flex items-center truncate"><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>
-                              )}
+                          {entries.length > 0 ? (
+                            <div className="space-y-1.5">
+                              {entries.map((entry, idx) => {
+                                const teacherKey = entry.teacherId || entry.teacher?.id || entry.teacher?.user?.id;
+                                const isCollision = Boolean(teacherKey && collidingTeacherIds.has(teacherKey));
+                                const isEntryEditing = isEditing && (!editingCell?.entry || editingCell.entry.id === entry.id);
+                                return (
+                                  <div
+                                    key={entry.id || `${period.id}-${day}-${idx}`}
+                                    onClick={(e) => handleCellClick(day, period.id, entry, e)}
+                                    className={`
+                                      p-2.5 rounded-xl border min-h-[80px] overflow-hidden
+                                      transition-all duration-150
+                                      ${isCollision
+                                        ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
+                                        : 'bg-gradient-to-br from-blue-50 to-indigo-50/50 border-blue-100/50'
+                                      }
+                                      ${canEdit
+                                        ? 'cursor-pointer hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 active:scale-[0.98]'
+                                        : ''
+                                      }
+                                      ${isEntryEditing ? 'ring-2 ring-blue-400 border-blue-300 shadow-md shadow-blue-100/50' : ''}
+                                    `}
+                                  >
+                                    {isCollision && (
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wide">
+                                        Teacher Collision
+                                      </span>
+                                    )}
+                                    <div className={`font-semibold text-sm mb-1 truncate ${isCollision ? 'text-red-900' : 'text-blue-900'}`}>{entry.subject?.name || '-'}</div>
+                                    {user?.role !== 'TEACHER' && (
+                                      <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher?.user?.name || '-'}</span></div>
+                                    )}
+                                    {user?.role !== 'STUDENT' && (
+                                      <div className="text-xs text-gray-600 flex items-center truncate"><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           ) : (
                             /* Empty cell */
                             <div
-                              onClick={() => handleCellClick(day, period.id, null)}
+                              onClick={(e) => handleCellClick(day, period.id, null, e)}
                               className={`
                                 h-full min-h-[80px] rounded-xl border border-dashed flex items-center justify-center
                                 transition-all duration-150
@@ -508,77 +554,6 @@ export default function TimeTable() {
                             </div>
                           )}
 
-                          {/* Inline popover editor */}
-                          {isEditing && (
-                            <div
-                              ref={popoverRef}
-                              className="absolute z-50 left-1/2 -translate-x-1/2 top-full mt-1 w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                              style={{ minWidth: '240px' }}
-                              onClick={e => e.stopPropagation()}
-                            >
-                              {/* Popover header */}
-                              <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-                                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                  {dayLabels[day]} · {period.name}
-                                </span>
-                                <button onClick={() => setEditingCell(null)} className="p-0.5 text-gray-400 hover:text-gray-600 rounded">
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
-                              {/* Popover body */}
-                              <div className="p-3 space-y-3">
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-600 mb-1">Subject</label>
-                                  <select
-                                    value={cellFormData.subjectId}
-                                    onChange={e => setCellFormData({ ...cellFormData, subjectId: e.target.value })}
-                                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
-                                    autoFocus
-                                  >
-                                    <option value="">Select Subject...</option>
-                                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                  </select>
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-600 mb-1">Teacher</label>
-                                  <select
-                                    value={cellFormData.teacherId}
-                                    onChange={e => setCellFormData({ ...cellFormData, teacherId: e.target.value })}
-                                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
-                                  >
-                                    <option value="">Select Teacher...</option>
-                                    {teachers.map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
-                                  </select>
-                                </div>
-
-                                {/* Action buttons */}
-                                <div className="flex items-center gap-2 pt-1">
-                                  <button
-                                    onClick={handleCellSave}
-                                    disabled={!cellFormData.subjectId || !cellFormData.teacherId || cellSaving}
-                                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                                  >
-                                    {cellSaving ? (
-                                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    ) : (
-                                      <Check className="w-3.5 h-3.5" />
-                                    )}
-                                    {editingCell.entry ? 'Update' : 'Save'}
-                                  </button>
-                                  {editingCell.entry && (
-                                    <button
-                                      onClick={handleCellDelete}
-                                      className="flex items-center justify-center p-2 text-red-500 hover:text-white hover:bg-red-500 border border-red-200 hover:border-red-500 rounded-lg transition-all"
-                                      title="Delete entry"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
                         </td>
                       );
                     })}
@@ -591,6 +566,97 @@ export default function TimeTable() {
             </table>
           </div>
         )
+      )}
+
+      {/* Portal popover editor so overflow-x-auto never clips edge cells */}
+      {editingCell && createPortal(
+        (() => {
+          const rect = editingCell.rect;
+          const popoverWidth = 256;
+          const estimatedHeight = 236;
+          const left = rect
+            ? Math.min(
+                Math.max(12, rect.left + rect.width / 2 - popoverWidth / 2),
+                window.innerWidth - popoverWidth - 12
+              )
+            : Math.max(12, (window.innerWidth - popoverWidth) / 2);
+          const fitsBelow = rect ? rect.bottom + estimatedHeight + 12 <= window.innerHeight : true;
+          const top = rect
+            ? (fitsBelow ? rect.bottom + 6 : Math.max(12, rect.top - estimatedHeight - 6))
+            : 120;
+
+          return (
+            <div
+              ref={popoverRef}
+              className="fixed z-[90] w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              style={{ top: `${top}px`, left: `${left}px` }}
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Popover header */}
+              <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  {dayLabels[editingCell.day]} · {periods.find(p => p.id === editingCell.periodId)?.name || ''}
+                </span>
+                <button onClick={() => setEditingCell(null)} className="p-0.5 text-gray-400 hover:text-gray-600 rounded">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Popover body */}
+              <div className="p-3 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Subject</label>
+                  <select
+                    value={cellFormData.subjectId}
+                    onChange={e => setCellFormData({ ...cellFormData, subjectId: e.target.value })}
+                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
+                    autoFocus
+                  >
+                    <option value="">Select Subject...</option>
+                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Teacher</label>
+                  <select
+                    value={cellFormData.teacherId}
+                    onChange={e => setCellFormData({ ...cellFormData, teacherId: e.target.value })}
+                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
+                  >
+                    <option value="">Select Teacher...</option>
+                    {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
+                  </select>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={handleCellSave}
+                    disabled={!cellFormData.subjectId || !cellFormData.teacherId || cellSaving}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                  >
+                    {cellSaving ? (
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5" />
+                    )}
+                    {editingCell.entry ? 'Update' : 'Save'}
+                  </button>
+                  {editingCell.entry && (
+                    <button
+                      onClick={handleCellDelete}
+                      className="flex items-center justify-center p-2 text-red-500 hover:text-white hover:bg-red-500 border border-red-200 hover:border-red-500 rounded-lg transition-all"
+                      title="Delete entry"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })(),
+        document.body
       )}
 
       {/* ADD SUBJECT MODAL */}

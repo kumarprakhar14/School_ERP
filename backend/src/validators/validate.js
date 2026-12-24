@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import { cleanupUploadedFiles } from '../utils/cloudinary.js';
 
 /**
  * Express middleware factory that validates request data against a Zod schema.
@@ -17,7 +18,7 @@ const validate = (schemas) => {
         req.body = schemas.body.parse(req.body);
       }
       if (schemas.query) {
-        req.query = schemas.query.parse(req.query);
+        req.validatedQuery = schemas.query.parse(req.query);
       }
       if (schemas.params) {
         req.params = schemas.params.parse(req.params);
@@ -25,6 +26,7 @@ const validate = (schemas) => {
       next();
     } catch (error) {
       if (error.name === 'ZodError' || error instanceof ZodError) {
+        cleanupUploadedFiles(req).catch(() => {});
         const issues = error.issues || error.errors || [];
         const fieldErrors = issues.map(e => ({
           field: e.path.join('.'),

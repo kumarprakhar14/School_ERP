@@ -1,6 +1,10 @@
+import dns from 'dns/promises';
+import net from 'net';
 import webpush from 'web-push';
 import { config } from '../config/env.js';
 import prisma from '../utils/db.js';
+import { BadRequestError, ForbiddenError } from '../errors/index.js';
+import { isSafePushEndpointUrl, isPrivateOrReservedIp } from '../validators/pushNotificationSchemas.js';
 
 /**
  * Push Notification Service
@@ -68,28 +72,72 @@ const initializeWebPush = () => {
 // SUBSCRIPTION MANAGEMENT
 // ---------------------------------------------------------------------------
 
+const assertSafePushEndpoint = async (endpoint) => {
+  if (!isSafePushEndpointUrl(endpoint)) {
+    throw new BadRequestError('Invalid or disallowed push subscription endpoint');
+  }
+  const hostname = new URL(endpoint).hostname.replace(/^\[|\]$/g, '');
+  if (!net.isIP(hostname)) {
+    try {
+      const addresses = await dns.lookup(hostname, { all: true });
+      if (!addresses.length || addresses.some((a) => isPrivateOrReservedIp(a.address))) {
+        throw new BadRequestError('Push subscription endpoint resolves to a disallowed IP address');
+      }
+    } catch (err) {
+      if (err instanceof BadRequestError) throw err;
+      throw new BadRequestError('Unable to resolve push subscription endpoint host');
+    }
+  }
+};
+
 /**
  * Save or update a user's push subscription.
- * Uses upsert on the unique endpoint to prevent duplicates when the same
- * device re-subscribes (e.g., after clearing browser data).
+ * Prevents overwriting another user's existing subscription endpoint.
  */
 const saveSubscription = async (userId, schoolId, subscriptionPayload) => {
   const { endpoint } = subscriptionPayload;
+  await assertSafePushEndpoint(endpoint);
 
-  await prisma.pushSubscription.upsert({
+  const existing = await prisma.pushSubscription.findUnique({
     where: { endpoint },
-    update: {
-      userId,
-      schoolId,
-      subscription: subscriptionPayload,
-    },
-    create: {
+    select: { id: true, userId: true },
+  });
+
+  if (existing && existing.userId !== userId) {
+    throw new ForbiddenError('Subscription endpoint is already registered to another user');
+  }
+
+  if (existing) {
+    await prisma.pushSubscription.update({
+      where: { endpoint },
+      data: {
+        schoolId,
+        subscription: subscriptionPayload,
+      },
+    });
+    return;
+  }
+
+  await prisma.pushSubscription.create({
+    data: {
       userId,
       schoolId,
       endpoint,
       subscription: subscriptionPayload,
     },
   });
+};
+
+/**
+ * Check whether an endpoint is currently registered to the given user.
+ */
+const isSubscriptionOwnedByUser = async (userId, endpoint) => {
+  if (!userId || !endpoint) return false;
+  const existing = await prisma.pushSubscription.findUnique({
+    where: { endpoint },
+    select: { userId: true },
+  });
+  return Boolean(existing && existing.userId === userId);
 };
 
 /**
@@ -162,7 +210,10 @@ const notifySchoolByRoles = async (schoolId, roles, payload, entity = {}) => {
  */
 const notifySection = async (sectionId, payload, entity = {}) => {
   const studentProfiles = await prisma.studentProfile.findMany({
-    where: { sectionId },
+    where: {
+      sectionId,
+      user: { isActive: true, isArchived: false },
+    },
     select: {
       user: {
         select: { id: true, schoolId: true, notificationPreferences: true }
@@ -324,6 +375,7 @@ const _checkPreferenceSync = (preferences, category) => {
 export {
   initializeWebPush,
   saveSubscription,
+  isSubscriptionOwnedByUser,
   removeSubscription,
   notifyUser,
   notifySchoolByRoles,

@@ -2,12 +2,22 @@ import prisma from '../utils/db.js';
 import { queryLogger } from '../utils/queryLogger.js';
 
 export class FeeReportRepository {
+  static _invoicePeriodWhere(startDate, endDate) {
+    return {
+      OR: [
+        { dueDate: { gte: startDate, lte: endDate } },
+        { dueDate: null, createdAt: { gte: startDate, lte: endDate } },
+      ],
+    };
+  }
+
   static async getCollectionSummary(schoolId, startDate, endDate, filters = {}) {
     return await queryLogger.measure('FeeReportRepository.getCollectionSummary', async () => {
+      const periodWhere = this._invoicePeriodWhere(startDate, endDate);
       // DB-level aggregation — avoids loading all invoices into Node
       const where = {
         schoolId,
-        dueDate: { gte: startDate, lte: endDate }
+        ...periodWhere,
       };
       if (filters.sectionId) {
         where.student = { studentProfile: { sectionId: filters.sectionId } };
@@ -27,7 +37,7 @@ export class FeeReportRepository {
           schoolId,
           status: 'SUCCESS',
           invoice: {
-            dueDate: { gte: startDate, lte: endDate },
+            ...periodWhere,
             ...(filters.sectionId ? { student: { studentProfile: { sectionId: filters.sectionId } } } : {}),
             ...(filters.classId && !filters.sectionId ? { student: { studentProfile: { section: { classId: filters.classId } } } } : {}),
           }
@@ -42,15 +52,12 @@ export class FeeReportRepository {
 
   static async getPaymentMethods(schoolId, startDate, endDate, filters = {}) {
     return await queryLogger.measure('FeeReportRepository.getPaymentMethods', async () => {
-      // Build filter: payments linked to invoices whose dueDate falls in the period
+      // Build filter: payments linked to invoices whose dueDate (or createdAt when dueDate is null) falls in the period
       const where = {
         schoolId,
         status: 'SUCCESS',
         invoice: {
-          dueDate: {
-            gte: startDate,
-            lte: endDate
-          }
+          ...this._invoicePeriodWhere(startDate, endDate),
         }
       };
 

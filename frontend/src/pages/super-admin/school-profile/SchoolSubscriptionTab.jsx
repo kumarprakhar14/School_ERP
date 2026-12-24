@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Clock, Shield, AlertTriangle, Play, Pause, XCircle, Settings, Check, X, Calendar, Edit2, Activity, ArrowRight, Loader2, Search } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Clock, Play, Pause, XCircle, Settings, X, Calendar, Edit2, Activity, Loader2, Search } from 'lucide-react';
 import api from '../../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
@@ -37,7 +37,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
       setDiagnostics(diagRes.data);
       setPlans(plansRes.data);
       setFeatures(featRes.data);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load subscription data');
     } finally {
       setLoading(false);
@@ -98,7 +98,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
       await api.put(`/subscriptions/overrides/${id}/archive`);
       toast.success('Override archived');
       fetchData();
-    } catch (error) {
+    } catch {
       toast.error('Failed to archive override');
     }
   };
@@ -149,7 +149,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                {activeSub.status === 'ACTIVE' && (
+                {['ACTIVE', 'TRIAL', 'GRACE_PERIOD'].includes(activeSub.status) && (
                   <button onClick={() => setActionModal({ show: true, action: 'suspend', title: 'Suspend Subscription' })} className="px-3 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-sm font-medium hover:bg-amber-100 transition-colors flex items-center"><Pause className="w-3.5 h-3.5 mr-1.5"/> Suspend</button>
                 )}
                 {activeSub.status === 'SUSPENDED' && (
@@ -159,7 +159,14 @@ export default function SchoolSubscriptionTab({ schoolId }) {
               </div>
             </div>
           ) : (
-            <div className="text-center py-6 text-gray-500">No active subscription found.</div>
+            <div className="text-center py-6 text-gray-500">
+              <p>No active subscription found.</p>
+              {scheduledSub && (
+                <p className="text-xs text-indigo-600 mt-2 font-medium">
+                  Scheduled next plan: {scheduledSub.plan.name} (starts {new Date(scheduledSub.startsAt).toLocaleDateString()})
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -174,7 +181,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
           <div className="p-6 relative">
             <div className="absolute left-9 top-6 bottom-6 w-0.5 bg-gray-100"></div>
             <div className="space-y-6">
-              {history.map((sub, i) => (
+              {history.map((sub) => (
                 <div key={sub.id} className="relative flex items-start group">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10 border-2 border-white ${sub.status === 'ACTIVE' ? 'bg-green-500' : sub.status === 'CANCELLED' ? 'bg-red-500' : 'bg-gray-400'}`}>
                     <span className="w-2 h-2 bg-white rounded-full"></span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
@@ -24,7 +24,7 @@ export default function Layout() {
         <div className="print:hidden">
           <Navbar toggleSidebar={() => setIsSidebarOpen(true)} />
         </div>
-        <main className="flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible bg-transparent p-4 md:p-6 print:p-0 z-10">
+        <main id="app-scroll-container" className="flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible bg-transparent p-4 md:p-6 print:p-0 z-10">
           <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out print:max-w-none">
             <ErrorBoundary key={location.pathname}>
               <Outlet />

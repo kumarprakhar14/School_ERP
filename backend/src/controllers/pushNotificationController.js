@@ -1,4 +1,4 @@
-import { saveSubscription, removeSubscription } from '../services/notificationService.js';
+import { saveSubscription, isSubscriptionOwnedByUser, removeSubscription } from '../services/notificationService.js';
 
 /**
  * Subscribe to push notifications.
@@ -25,7 +25,7 @@ const subscribe = async (req, res, next) => {
  */
 const unsubscribe = async (req, res, next) => {
   try {
-    const { endpoint } = req.body;
+    const endpoint = req.body?.endpoint;
     const { userId } = req.user;
 
     if (!endpoint) {
@@ -40,4 +40,25 @@ const unsubscribe = async (req, res, next) => {
   }
 };
 
-export { subscribe, unsubscribe };
+/**
+ * Check whether a browser push endpoint belongs to the authenticated user.
+ * Used on shared devices so a previous user's subscription does not appear
+ * active for the next user who logs in.
+ */
+const getSubscriptionStatus = async (req, res, next) => {
+  try {
+    const endpoint = req.body?.endpoint;
+    const { userId } = req.user;
+
+    if (!endpoint) {
+      return res.status(400).json({ message: 'Subscription endpoint is required' });
+    }
+
+    const subscribed = await isSubscriptionOwnedByUser(userId, endpoint);
+    res.json({ subscribed });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { subscribe, getSubscriptionStatus, unsubscribe };

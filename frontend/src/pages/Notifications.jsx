@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../lib/api';
-import { Bell, Clock, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Bell, Clock, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { resolveNotificationRoute } from '../lib/resolveNotificationRoute';
 import useAuthStore from '../store/authStore';
@@ -21,7 +21,7 @@ const groupNotifications = (notifications) => {
   const weekStart = new Date(todayStart);
   weekStart.setDate(weekStart.getDate() - 7);
 
-  notifications.forEach(n => {
+  (Array.isArray(notifications) ? notifications : []).forEach(n => {
     const d = new Date(n.createdAt);
     if (d >= todayStart) {
       groups['Today'].push(n);
@@ -49,15 +49,16 @@ export default function Notifications() {
   const fetchHistory = async (pageNum = 1) => {
     try {
       const res = await api.get(`/notifications?page=${pageNum}&limit=20`);
-      const { notifications: newNotifs, pagination } = res.data;
-      
+      const newNotifs = Array.isArray(res.data?.notifications) ? res.data.notifications : [];
+      const totalPages = res.data?.pagination?.totalPages ?? 1;
+
       if (pageNum === 1) {
         setNotifications(newNotifs);
       } else {
         setNotifications(prev => [...prev, ...newNotifs]);
       }
-      
-      setHasMore(pageNum < pagination.totalPages);
+
+      setHasMore(pageNum < totalPages);
     } catch (err) {
       console.error('Failed to fetch notification history', err);
     } finally {
@@ -132,6 +133,7 @@ export default function Notifications() {
             dataLength={notifications.length}
             next={() => setPage(p => p + 1)}
             hasMore={hasMore}
+            scrollableTarget="app-scroll-container"
             loader={
               <div className="p-6 text-center">
                 <span className="w-6 h-6 border-4 border-gray-200 border-t-gray-500 rounded-full animate-spin inline-block"></span>

@@ -1,7 +1,6 @@
-import React from 'react';
 import {
   Bell, Send, User, Clock, BookOpen, Calendar,
-  FileText, Activity, Check, ArrowRight, UploadCloud, UserPlus, UserCheck,
+  Activity, Check, ArrowRight, UploadCloud, UserPlus, UserCheck,
   AlertCircle, DollarSign, ListTodo, ShieldCheck, Edit, Trash2, X
 } from 'lucide-react';
 import PushNotification from '../../components/PushNotification';
@@ -127,6 +126,85 @@ export default function AdminDashboard({
 }) {
   if (!stats) return null;
 
+  const renderNoticeDispatchCard = () => (
+    <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm transition-all" id="post-notice">
+      <div
+        className="flex justify-between items-center cursor-pointer select-none"
+        onClick={() => setIsDispatchExpanded(!isDispatchExpanded)}
+      >
+        <h3 className="font-bold text-gray-900 flex items-center">
+          <Send className="w-4 h-4 mr-2 text-indigo-500" /> {editingNoticeId ? 'Edit Announcement' : 'Dispatch Announcement'}
+        </h3>
+        <span className="text-xs text-indigo-600 font-bold hover:underline bg-indigo-50/50 px-2 py-0.5 rounded-lg border border-indigo-100">
+          {isDispatchExpanded ? 'Collapse' : 'Expand'}
+        </span>
+      </div>
+      {isDispatchExpanded && (
+        <form onSubmit={handlePostNotice} className="space-y-3.5 mt-4 transition-all duration-300">
+          <input
+            required
+            type="text"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="Announcement Title"
+            className="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-gray-50/50"
+          />
+          <textarea
+            required
+            rows="3"
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            placeholder="Write message contents..."
+            className="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-gray-50/50 resize-none"
+          />
+          <div className="space-y-1.5 pt-1">
+            <label className="text-xs font-bold text-gray-700 ml-1">Target Audience</label>
+            <div className="flex flex-wrap gap-2">
+              {['TEACHER', 'STUDENT', 'ACCOUNTS'].map(role => (
+                <label key={role} className={`cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-bold transition-all flex items-center select-none ${targetRoles.includes(role) ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
+                  <input
+                    type="checkbox"
+                    className="hidden"
+                    checked={targetRoles.includes(role)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setTargetRoles([...targetRoles, role]);
+                      } else {
+                        setTargetRoles(targetRoles.filter(r => r !== role));
+                      }
+                    }}
+                  />
+                  {role === 'TEACHER' ? 'Teachers' : role === 'STUDENT' ? 'Students' : 'Accounts'}
+                </label>
+              ))}
+              <div className="text-[10px] text-gray-400 font-semibold ml-2 flex items-center">
+                (Leave all unchecked for Everyone)
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={posting}
+              className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-xs hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-70 flex items-center justify-center gap-1.5 cursor-pointer border-0"
+            >
+              <Send className="w-3.5 h-3.5" /> {posting ? (editingNoticeId ? 'Updating...' : 'Dispatching...') : (editingNoticeId ? 'Update Notice' : 'Dispatch Announcement')}
+            </button>
+            {editingNoticeId && (
+              <button
+                type="button"
+                onClick={resetNoticeForm}
+                className="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold text-xs hover:bg-gray-200 transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer border-0"
+              >
+                <X className="w-3.5 h-3.5" /> Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+    </div>
+  );
+
   // Check if new school onboard state
   if (stats.isNewSchool) {
     const steps = [
@@ -211,8 +289,11 @@ export default function AdminDashboard({
                 <button
                   onClick={() => {
                     if (step.path.startsWith('#')) {
-                      const el = document.getElementById(step.path.substring(1));
-                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      setIsDispatchExpanded(true);
+                      setTimeout(() => {
+                        const el = document.getElementById(step.path.substring(1));
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }, 50);
                     } else {
                       navigate(step.path);
                     }
@@ -225,6 +306,8 @@ export default function AdminDashboard({
             ))}
           </div>
         </div>
+
+        {renderNoticeDispatchCard()}
       </div>
     );
   }
@@ -589,82 +672,7 @@ export default function AdminDashboard({
           )}
 
           {/* Post Notice Quick Access (Collapsible Sidebar Accordion) */}
-          <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm transition-all" id="post-notice">
-            <div
-              className="flex justify-between items-center cursor-pointer select-none"
-              onClick={() => setIsDispatchExpanded(!isDispatchExpanded)}
-            >
-              <h3 className="font-bold text-gray-900 flex items-center">
-                <Send className="w-4 h-4 mr-2 text-indigo-500" /> {editingNoticeId ? 'Edit Announcement' : 'Dispatch Announcement'}
-              </h3>
-              <span className="text-xs text-indigo-600 font-bold hover:underline bg-indigo-50/50 px-2 py-0.5 rounded-lg border border-indigo-100">
-                {isDispatchExpanded ? 'Collapse' : 'Expand'}
-              </span>
-            </div>
-            {isDispatchExpanded && (
-              <form onSubmit={handlePostNotice} className="space-y-3.5 mt-4 transition-all duration-300">
-                <input
-                  required
-                  type="text"
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  placeholder="Announcement Title"
-                  className="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-gray-50/50"
-                />
-                <textarea
-                  required
-                  rows="3"
-                  value={content}
-                  onChange={e => setContent(e.target.value)}
-                  placeholder="Write message contents..."
-                  className="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-gray-50/50 resize-none"
-                />
-                <div className="space-y-1.5 pt-1">
-                  <label className="text-xs font-bold text-gray-700 ml-1">Target Audience</label>
-                  <div className="flex flex-wrap gap-2">
-                    {['TEACHER', 'STUDENT', 'ACCOUNTS'].map(role => (
-                      <label key={role} className={`cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-bold transition-all flex items-center select-none ${targetRoles.includes(role) ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
-                        <input
-                          type="checkbox"
-                          className="hidden"
-                          checked={targetRoles.includes(role)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setTargetRoles([...targetRoles, role]);
-                            } else {
-                              setTargetRoles(targetRoles.filter(r => r !== role));
-                            }
-                          }}
-                        />
-                        {role === 'TEACHER' ? 'Teachers' : role === 'STUDENT' ? 'Students' : 'Accounts'}
-                      </label>
-                    ))}
-                    <div className="text-[10px] text-gray-400 font-semibold ml-2 flex items-center">
-                      (Leave all unchecked for Everyone)
-                    </div>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={posting}
-                    className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-xs hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-70 flex items-center justify-center gap-1.5 cursor-pointer border-0"
-                  >
-                    <Send className="w-3.5 h-3.5" /> {posting ? (editingNoticeId ? 'Updating...' : 'Dispatching...') : (editingNoticeId ? 'Update Notice' : 'Dispatch Announcement')}
-                  </button>
-                  {editingNoticeId && (
-                    <button
-                      type="button"
-                      onClick={resetNoticeForm}
-                      className="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold text-xs hover:bg-gray-200 transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer border-0"
-                    >
-                      <X className="w-3.5 h-3.5" /> Cancel
-                    </button>
-                  )}
-                </div>
-              </form>
-            )}
-          </div>
+          {renderNoticeDispatchCard()}
         </div>
       </div>
 
