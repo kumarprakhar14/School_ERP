@@ -6,8 +6,8 @@
 
 - **Current Phase:** Phase 6 — Release Readiness (Config, Flow Tests & Checklists Done; Staging E2E & EAS Internal Build Pending User Run)
 - **Current Task:** Added `mobile/eas.json` (`development`, `preview`, `internal`, `production` build profiles + `internal` Play track submit config), pinned `android.versionCode: 1`, disabled unused `RECORD_AUDIO` permission via `expo-image-picker` options & `android.blockedPermissions`, hardened release env warning in `mobile/src/lib/env.ts`, added 4 critical journey flow tests (`packages/shared/tests/criticalJourneys.test.ts`) + 5 Android release config tests (`mobile/tests/releaseConfig.test.ts`), and documented `docs/mobile/PLAY_STORE_CHECKLIST.md` & `docs/mobile/STAGING_E2E_GUIDE.md`. Verified `tsc --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `58/58` tests (`49` shared + `9` mobile), `expo config --type introspect --json` (`versionCode: 1`, no `RECORD_AUDIO`), and Android `.hbc` Metro bundle (`3823` modules). Live staging E2E test pass, Play Store visual assets (`512x512` / `1024x500`), and EAS build/submit require user credentials outside sandbox.
-- **Last Updated:** 2026-12-11
-- **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, synced to commit `4693f35`)
+- **Last Updated:** 2026-12-24
+- **Working Branch:** `mobile-dev` (worktree `SchoolChakra-mobile/`, merged `origin/main` at `6091e58` via `aa63f6c`; core shared copies synced to `6091e58`)
 
 ---
 
@@ -134,9 +134,9 @@
 | Web Path | Shared Path | Copy Date | Web File Commit | Notes |
 |---|---|---|---|---|
 | `frontend/src/index.css` (L5–17) | `packages/shared/src/theme/computeSchoolThemeVars.ts` | 2026-12-10 | `4693f35` | Exact sRGB `color-mix` shade math (`50..950`) ported to pure TS |
-| `frontend/src/lib/resolveNotificationRoute.js` | `packages/shared/src/routing/resolveNotificationRoute.ts` | 2026-12-10 | `4693f35` | Typed 1:1 port |
-| `frontend/src/lib/api.js` | `packages/shared/src/api/client.ts` | 2026-12-10 | `4693f35` | Factory with `TokenStorage` adapter + single-flight refresh mutex |
-| `frontend/src/store/authStore.js` | `packages/shared/src/store/authStore.ts` | 2026-12-10 | `4693f35` | `zustand/vanilla` store factory + `pendingRedirect` deep-link capture |
+| `frontend/src/lib/resolveNotificationRoute.js` | `packages/shared/src/routing/resolveNotificationRoute.ts` | 2026-12-24 | `6091e58` | Typed 1:1 port (synced PRs #28–#33: `invoice`/`payment` deep-link to `/invoices/:id` and `/payments/:id` with `/fees` fallback) |
+| `frontend/src/lib/api.js` | `packages/shared/src/api/client.ts` | 2026-12-24 | `6091e58` | Factory with `TokenStorage` adapter + single-flight refresh mutex (synced PRs #28–#33: `SCHOOL_ARCHIVED`/`SCHOOL_INACTIVE` force-logout, `TOKEN_EXPIRED && !_retry`, skip `/auth/login`/`/auth/logout`/`_skipAuthRefresh`, explicit `Authorization` guard, missing access token guard) |
+| `frontend/src/store/authStore.js` | `packages/shared/src/store/authStore.ts` | 2026-12-24 | `6091e58` | `zustand/vanilla` store factory + `pendingRedirect` deep-link capture (synced PRs #28–#33: `POST /auth/logout` revocation, `isLoggingOut`, clear tokens only on `401`/`403` in `fetchProfile`) |
 | `frontend/src/components/layout/Navbar.jsx` (L10–26) | `packages/shared/src/formatters/date.ts` | 2026-12-10 | `4693f35` | Deterministic pure-JS `formatRelativeTime` (no `Intl.RelativeTimeFormat`) |
 | `frontend/src/lib/unwrapPaginated.js` | `packages/shared/src/api/unwrapPaginated.ts` | 2026-12-11 | `4693f35` | Typed generic dual pagination + header unwrap (`unwrapPaginated`, `unwrapData`) |
 | `frontend/src/services/api/academicCalendar.js`, `reports.js`, `subscription.js` (+ inline API calls audited across pages) | `packages/shared/src/api/domains/*`, `createDomainApis.ts` | 2026-12-11 | `4693f35` | Centralized typed domain API factory covering every backend route |
