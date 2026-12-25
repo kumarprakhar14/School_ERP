@@ -207,6 +207,9 @@ export default function Login() {
             <img
               src="/App_logo_light.png"
               alt="SchoolChakra Logo"
+              width={40}
+              height={40}
+              decoding="async"
               className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 object-contain flex-shrink-0"
               style={{
                 filter:

@@ -2,10 +2,18 @@ import { create } from 'zustand';
 import api, { registerAuthSync } from '../lib/api';
 import { unsubscribeFromPush } from '../lib/pushNotification';
 
+const getStoredValue = (key) => {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+};
+
 const useAuthStore = create((set, get) => ({
   user: null,
-  token: localStorage.getItem('token') || null,
-  refreshToken: localStorage.getItem('refreshToken') || null,
+  token: getStoredValue('token'),
+  refreshToken: getStoredValue('refreshToken'),
   isLoading: false,
   isInitialized: false,
   isLoggingOut: false,
