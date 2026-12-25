@@ -2,9 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SCHOOL_THEME_COLOR,
   computeSchoolThemeVars,
+  designTokens,
   mixSrgbHex,
   normalizeHexColor,
-} from '../src/theme/computeSchoolThemeVars';
+} from '../src/index';
+
+describe('designTokens', () => {
+  it('defines canonical spacing, typography, brand, auth, and shadow tokens', () => {
+    expect(designTokens.colors.brand.schoolNavy).toBe('#001A65');
+    expect(designTokens.colors.brand.chakraBlue).toBe('#0066D6');
+    expect(designTokens.colors.brand.upi).toBe('#00A15D');
+    expect(designTokens.colors.auth.accent).toBe('#16C5E6');
+    expect(designTokens.spacing[4]).toBe(16);
+    expect(designTokens.semanticSpacing.paddingCard).toBe(24);
+    expect(designTokens.typography.sizes['2xs']).toBe(10);
+    expect(designTokens.typography.sizes.sm).toBe(14);
+    expect(designTokens.typography.tracking.brand).toBe('0.12em');
+    expect(designTokens.cssShadows.card).toContain('0 4px 24px');
+  });
+});
 
 describe('computeSchoolThemeVars', () => {
   it('defaults to #3b82f6 when themeColor is null, empty, or invalid', () => {

@@ -1,5 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { computeSchoolThemeVars } from '@schoolchakra/shared';
+import { computeSchoolThemeVars, designTokens } from '@schoolchakra/shared';
 import { tokens } from '../src/theme/tokens';
 import { ROLE_NAV_ITEMS } from '../src/components/shell/NavConfig';
 import { getApiBaseUrl } from '../src/lib/env';
@@ -32,6 +34,19 @@ describe('mobile design tokens and navigation config', () => {
     expect(tokens.radii.lg).toBe(12);
     expect(tokens.radii.xl).toBe(16);
     expect(tokens.typography.sizes.sm).toBe(14);
+  });
+
+  it('keeps frontend/src/styles/tokens.css aligned with shared designTokens', () => {
+    const tokensCssPath = path.resolve(__dirname, '../../frontend/src/styles/tokens.css');
+    const css = fs.readFileSync(tokensCssPath, 'utf8');
+
+    expect(css.toLowerCase()).toContain(`--color-brand-school-navy: ${designTokens.colors.brand.schoolNavy.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-brand-chakra-blue: ${designTokens.colors.brand.chakraBlue.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-brand-upi: ${designTokens.colors.brand.upi.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-auth-accent: ${designTokens.colors.auth.accent.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-gray-900: ${designTokens.colors.gray[900].toLowerCase()};`);
+    expect(css).toContain(`--shadow-card: ${designTokens.cssShadows.card};`);
+    expect(css).toContain(`--tracking-brand: ${designTokens.typography.tracking.brand};`);
   });
 
   it('computes full 50..950 shade scale for school theme switching', () => {

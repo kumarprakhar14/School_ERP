@@ -1,114 +1,92 @@
-# 🏫 SchoolChakra Platform
+# SchoolChakra Platform
 
-> **Last Modified:** 2 July 2026
-
-A modern, multi-tenant SaaS application for managing multiple schools, their students, teachers, academics, and finances.
-
-[![React](https://img.shields.io/badge/Frontend-React%20v18-61dafb?style=for-the-badge&logo=react)](https://react.dev/)
-[![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS%20v4-38bdf8?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com/)
-[![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?style=for-the-badge&logo=nodedotjs)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169e1?style=for-the-badge&logo=postgresql)](https://www.postgresql.org/)
-[![Prisma](https://img.shields.io/badge/ORM-Prisma-2d3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
+A multi-tenant SaaS School ERP monorepo comprising a **Node.js / Express / Prisma** backend API, a **React 19 / Vite / Tailwind CSS v4** web application (with static SEO prerendering and Web Push), an **Expo / React Native** Android mobile app, and a **TypeScript** shared core library.
 
 ---
 
-## 🛠️ Implemented Features by Module
+## Architecture & Workspace Layout
 
-### 👑 Super Admin / System
-- **Multi-Tenancy:** Centralized panel to manage multiple schools, licenses, and subscriptions.
-- **School Lifecycle Management:** Register new schools with auto-created admin accounts; disable, enable, archive, restore, or permanently delete schools.
-- **Dynamic Theming:** Custom brand colors per school that instantly propagate across the UI.
-- **Administrator Management:** Create and manage multiple Super Admin accounts; transfer primary status between accounts.
-- **Subscription Plan Management:** Define and manage tiered subscription plans with pricing options (monthly, annual, etc.). Assign, suspend, reactivate, cancel, or extend plans per school.
-- **Feature Flag System:** Create and manage platform-level feature flags. Assign features to plans, apply per-school overrides, or broadcast global flags across all schools. Diagnose a school's effective feature set via the diagnostics endpoint.
-- **Billing & Orders:** Track subscription purchase orders per school. Supports order creation, cancellation, and payment simulation for testing.
-- **Bug Reports:** Platform-wide bug report inbox — view reports from all schools, see attached screenshots, and update report status (Open → In Progress → Closed).
-- **Global Search:** Search across users, classes, notices, and assignments within a school.
-- **Background Jobs:** Configured Cron jobs for automated system tasks (e.g., auto-finalization of locked attendance after 48 hours).
-- **API Logging:** Integrated `morgan` for robust backend request tracking.
+```text
+SchoolChakra/
+├── backend/            # Standalone ESM Express 5 + Prisma 7 + PostgreSQL API
+├── frontend/           # Standalone React 19 + Vite 8 + Tailwind v4 PWA
+├── mobile/             # Expo SDK 58 + Expo Router + React Native Android app (@schoolchakra/mobile)
+├── packages/
+│   └── shared/         # Pure TypeScript types, API client/domains, store, tokens & helpers (@schoolchakra/shared)
+└── docs/
+    ├── ARCHITECTURE_HLD.md   # High-Level System Design
+    ├── ARCHITECTURE_LLD.md   # Detailed Low-Level Design
+    └── help-guides/          # Role-based User Guides
+```
 
-### 🏫 Admin Module
-- **Setup Checklist:** First-time onboarding checklist shown on the dashboard to guide new admins through initial school setup.
-- **Operational Dashboard:** School-wide stats (students, teachers, classes, attendance rate, fees collected/pending), attendance trend chart, student class distribution chart, financial snapshot, and a live activity timeline.
-- **Notice Board & Announcements:** Post notices/announcements from the dashboard with **multi-audience targeting** (Everyone, or any combination of Students, Teachers, and Accounts). Notices display individual role pills per audience. Notices modified after creation show a subtle **Edited** flag. Published notices appear immediately on the dashboards of all targeted users.
-- **User Management:** Create, update, and delete user profiles across all roles (Teacher, Student, Accounts, Admin). Supports profile photo uploads via Cloudinary, contact details, and ERP ID management.
-- **User Status Control:** Disable (suspend) or archive (soft-delete) individual user accounts without losing their data.
-- **Academic Structure Management:** Create and manage classes and sections; enforce uniqueness constraints.
-- **Timetable Management:** Define subjects (with short codes), configure period time slots, and create timetable entries linking class/section, subject, teacher, period, and day of the week. Prevents double-booking of teachers and sections.
-- **Data Import (Bulk Upload):** CSV-based bulk import for students, teachers, and fee records. Fee import uses a guided multi-step wizard (Upload → Validate → Match → Reconcile → Resolve Ambiguities → Preview → Confirm). Template mismatch and row-level validation errors are surfaced to the user with specific, actionable messages (400) rather than generic server errors. Downloadable error reports for failed rows.
-- **Teacher Section Assignment UX:** When creating or editing a teacher, class/section assignments use a clean checkbox-based multi-select UI grouped by class, replacing the native `<select multiple>` element.
-- **School Settings:** Update school name, theme color, logo URL, and description.
-- **Academic Calendar:** Manage school-level calendar overrides — declare holidays, multi-day vacations, and special working days. The system defaults Mon–Sat as working days and Sunday as a holiday; overrides only need to be created when deviating from this default. Supports overlap detection and month-based filtering.
-- **Reports & Insights:** Data-driven reporting dashboard with two tabs:
-  - **Attendance Insights** — school-wide attendance summary (working days, present/absent counts, avg. attendance rate), Top 10 best-attending students ranking, and a low-attendance alert list (below 75% threshold).
-  - **Fee Insights** — fee collection summary (expected, collected, outstanding, collection rate), payment method breakdown, and a fee defaulters table with overdue day tracking.
-  - Both reports support flexible filtering by date range (Today, This Week, This Month, Last Month, This Year, Custom Range), class, and section.
-- **Role-Based Access Control (RBAC):** Granular dashboard routing and permission handling per role.
-
-### 👨‍🏫 Teacher Module
-- **Notice Board:** View all active school announcements targeted at the teacher role or everyone.
-- **Post Announcements:** Publish notices directly from the dashboard with **multi-audience targeting** (Everyone, or any combination of Students, Teachers, and Accounts). Selecting all roles automatically normalizes to "Everyone".
-- **Smart Filtering:** Attendance and assignment dropdowns automatically filter to show only the classes/sections assigned to the teacher.
-- **Robust Attendance Tracking:**
-  - Mark daily attendance (Present/Absent) with "Mark All Present / Absent" bulk action.
-  - Multi-state attendance flow: Save Temp (draft) → Lock (prevents accidental edits) → Final Save (permanent).
-  - Unlock support to correct locked records before finalization.
-  - Automatic browser warning if exiting with unsaved changes.
-  - Auto-finalization of locked attendance records after 48 hours.
-- **Timetable View:** Personal weekly teaching schedule showing assigned classes, sections, subjects, and periods.
-- **Academics View:** Read-only view of all assigned classes and sections with enrolled student counts.
-- **Assignments:** Create assignments with title, description, section, due date, and optional file attachment. View per-assignment student submission lists and download submitted files.
-
-### 🎓 Student Module
-- **Notice Board:** View all active school announcements targeted at the student role or everyone.
-- **Academics Dashboard:** Tailored, read-only grid view displaying enrolled subjects and assigned teachers.
-- **Timetable:** View personal daily and weekly class schedule.
-- **Assignments:** Download assignment files and submit homework documents by uploading files against due assignments.
-- **Fees:** View personal fee invoice history and payment status.
-
-### 💳 Accounts Module
-- **Notice Board:** View all active school announcements on the dashboard.
-- **Fee Summary:** Table view of all students with fee status (Paid, Pending, Partially Paid, Overdue), total amount, amount paid, and due amount.
-- **Invoice Generation:** Create fee invoices per student per month/year with optional due date and remarks. Auto-generated invoice numbers.
-- **Payment Recording:** Log payments against invoices with payment mode, reference number, and remarks. Fee status updates automatically.
-- **Transaction History:** Chronological log of all invoices and payments across the school, filterable by student.
-- **Invoice & Receipt PDF:** Generate and download formatted PDF invoices and payment receipts. Invoices include the school logo, invoice number, billing period, payment status watermark (PAID / PARTIALLY PAID / PENDING), and a QR code. Previewed inline on desktop; downloadable on mobile.
-- **UPI Payment Verification:** Review and approve or reject UPI payment proofs (UTR number + optional screenshot) submitted by students.
-- **"Added By" Tracking:** All fee transactions record which staff member created them. This field is exclusively visible to Accounts users.
-- **Fee Reports:** Dedicated fee reporting tab — collection summary (expected, collected, outstanding, collection rate), payment method breakdown by mode, and a fee defaulters table with overdue day tracking. Filterable by date range, class, and section.
+- **Backend:** Express `5.2.1`, Prisma `7.8.0` (`@prisma/adapter-pg` + `pg`), PostgreSQL, Zod `4.4.3`, `bcryptjs`, `jsonwebtoken`, Multer + Cloudinary, ExcelJS, `web-push`, `cron`, `express-rate-limit`, and an optional n8n + Gemini production incident-analysis workflow (`backend/src/workflows/Error_Reporting_System.json`).
+- **Web Frontend:** React `19.2.6`, Vite `8.0.12`, React Router `7.15.1`, Zustand `5.0.13`, Axios `1.16.1`, Tailwind CSS `4.3.0`, `@react-pdf/renderer`, `qrcode`, `sonner`, `react-markdown`, plus post-build static SSR prerendering (`frontend/scripts/prerender.mjs`) for `/login` and `/user-guide*`.
+- **Mobile (Android):** Expo `58.1.2`, Expo Router `58.0.35`, React Native `0.88.2`, `expo-secure-store`, `expo-print`, `expo-sharing`, `expo-file-system`, `expo-image-picker`, `expo-document-picker`, `react-native-qrcode-svg`, `react-native-svg`, and a custom Android manifest plugin (`mobile/plugins/withUpiQueries.js`) for UPI intent launching.
+- **Shared Core (`packages/shared`):** Source-level TypeScript (`ES2022`, DOM-free) consumed by `mobile/`, with a unified design token source (`packages/shared/src/theme/tokens.ts`) mirrored to CSS custom properties (`frontend/src/styles/tokens.css`).
 
 ---
 
-## 🏗️ Backend Architecture
-- **Entry Point Separation:** `server.js` handles server startup, cron initialization, and web push setup. `app.js` owns Express configuration, middleware, routing, and global error handling.
-- **Centralized Route Registry:** All API routes are consolidated in `src/routes/index.routes.js` and mounted to `/api` from `app.js`, eliminating import clutter from the entry point.
-- **Service → Repository Pattern:** Business logic is encapsulated in dedicated service classes; data access is isolated in repository classes (e.g., `AttendanceReportRepository`, `FeeReportRepository`).
-- **Report Engine:** A dedicated `ReportEngine` and `ReportDTOs` layer standardizes report data aggregation and formatting across all report types.
+## Core Capabilities by Role
+
+### Super Admin (Platform Owner)
+- **Multi-Tenant School Lifecycle:** Onboard schools (with optional primary Admin & default subscription plan), edit settings/validity, and disable, enable, archive, restore, or cascade-delete schools.
+- **SaaS Plans, Feature Gating & Diagnostics:** Manage canonical features (`students`, `teachers`, `notices` core + 7 gated modules), subscription plans & pricing tiers (`MONTHLY`, `QUARTERLY`, `YEARLY`, `ONCE`), plan feature limits, per-school overrides, global kill-switches, and real-time feature evaluation diagnostics.
+- **Billing, Governance & Triage:** Manage billing orders & test simulations (non-production), Super Admin primary status transfer, and platform-wide bug reports with Cloudinary screenshot attachments.
+
+### School Admin
+- **Setup & Settings:** Onboarding checklist on new schools, custom school theme color (propagating dynamically across web CSS `--color-blue-50..950` and mobile `ThemeProvider`), logo upload, and UPI merchant configuration.
+- **Users & Bulk Imports:** Create/manage `ADMIN`, `TEACHER`, `STUDENT`, and `ACCOUNTS` accounts with atomic ERP ID & quota locks; bulk import students, teachers, and multi-stage reconciled fee records via CSV/XLSX with downloadable formula-safe error reports.
+- **Academics & Calendar:** Classes, sections, subjects, periods, conflict-checked timetable builder, and UTC academic calendar overrides (`WORKING`, `HOLIDAY`, `VACATION`).
+- **Operations & Insights:** Attendance tracking, role-targeted announcements, fee invoices/payments/UPI verification, global search, and Attendance & Fee insight reports.
+
+### Teacher, Accounts & Student
+- **Teacher:** Section-filtered daily attendance (`Save Temp` -> `Lock` -> `Unlock` -> `Final Save`, guarded against non-working calendar days and auto-finalized after 48h via cron), assignments & submission review, timetable, and targeted notices.
+- **Accounts:** Dedicated accounts dashboard (`GET /dashboard/accounts`), student fee summary, invoice/payment CRUD, transaction history, A4 PDF/print invoices & receipts with verification QR codes, UPI payment proof approval/rejection, and fee collection/defaulter reports.
+- **Student:** Enrolled subjects & teachers, personal timetable, assignment downloads & submissions, notices, fee history/invoices/receipts, and UPI QR / deep-link payment proof submission (UTR + screenshot).
 
 ---
 
-## 💻 Tech Stack
-- **Frontend**: `React (Vite)` • `Zustand` • `TailwindCSS v4`
-- **Backend**: `Node.js` • `Express`
-- **Database**: `PostgreSQL` with `Prisma ORM`
-- **Cloud Storage**: `Cloudinary`
+## Documentation Index
+
+| Document | Purpose |
+|---|---|
+| [ARCHITECTURE_HLD.md](./docs/ARCHITECTURE_HLD.md) | System topology, multi-tenancy, auth & feature-gate architecture, and end-to-end flows |
+| [ARCHITECTURE_LLD.md](./docs/ARCHITECTURE_LLD.md) | Detailed module specs, middleware chains, SQL locks, state machines, tokens, and component/screen maps |
+| [API_DOCS.md](./backend/API_DOCS.md) | REST API endpoint reference |
+| [AGENTS.md](./AGENTS.md) | Root coding-agent guide & workspace index (plus package-level `AGENTS.md` in `backend/`, `frontend/`, `mobile/`, `packages/shared/`) |
 
 ---
 
-## 🔌 API Reference
-For a full reference of all backend REST API endpoints — including request/response shapes, query parameters, authentication requirements, and error codes — see [API_DOCS](./backend/API_DOCS.md).
+## Getting Started
 
----
+### Prerequisites
+- Node.js (ESM-compatible LTS) & npm
+- PostgreSQL database (`DATABASE_URL` and `DIRECT_URL`)
+- Cloudinary account & Web Push VAPID keys
 
-## 🚀 Getting Started
-1. Clone the repository.
-2. Run `npm install` in both `/frontend` and `/backend` directories.
-3. Configure your `.env` in the `/backend` using `.env.example`.
-4. Run `node prisma/seed.js` in the `/backend` to populate demo data.
-5. Start the backend: `npm run dev` in `/backend`.
-6. Start the frontend: `npm run dev` in `/frontend`.
+### 1. Backend (`backend/`)
+```bash
+cd backend
+npm install
+# Copy .env.example to .env and populate DATABASE_URL, DIRECT_URL, JWT_SECRET, JWT_REFRESH_SECRET, CLOUDINARY_*, VAPID_*
+npx prisma migrate deploy   # or npx prisma db push for local dev
+node prisma/seed.js         # or node prisma/seedDemoSchool.js for demo school 808
+npm run dev                 # http://localhost:5000
+```
 
----
+### 2. Web Frontend (`frontend/`)
+```bash
+cd frontend
+npm install
+# Set VITE_VAPID_PUBLIC_KEY in frontend/.env if testing Web Push
+npm run dev                 # http://localhost:5173
+npm run build               # Vite production build + static prerender
+```
 
-> [!NOTE]
-> Request `credentials.md` for demo user logins.
+### 3. Shared Package & Mobile App (Monorepo Root)
+```bash
+npm install                 # Installs workspaces: packages/* and mobile
+npm run typecheck           # Typecheck @schoolchakra/shared and @schoolchakra/mobile
+npm test                    # Run Vitest suites in shared and mobile
+npm run mobile:start        # Start Expo dev server (Android emulator defaults to http://10.0.2.2:5000/api)
+```

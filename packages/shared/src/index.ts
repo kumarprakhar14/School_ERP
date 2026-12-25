@@ -1,6 +1,7 @@
 export * from './types/auth';
 export * from './types/domain';
 export * from './theme/computeSchoolThemeVars';
+export * from './theme/tokens';
 export * from './formatters/money';
 export * from './formatters/date';
 export * from './routing/resolveNotificationRoute';
