@@ -1,0 +1,53 @@
+/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/_seo/*
+  ! X-Robots-Tag
+
+/login
+  ! X-Robots-Tag
+
+/login/
+  ! X-Robots-Tag
+
+/user-guide
+  ! X-Robots-Tag
+
+/user-guide/
+  ! X-Robots-Tag
+
+/user-guide/admin
+  ! X-Robots-Tag
+
+/user-guide/admin/
+  ! X-Robots-Tag
+
+/user-guide/teacher
+  ! X-Robots-Tag
+
+/user-guide/teacher/
+  ! X-Robots-Tag
+
+/user-guide/student
+  ! X-Robots-Tag
+
+/user-guide/student/
+  ! X-Robots-Tag
+
+/user-guide/accounts
+  ! X-Robots-Tag
+
+/user-guide/accounts/
+  ! X-Robots-Tag
+
+/web-app-manifest-512x512.png
+  ! X-Robots-Tag
+
+/App_logo_light.png
+  ! X-Robots-Tag
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow, noarchive

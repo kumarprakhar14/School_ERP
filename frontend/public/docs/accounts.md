@@ -1,6 +1,8 @@
 # Accounts Guide
 
-The Accounts role is responsible for managing all financial records for the school — generating fee invoices for students, recording payments, and keeping an eye on the overall fee collection status.
+*Last Modified:* 25 December 2026
+
+The Accounts role is responsible for managing all financial records for the school — generating fee invoices for students, recording payments, verifying student UPI payment proofs, and keeping an eye on the overall fee collection status.
 
 You do not manage academic records or user accounts. Your focus is entirely on fees.
 
@@ -10,23 +12,40 @@ You do not manage academic records or user accounts. Your focus is entirely on f
 
 | Sidebar Item | What it does |
 |---|---|
-| **Dashboard** | School notice board and overall announcements |
-| **Fees** | Generate invoices, record payments, and view fee summaries |
+| **Dashboard** | Financial KPIs, collection health, priorities, top pending invoices, and notices |
+| **Fees** | Generate invoices, record payments, verify UPI payments, and view fee summaries |
 | **Reports** | View fee collection reports, payment method breakdowns, and defaulter lists |
+
+From the top-right **Profile** menu you can reach **My Profile** (read-only), **Notification History**, and **Log out**.
 
 ---
 
 ## Dashboard
 
-Your Dashboard shows the school's **Notice Board** — all active announcements published by the Admin or teachers. This keeps you informed of any school-wide updates or important dates.
+Your Dashboard is your **Fee Collection Workspace**. It shows the school's financial health at a glance:
+
+- **Welcome Banner** — Greeting, school name, today's Academic Calendar status (Working Day / Holiday / Vacation), and the current date.
+- **4 KPI Cards**:
+  1. **Total Collected** — Sum of all payments received in the school.
+  2. **Total Outstanding** — Remaining unpaid balance across unpaid and partially paid invoices.
+  3. **Overdue Invoices** — Count of unpaid/partially paid invoices whose due date has passed.
+  4. **Payments Received (This Month)** — Count of payments received this month, with a 4-week collection trend chart.
+- **Collection Health Status** — Three rule-based indicators: Collection Rate (Healthy / Needs Attention / Critical), Outstanding Invoices (Healthy / Needs Attention / Critical), and Recent Activity (Active / Quiet).
+- **Today's Priorities** — Three buttons that take you straight to Fees: Overdue Invoices, Invoices Due Today, and Payments Received Today.
+- **Pending Invoice Overview** — Top 5 unpaid invoices sorted by largest outstanding amount, with a "View All" link to Fees.
+- **Collection Snapshot** — A segmented progress bar showing Paid / Pending / Overdue amounts.
+- **Notices** — Latest school notices targeted to Accounts or Everyone (title and date only).
+- **Recent Activity** — Up to 15 recent financial events (payments received, invoices generated, etc.) sorted newest first.
+
+> If the school has no invoices or payments yet, KPIs show ₹0 and empty states are shown throughout. If the dashboard fails to load, the content area may appear blank.
 
 ---
 
 ## Fees
 
-The Fees page is your primary workspace. It covers everything related to student fee management.
+The Fees page is your primary workspace. It covers everything related to student fee management. It has three tabs: **Student Fee Summary**, **Transaction History**, and **Verification**.
 
-### Fee Summary
+### Tab 1: Student Fee Summary
 
 When you open the Fees page, you see a **summary table** showing all students in the school with their fee status:
 
@@ -35,14 +54,9 @@ When you open the Fees page, you see a **summary table** showing all students in
 - **Total Amount** — total fee charged to the student.
 - **Amount Paid** — how much has been received so far.
 - **Due Amount** — the remaining outstanding balance.
-- **Status** — the current fee status:
-  - **Paid** — all invoices have been fully paid.
-  - **Pending** — an invoice exists but no payment has been recorded yet.
-  - **Partially Paid** — some payment received, but balance remains.
-  - **Overdue** — unpaid balance with a due date that has already passed.
-  - **No Fees** — no invoices have been generated for this student yet.
+- **Status** — Paid, Pending, Partially Paid, Overdue, or No Fees.
 
-You can use this summary to quickly identify which students have outstanding dues.
+You can search by student name or ERP ID and filter by status pills. For students with **No Fees**, you can click **Create Invoice** to bill them. For all other students, click **View History** to see their transactions.
 
 ### Generating a Fee Invoice
 
@@ -68,7 +82,7 @@ Once you receive a fee payment from a student, record it here:
 2. Fill in the payment details:
    - **Invoice** — Select the invoice this payment is against.
    - **Amount** — The amount received.
-   - **Payment Mode** *(optional)* — e.g., Cash, Online, Cheque.
+   - **Payment Mode** — Cash, Online Transfer, Cheque, or Credit/Debit Card.
    - **Reference Number** *(optional)* — Transaction ID or cheque number.
    - **Remarks** *(optional)* — Any notes.
 3. Click **Record Payment**. The payment is logged immediately and the student's fee status updates accordingly.
@@ -77,16 +91,31 @@ Once you receive a fee payment from a student, record it here:
 
 If you need to correct a mistake, you can edit or delete existing invoices and payments:
 
-- **Edit Invoice** — Update the amount, month, year, due date, or remarks on an invoice.
-- **Delete Invoice** — Permanently removes the invoice and all its associated payments. Use this carefully — this action cannot be undone.
+- **Edit Invoice** — Update the amount, month, year, due date, or remarks on an invoice. (The student and linked invoice are locked during edit.)
+- **Delete Invoice** — Permanently removes the invoice and **all its associated payments**. Use this carefully — this action cannot be undone.
 - **Edit Payment** — Update the amount, payment mode, reference number, or remarks on a recorded payment.
-- **Delete Payment** — Removes a single payment record.
+- **Delete Payment** — Removes a single payment record without affecting the invoice.
 
 ### Transaction History
 
-Below the summary, you can view a chronological log of all invoices and payments across the school. Each entry is labeled as either an **Invoice** or a **Payment**, along with the amount, date, and student details.
+Below the summary, you can view a chronological log of all invoices and payments across the school. Each entry is labeled as either an **Invoice** or a **Payment**, along with the amount, date, and student details. You can filter the history by a specific student to see only their records.
 
-You can filter the history by a specific student to see only their records.
+Each row has a **document icon** (📄). Clicking it opens a formatted PDF invoice or receipt (with school logo, status watermark, and QR code). On desktop the PDF is previewed in the browser; on mobile a **Download PDF** button is provided.
+
+### Tab 3: Verification (UPI Payment Verification)
+
+When a student pays via UPI from the app and submits their payment proof (UTR number and optional screenshot), it lands in a **Pending Verification** queue for you to review.
+
+To access it:
+
+1. Go to the **Fees** page and open the **Verification** tab.
+2. You will see a list of all payments awaiting verification, each showing the student name, invoice details, the UTR number they submitted, the amount, any attached screenshot, and when it was submitted.
+3. Review the details and cross-check the UTR with your UPI app or bank statement.
+4. Click **Approve** to confirm the payment — the student's invoice will be marked as paid and the student is notified. Or click **Reject** if the payment cannot be verified — the student will be notified.
+
+> Only payments with status **Pending Verification** appear in this queue. Approved and rejected payments move out of the queue automatically.
+
+> If you need to bulk-import fees from a spreadsheet (e.g., for a new academic year), ask your school Admin to use the **Data Import** feature in their panel. The **Import Data** button on your Dashboard is reserved for Admins and will show "Access Denied" if you click it.
 
 ### Viewing and Downloading Invoices & Receipts
 
@@ -97,24 +126,9 @@ Every row in the Transaction History has a **document icon** (📄) on the right
 
 On desktop, the PDF is previewed directly in the browser. On mobile, a **Download PDF** button is provided instead. Both views include a **Download PDF** button to save or print the document.
 
-### UPI Payment Verification
-
-When a student pays via UPI from the app and submits their payment proof (UTR number and optional screenshot), it lands in a **Pending Verification** queue for you to review.
-
-To access it:
-1. Go to the **Fees** page and look for the **Pending UPI Payments** section (or tab).
-2. You will see a list of all payments awaiting verification, each showing the student name, invoice details, the UTR number they submitted, the amount, and any screenshot they attached.
-3. Review the details and cross-check the UTR with your UPI app or bank statement.
-4. Click **Approve** to confirm the payment — the student's invoice will be marked as paid.
-   Or click **Reject** if the payment cannot be verified — the student will be notified.
-
-> Only payments with status **Pending Verification** appear in this queue. Approved and rejected payments move out of the queue automatically.
-
-> If you need to bulk-import fees from a spreadsheet (e.g., for a new academic year), ask your school Admin to use the **Data Import** feature in their panel.
-
 ---
 
-## Reports & Insights
+## Reports & Insights — Fee Insights
 
 The Reports page gives you a financial overview of the school's fee performance. It is accessible from **Reports** in the sidebar.
 
@@ -143,7 +157,7 @@ At the top of the Fee Insights tab, four cards give you an at-a-glance financial
 
 ### Payment Methods
 
-The **Payment Methods** panel shows a visual breakdown of how fees were collected, grouped by payment mode (e.g., Cash, Online, Cheque). Each method is shown as a proportional bar relative to the total collected amount. This helps you understand which payment channels your school relies on most.
+The **Payment Methods** panel shows a visual breakdown of how fees were collected, grouped by payment mode (e.g., Cash, Online, Cheque). Each method is shown as a proportional bar relative to the total collected amount.
 
 ### Fee Defaulters
 
@@ -152,6 +166,24 @@ The **Fee Defaulters** table lists students who have outstanding, overdue invoic
 - **Student** — The student's full name.
 - **Class/Sec** — The student's class and section.
 - **Pending Amount** — The amount still owed on the overdue invoice.
-- **Overdue** — How many days past the due date the invoice is. Entries overdue by more than 30 days are highlighted in red; those under 30 days are shown in amber.
+- **Overdue** — How many days past the due date the invoice is.
 
 Use this list to follow up with students or their guardians for outstanding payments.
+
+> Invoices created without a due date will not appear in Fee Insights or Fee Defaulters, since all three queries filter by due date.
+
+---
+
+## Permissions & Role Boundaries
+
+| Capability | Accounts Access | Notes |
+|---|---|---|
+| Accounts Dashboard | Full access to financial KPIs, health, priorities, activity | Restricted to Accounts role |
+| Fees (Summary, History, Invoices, Payments) | Create/Edit/Delete invoices & payments; view PDFs | School-scoped |
+| UPI Payment Verification | Approve/Reject student UPI proofs | Pending Verification queue only |
+| Reports — Fee Insights | Full access | Attendance Insights tab blocked (Admin only) |
+| Notices | Read-only (title + date on Dashboard) | Cannot create, edit, or delete notices |
+| Bulk Data Import (/admin/import) | **Not accessible** | The Dashboard "Import Data" button leads to "Access Denied" for Accounts |
+| Admin modules (/admin/users, /admin/settings, /admin/academic-calendar) | Not accessible | "Access Denied" |
+| Attendance & Assignments | Not in sidebar; write actions blocked | Restricted to Admin/Teacher |
+| Profile | Read-only | No self-update endpoint |

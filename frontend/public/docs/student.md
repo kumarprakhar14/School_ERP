@@ -1,5 +1,7 @@
 # Student Guide
 
+*Last Modified:* 25 December 2026
+
 As a Student, the application is your personal school portal. You can check your timetable, view and submit assignments, see your fees, and stay updated with notices from your school — all from one place.
 
 ---
@@ -14,6 +16,8 @@ As a Student, the application is your personal school portal. You can check your
 | **Assignments** | View assignments given to your class and submit your work |
 | **Fees** | Check your fee invoices, payment history, and outstanding balance |
 
+From the top-right **Profile** menu you can reach **My Profile** (read-only), **Notification History**, and **Log out**.
+
 ---
 
 ## Dashboard
@@ -23,7 +27,7 @@ Your Dashboard shows the most important information at a glance:
 - **My Status** — Two quick cards at the top:
   - **Today's Attendance** — Shows whether you were marked Present, Absent, Leave, or Not Marked yet for today.
   - **Pending Assignments** — Shows how many upcoming assignments you have not submitted yet.
-- **Notice Board** — All announcements from your school that are addressed to students (or to everyone) appear here, with the name of the person who posted them and when.
+- **Notice Board** — All announcements from your school that are addressed to students (or to everyone) appear here, with the name of the person who posted them and when. Notices are read-only for students.
 
 ---
 
@@ -38,6 +42,7 @@ This is pulled directly from your class timetable, so it always reflects your cu
 ## Time Table
 
 The Time Table page shows your full weekly class schedule. You can see:
+
 - Which subject you have on which day.
 - What period (time slot) each class falls in.
 - Which teacher teaches each slot.
@@ -53,6 +58,7 @@ The Assignments page shows all assignments that your teacher has posted for your
 ### What you will see
 
 Each assignment card shows:
+
 - The assignment title and description.
 - The due date (deadline for submission).
 - Whether you have already submitted or not.
@@ -62,10 +68,10 @@ Each assignment card shows:
 
 1. Click on an assignment to open it.
 2. Click the **Submit** button.
-3. Attach your completed work as a file and confirm.
+3. Attach your completed work as a file (or paste a link such as a Google Drive/Docs URL) and confirm.
 4. Once submitted, your submission is recorded. You can see it marked as "Submitted" on the assignment card.
 
-> You can only submit once per assignment. Make sure your file is complete before submitting.
+> You can only submit once per assignment. Make sure your file is complete before submitting. You cannot re-upload or replace a submission after it has been submitted.
 
 ---
 
@@ -76,6 +82,7 @@ The Fees page gives you a clear view of your fee records.
 ### Fee Summary
 
 At the top of the Fees page, you will see a summary of your overall fee status:
+
 - **Total Amount** — the total fee charged to you.
 - **Amount Paid** — how much has been paid so far.
 - **Due Amount** — the remaining balance.
@@ -107,7 +114,7 @@ If your school has UPI configured, you can pay your fee directly from the app:
 2. Click **Pay via UPI**. A QR code and a UPI deep-link will appear on screen.
 3. Scan the QR code with any UPI app (GPay, PhonePe, Paytm, etc.) or tap the link if you are on mobile.
 4. Complete the payment in your UPI app.
-5. Come back to the app and click **Submit Payment Proof**.
+5. Come back to the app and click **I have made the payment**.
 6. Enter the **UTR number** (the 12-digit reference number shown in your UPI app after a successful payment). You can also optionally attach a screenshot of the payment confirmation.
 7. Click **Submit**. Your payment will be recorded as **Pending Verification**.
 
@@ -115,5 +122,21 @@ Once the school's accounts staff or admin reviews and approves your submission, 
 
 > Your fee status will not change to Paid until the payment has been verified by the school. If you believe there is an error or a delay in verification, contact your school's accounts office.
 
+> If your school has not configured a UPI ID, clicking **Pay via UPI** will show a message asking you to contact the administration.
+
 > Fee invoices and payments are managed by your school's Accounts staff. If you believe there is an error in your fee records, please contact your school office.
 
+---
+
+## Permissions & Role Boundaries
+
+| Capability | Student Access | Notes |
+|---|---|---|
+| Notices | Read-only (Student & Everyone notices) | Cannot create, edit, or delete notices |
+| Academics | Read-only view of own subjects & teachers | Derived from your timetable |
+| Time Table | Read-only personal section schedule | Built and managed by the Admin |
+| Daily Attendance | Today's attendance status only on Dashboard | There is no dedicated attendance history page for students |
+| Assignments | View section assignments & submit your own work once | Cannot re-submit after submitting |
+| Fees & PDFs | View own summary/history, download own PDFs, submit UPI proof | Cannot view other students' fees |
+| Reports & Admin modules | Not accessible | "Access Denied" |
+| Profile | Read-only | Contact your school Admin to update profile details |

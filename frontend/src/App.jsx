@@ -1,50 +1,66 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
-import Layout from './components/layout/Layout';
 import Login from './pages/Login';
+import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import SeoHead from './components/SeoHead';
 import useAuthStore from './store/authStore';
 import { getSafeRedirectPath } from './lib/sanitizeRedirect';
 
-import SuperAdminDashboard from './pages/super-admin/SuperAdminDashboard';
-import SchoolsManagement from './pages/super-admin/SchoolsManagement';
-import SchoolDetail from './pages/super-admin/SchoolDetail';
-import BugReports from './pages/super-admin/BugReports';
-import SuperAdminProfile from './pages/super-admin/SuperAdminProfile';
-import SuperAdminManagement from './pages/super-admin/SuperAdminManagement';
-import SubscriptionPlans from './pages/super-admin/SubscriptionPlans';
-import FeaturesRegistry from './pages/super-admin/FeaturesRegistry';
-import PlanFeatures from './pages/super-admin/PlanFeatures';
-import SubscriptionCatalog from './pages/super-admin/SubscriptionCatalog';
-import GlobalFeatureFlags from './pages/super-admin/GlobalFeatureFlags';
-import BillingManagement from './pages/super-admin/BillingManagement';
-import Settings from './pages/admin/Settings';
-import UserManagement from './pages/admin/UserManagement';
-import AdminUserProfile from './pages/admin/AdminUserProfile';
-import BulkImport from './pages/admin/BulkImport';
-import AcademicCalendar from './pages/admin/AcademicCalendar';
+const Layout = lazy(() => import('./components/layout/Layout'));
+const LazyUserGuide = lazy(() => import('./pages/UserGuide'));
 
-import Dashboard from './pages/dashboard';
-import Academics from './pages/Academics';
-import Attendance from './pages/Attendance';
-import Assignments from './pages/Assignments';
-import Fees from './pages/Fees';
-import Profile from './pages/Profile';
-import TimeTable from './pages/TimeTable';
-import Notifications from './pages/Notifications';
-import ReportsDashboard from './pages/reports/ReportsDashboard';
+const SuperAdminDashboard = lazy(() => import('./pages/super-admin/SuperAdminDashboard'));
+const SchoolsManagement = lazy(() => import('./pages/super-admin/SchoolsManagement'));
+const SchoolDetail = lazy(() => import('./pages/super-admin/SchoolDetail'));
+const BugReports = lazy(() => import('./pages/super-admin/BugReports'));
+const SuperAdminProfile = lazy(() => import('./pages/super-admin/SuperAdminProfile'));
+const SuperAdminManagement = lazy(() => import('./pages/super-admin/SuperAdminManagement'));
+const SubscriptionPlans = lazy(() => import('./pages/super-admin/SubscriptionPlans'));
+const FeaturesRegistry = lazy(() => import('./pages/super-admin/FeaturesRegistry'));
+const PlanFeatures = lazy(() => import('./pages/super-admin/PlanFeatures'));
+const SubscriptionCatalog = lazy(() => import('./pages/super-admin/SubscriptionCatalog'));
+const GlobalFeatureFlags = lazy(() => import('./pages/super-admin/GlobalFeatureFlags'));
+const BillingManagement = lazy(() => import('./pages/super-admin/BillingManagement'));
+const Settings = lazy(() => import('./pages/admin/Settings'));
+const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
+const AdminUserProfile = lazy(() => import('./pages/admin/AdminUserProfile'));
+const BulkImport = lazy(() => import('./pages/admin/BulkImport'));
+const AcademicCalendar = lazy(() => import('./pages/admin/AcademicCalendar'));
+
+const Dashboard = lazy(() => import('./pages/dashboard'));
+const Academics = lazy(() => import('./pages/Academics'));
+const Attendance = lazy(() => import('./pages/Attendance'));
+const Assignments = lazy(() => import('./pages/Assignments'));
+const Fees = lazy(() => import('./pages/Fees'));
+const Profile = lazy(() => import('./pages/Profile'));
+const TimeTable = lazy(() => import('./pages/TimeTable'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const ReportsDashboard = lazy(() => import('./pages/reports/ReportsDashboard'));
 
 const InvoicePage = lazy(() => import('./pages/InvoicePage'));
 const PaymentReceiptPage = lazy(() => import('./pages/PaymentReceiptPage'));
 
+const PageLoader = (
+  <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <span className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
+  </div>
+);
+
+const ContentLoader = (
+  <div className="flex items-center justify-center min-h-[60vh]">
+    <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+  </div>
+);
+
 function DashboardRouter() {
   const user = useAuthStore(state => state.user);
   const location = useLocation();
-  
+
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
-  
+
   if (user.role === 'SUPER_ADMIN') {
     return <Navigate to="/super-admin" replace />;
   } else {
@@ -55,19 +71,17 @@ function DashboardRouter() {
 function PublicRoute({ children }) {
   const { user, isInitialized, fetchProfile } = useAuthStore();
   const location = useLocation();
-  
+  const hasStoredToken =
+    typeof window !== 'undefined' && Boolean(window.localStorage?.getItem('token'));
+
   React.useEffect(() => {
     if (!isInitialized) {
       fetchProfile();
     }
   }, [isInitialized, fetchProfile]);
 
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <span className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+  if (hasStoredToken && !isInitialized) {
+    return PageLoader;
   }
 
   if (user) {
@@ -79,9 +93,6 @@ function PublicRoute({ children }) {
   return children;
 }
 
-import UserGuide from './pages/UserGuide';
-import NotFound from './pages/NotFound';
-
 function StudentsRouteRedirect() {
   const user = useAuthStore(state => state.user);
   if (user?.role === 'ADMIN') return <Navigate to="/admin/users" replace />;
@@ -89,54 +100,98 @@ function StudentsRouteRedirect() {
   return <Navigate to="/academics" replace />;
 }
 
-function App() {
+export function ClientOnlyToaster() {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
   return (
-    <ErrorBoundary>
-      <Toaster 
-        position="top-center"
-        toastOptions={{
-          classNames: {
-            toast: 'border shadow-lg rounded-xl flex gap-2 items-center w-full',
-            title: 'font-medium text-sm',
-            description: 'text-sm opacity-90',
-            error: 'bg-red-50 border-red-200 text-red-800',
-            success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-            warning: 'bg-amber-50 border-amber-200 text-amber-800',
-            info: 'bg-blue-50 border-blue-200 text-blue-800',
-          }
-        }}
-      />
-      <Router>
+    <Toaster
+      position="top-center"
+      toastOptions={{
+        classNames: {
+          toast: 'border shadow-lg rounded-xl flex gap-2 items-center w-full',
+          title: 'font-medium text-sm',
+          description: 'text-sm opacity-90',
+          error: 'bg-red-50 border-red-200 text-red-800',
+          success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+          warning: 'bg-amber-50 border-amber-200 text-amber-800',
+          info: 'bg-blue-50 border-blue-200 text-blue-800',
+        },
+      }}
+    />
+  );
+}
+
+export function AppRoutes({ UserGuideComponent = LazyUserGuide }) {
+  const GuideView = UserGuideComponent;
+
+  return (
+    <>
+      <SeoHead />
       <Routes>
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-        <Route path="/user-guide" element={<UserGuide />} />
-        
+        <Route
+          path="/user-guide"
+          element={
+            <Suspense fallback={PageLoader}>
+              <GuideView defaultModuleId="home" />
+            </Suspense>
+          }
+        />
+        <Route path="/user-guide/home" element={<Navigate to="/user-guide" replace />} />
+        <Route
+          path="/user-guide/:moduleId"
+          element={
+            <Suspense fallback={PageLoader}>
+              <GuideView />
+            </Suspense>
+          }
+        />
+
         <Route path="/" element={<ProtectedRoute />}>
-          <Route element={<Layout />}>
-            <Route index element={<DashboardRouter />} />
-            
+          <Route
+            element={
+              <Suspense fallback={PageLoader}>
+                <Layout />
+              </Suspense>
+            }
+          >
+            <Route
+              index
+              element={
+                <Suspense fallback={ContentLoader}>
+                  <DashboardRouter />
+                </Suspense>
+              }
+            />
+
             {/* Phase 2: Super Admin & Admin routes */}
             <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']} />}>
-              <Route path="super-admin" element={<SuperAdminDashboard />} />
-              <Route path="super-admin/schools" element={<SchoolsManagement />} />
-              <Route path="super-admin/schools/:id" element={<SchoolDetail />} />
-              <Route path="super-admin/bugs" element={<BugReports />} />
-              <Route path="super-admin/profile" element={<SuperAdminProfile />} />
-              <Route path="super-admin/managers" element={<SuperAdminManagement />} />
-              <Route path="super-admin/plans" element={<SubscriptionPlans />} />
-              <Route path="super-admin/features" element={<FeaturesRegistry />} />
-              <Route path="super-admin/plans/:planId/features" element={<PlanFeatures />} />
-              <Route path="super-admin/catalog" element={<SubscriptionCatalog />} />
-              <Route path="super-admin/billing" element={<BillingManagement />} />
-              <Route path="super-admin/global-flags" element={<GlobalFeatureFlags />} />
+              <Route path="super-admin" element={<Suspense fallback={ContentLoader}><SuperAdminDashboard /></Suspense>} />
+              <Route path="super-admin/schools" element={<Suspense fallback={ContentLoader}><SchoolsManagement /></Suspense>} />
+              <Route path="super-admin/schools/:id" element={<Suspense fallback={ContentLoader}><SchoolDetail /></Suspense>} />
+              <Route path="super-admin/bugs" element={<Suspense fallback={ContentLoader}><BugReports /></Suspense>} />
+              <Route path="super-admin/profile" element={<Suspense fallback={ContentLoader}><SuperAdminProfile /></Suspense>} />
+              <Route path="super-admin/managers" element={<Suspense fallback={ContentLoader}><SuperAdminManagement /></Suspense>} />
+              <Route path="super-admin/plans" element={<Suspense fallback={ContentLoader}><SubscriptionPlans /></Suspense>} />
+              <Route path="super-admin/features" element={<Suspense fallback={ContentLoader}><FeaturesRegistry /></Suspense>} />
+              <Route path="super-admin/plans/:planId/features" element={<Suspense fallback={ContentLoader}><PlanFeatures /></Suspense>} />
+              <Route path="super-admin/catalog" element={<Suspense fallback={ContentLoader}><SubscriptionCatalog /></Suspense>} />
+              <Route path="super-admin/billing" element={<Suspense fallback={ContentLoader}><BillingManagement /></Suspense>} />
+              <Route path="super-admin/global-flags" element={<Suspense fallback={ContentLoader}><GlobalFeatureFlags /></Suspense>} />
             </Route>
-            
+
             <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-              <Route path="admin/settings" element={<Settings />} />
-              <Route path="admin/users" element={<UserManagement />} />
-              <Route path="admin/users/:id" element={<AdminUserProfile />} />
-              <Route path="admin/import" element={<BulkImport />} />
-              <Route path="admin/academic-calendar" element={<AcademicCalendar />} />
+              <Route path="admin/settings" element={<Suspense fallback={ContentLoader}><Settings /></Suspense>} />
+              <Route path="admin/users" element={<Suspense fallback={ContentLoader}><UserManagement /></Suspense>} />
+              <Route path="admin/users/:id" element={<Suspense fallback={ContentLoader}><AdminUserProfile /></Suspense>} />
+              <Route path="admin/import" element={<Suspense fallback={ContentLoader}><BulkImport /></Suspense>} />
+              <Route path="admin/academic-calendar" element={<Suspense fallback={ContentLoader}><AcademicCalendar /></Suspense>} />
             </Route>
 
             {/* Phase 3 & 4 routes */}
@@ -144,55 +199,39 @@ function App() {
               <Route path="students" element={<StudentsRouteRedirect />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'STUDENT']} />}>
-              <Route path="academics" element={<Academics />} />
-              <Route path="attendance" element={<Attendance />} />
-              <Route path="assignments" element={<Assignments />} />
-              <Route path="timetable" element={<TimeTable />} />
+              <Route path="academics" element={<Suspense fallback={ContentLoader}><Academics /></Suspense>} />
+              <Route path="attendance" element={<Suspense fallback={ContentLoader}><Attendance /></Suspense>} />
+              <Route path="assignments" element={<Suspense fallback={ContentLoader}><Assignments /></Suspense>} />
+              <Route path="timetable" element={<Suspense fallback={ContentLoader}><TimeTable /></Suspense>} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS', 'STUDENT']} />}>
-              <Route path="fees" element={<Fees />} />
-              <Route
-                path="invoices/:invoiceId"
-                element={
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center min-h-[60vh]">
-                        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-                      </div>
-                    }
-                  >
-                    <InvoicePage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="payments/:paymentId"
-                element={
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center min-h-[60vh]">
-                        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-                      </div>
-                    }
-                  >
-                    <PaymentReceiptPage />
-                  </Suspense>
-                }
-              />
+              <Route path="fees" element={<Suspense fallback={ContentLoader}><Fees /></Suspense>} />
+              <Route path="invoices/:invoiceId" element={<Suspense fallback={ContentLoader}><InvoicePage /></Suspense>} />
+              <Route path="payments/:paymentId" element={<Suspense fallback={ContentLoader}><PaymentReceiptPage /></Suspense>} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ACCOUNTS']} />}>
-              <Route path="reports" element={<ReportsDashboard />} />
+              <Route path="reports" element={<Suspense fallback={ContentLoader}><ReportsDashboard /></Suspense>} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'ACCOUNTS', 'STUDENT']} />}>
-              <Route path="profile" element={<Profile />} />
+              <Route path="profile" element={<Suspense fallback={ContentLoader}><Profile /></Suspense>} />
             </Route>
-            <Route path="notifications" element={<Notifications />} />
+            <Route path="notifications" element={<Suspense fallback={ContentLoader}><Notifications /></Suspense>} />
           </Route>
         </Route>
-        
+
         {/* Fallback 404 Route */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+    </>
+  );
+}
+
+function App({ preloadedUserGuide }) {
+  return (
+    <ErrorBoundary>
+      <ClientOnlyToaster />
+      <Router>
+        <AppRoutes UserGuideComponent={preloadedUserGuide || LazyUserGuide} />
       </Router>
     </ErrorBoundary>
   );
