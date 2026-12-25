@@ -60,7 +60,7 @@ export default function Login() {
 
   return (
     <div
-      className="relative min-h-screen w-full flex items-center justify-center"
+      className="relative min-h-[100dvh] w-full flex items-center justify-center"
       style={{
         fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         background:
@@ -199,15 +199,15 @@ export default function Login() {
       </div>
 
       {/* Main Content Container */}
-      <div className="relative z-10 w-full max-w-[1280px] mx-auto px-5 py-10 sm:px-8 sm:py-12 lg:px-16 xl:px-20 lg:py-14 min-h-screen flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_448px] lg:gap-10 xl:gap-16 items-center justify-center">
+      <div className="relative z-10 w-full max-w-[1280px] mx-auto px-5 pt-4 pb-5 sm:px-8 sm:py-8 lg:px-16 xl:px-20 lg:py-14 min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_448px] lg:gap-10 xl:gap-16 items-center lg:justify-center">
         {/* Left Hero Section */}
-        <section className="w-full flex flex-col justify-start lg:self-stretch lg:pt-2 mb-8 lg:mb-0">
+        <section className="w-full flex flex-col justify-start lg:self-stretch lg:pt-2 mb-3 sm:mb-6 lg:mb-0">
           {/* Top-left brand lockup */}
           <div className="flex items-center justify-center lg:justify-start gap-2.5 lg:pl-1 opacity-95">
             <img
               src="/App_logo_light.png"
               alt="SchoolChakra Logo"
-              className="h-9 w-9 sm:h-10 sm:w-10 object-contain flex-shrink-0"
+              className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 object-contain flex-shrink-0"
               style={{
                 filter:
                   'brightness(1.32) saturate(1.08) drop-shadow(0 0 8px rgba(34, 211, 238, 0.2))',
@@ -215,42 +215,42 @@ export default function Login() {
             />
             <Wordmark
               variant="dark"
-              className="text-[0.95rem] sm:text-base lg:text-[1.08rem]"
+              className="text-[0.9rem] sm:text-base lg:text-[1.08rem]"
               style={{ letterSpacing: '0.1em' }}
             />
           </div>
 
           {/* Hero Copy */}
-          <div className="mt-9 sm:mt-10 lg:mt-14 text-center lg:text-left">
-            <h1 className="text-[1.85rem] leading-[1.15] sm:text-4xl md:text-[2.65rem] lg:text-[2.5rem] xl:text-[3.25rem] font-bold tracking-[-0.028em] text-white">
+          <div className="mt-4 sm:mt-8 lg:mt-14 text-center lg:text-left">
+            <h1 className="text-[1.45rem] leading-[1.16] sm:text-4xl md:text-[2.65rem] lg:text-[2.5rem] xl:text-[3.25rem] font-bold tracking-[-0.028em] text-white">
               <span className="block">Your School.</span>
-              <span className="block mt-1">
+              <span className="block mt-0.5 sm:mt-1">
                 Your{' '}
                 <span className="text-[#16C5E6]">Connected</span>
                 {' '}World.
               </span>
             </h1>
-            <p className="mt-4 sm:mt-5 text-[0.95rem] sm:text-base lg:text-[1.05rem] xl:text-[1.12rem] text-slate-300/85 font-normal max-w-md lg:max-w-lg mx-auto lg:mx-0 leading-relaxed">
+            <p className="mt-1.5 sm:mt-4 lg:mt-5 text-[0.8125rem] sm:text-base lg:text-[1.05rem] xl:text-[1.12rem] text-slate-300/85 font-normal max-w-md lg:max-w-lg mx-auto lg:mx-0 leading-relaxed">
               Where every school day matters.
             </p>
           </div>
         </section>
 
         {/* Right Sign-in Card */}
-        <section className="w-full flex justify-center lg:justify-end">
-          <div className="w-full max-w-[448px] bg-white rounded-[22px] px-6 py-7 sm:px-9 sm:py-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.1)]">
+        <section className="w-full flex justify-center lg:justify-end my-auto lg:my-0 pb-2 sm:pb-0">
+          <div className="w-full max-w-[448px] bg-white rounded-[22px] px-5 py-5 sm:px-9 sm:py-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.1)]">
             {/* Card Header */}
             <div className="flex flex-col items-center text-center">
-              <h2 className="text-[1.5rem] sm:text-[1.7rem] font-bold text-[#0B192C] tracking-[-0.022em] leading-tight">
+              <h2 className="text-[1.35rem] sm:text-[1.7rem] font-bold text-[#0B192C] tracking-[-0.022em] leading-tight">
                 Welcome Back
               </h2>
-              <p className="mt-1.5 text-[0.875rem] text-slate-500">
+              <p className="mt-1 sm:mt-1.5 text-[0.8125rem] sm:text-[0.875rem] text-slate-500">
                 Sign in to your account
               </p>
             </div>
 
             {/* Form */}
-            <form noValidate className="mt-6 space-y-3.5" onSubmit={handleLogin}>
+            <form noValidate className="mt-4 sm:mt-6 space-y-3 sm:space-y-3.5" onSubmit={handleLogin}>
               {error && (
                 <div
                   role="alert"
@@ -337,7 +337,7 @@ export default function Login() {
                 </div>
               </div>
 
-              <div className="pt-1 space-y-3.5">
+              <div className="pt-0.5 sm:pt-1 space-y-2.5 sm:space-y-3.5">
                 <button
                   type="submit"
                   disabled={isLoading}
