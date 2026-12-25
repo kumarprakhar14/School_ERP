@@ -8,6 +8,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import SchoolSubscriptionTab from './school-profile/SchoolSubscriptionTab';
 import SchoolBillingTab from './school-profile/SchoolBillingTab';
+import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
 
 export default function SchoolDetail() {
   const { id } = useParams();
@@ -45,7 +46,7 @@ export default function SchoolDetail() {
       setSchoolFormData({
         name: schoolRes.data.name,
         validUntil: new Date(schoolRes.data.validUntil).toISOString().split('T')[0],
-        themeColor: schoolRes.data.settings?.themeColor || '#3b82f6',
+        themeColor: schoolRes.data.settings?.themeColor || DEFAULT_THEME_COLOR,
         description: schoolRes.data.settings?.description || ''
       });
     } catch {
@@ -183,7 +184,7 @@ export default function SchoolDetail() {
       setSchoolFormData({
         name: school.name,
         validUntil: new Date(school.validUntil).toISOString().split('T')[0],
-        themeColor: school.settings?.themeColor || '#3b82f6',
+        themeColor: school.settings?.themeColor || DEFAULT_THEME_COLOR,
         description: school.settings?.description || ''
       });
     }
@@ -303,7 +304,7 @@ export default function SchoolDetail() {
       {activeTab === 'overview' ? (
         <>
           {/* Overview Card */}
-          <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden relative">
+          <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden relative">
         <div className="h-2 bg-gradient-to-r from-blue-600 to-indigo-600 w-full absolute top-0 left-0"></div>
         <div className="p-6 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
@@ -334,7 +335,7 @@ export default function SchoolDetail() {
               <div className="bg-blue-50/80 px-4 py-2 rounded-xl flex items-center border border-blue-100/50">
                 <Users className="w-5 h-5 text-blue-600 mr-2" />
                 <div>
-                  <p className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider">Total Users</p>
+                  <p className="text-2xs text-gray-500 font-semibold uppercase tracking-wider">Total Users</p>
                   <p className="font-bold text-gray-900 text-lg leading-tight">{school._count?.users || 0}</p>
                 </div>
               </div>
@@ -357,7 +358,7 @@ export default function SchoolDetail() {
       </div>
 
       {/* Admin Users Section */}
-      <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
         <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/30">
           <div className="flex items-center">
             <Shield className="w-5 h-5 text-indigo-600 mr-2" />
@@ -479,7 +480,7 @@ export default function SchoolDetail() {
       </div>
 
       {/* Lifecycle Actions */}
-      <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden mt-6 p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden mt-6 p-6 sm:p-8 shadow-card">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Lifecycle Controls</h3>
         <div className="flex flex-col sm:flex-row gap-4">
           {school.isArchived ? (
@@ -544,7 +545,7 @@ export default function SchoolDetail() {
 
       {/* MODALS */}
       {showAddAdminModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Add Administrator</h2>
@@ -577,7 +578,7 @@ export default function SchoolDetail() {
       )}
 
       {showEditAdminModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Edit Administrator</h2>

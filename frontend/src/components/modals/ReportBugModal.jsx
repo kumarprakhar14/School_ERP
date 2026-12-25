@@ -61,8 +61,8 @@ export default function ReportBugModal({ isOpen, onClose }) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-modal overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
           <h2 className="text-lg font-bold text-gray-900">Report an Issue</h2>
           <button
@@ -118,7 +118,7 @@ export default function ReportBugModal({ isOpen, onClose }) {
               <div className="mt-4 flex flex-wrap gap-2">
                 {files.map((file, idx) => (
                   <div key={idx} className="flex items-center bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm border border-blue-100">
-                    <span className="truncate max-w-[150px]">{file.name}</span>
+                    <span className="truncate max-w-file-chip">{file.name}</span>
                     <button type="button" onClick={() => removeFile(idx)} className="ml-2 text-blue-400 hover:text-blue-600">
                       <X className="w-4 h-4" />
                     </button>

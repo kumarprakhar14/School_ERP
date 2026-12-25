@@ -24,7 +24,7 @@ function CollectionTrendChart({ data }) {
               className="bg-emerald-500 rounded-t-sm w-full transition-all duration-500 ease-in-out hover:bg-emerald-600"
               style={{ height: `${Math.max(5, height)}%` }}
             ></div>
-            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
+            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-2xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
               {week.name}: ₹{(week.amount / 100).toLocaleString('en-IN')}
             </div>
           </div>
@@ -61,7 +61,7 @@ export default function AccountsDashboard() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-full min-h-[400px]">
+      <div className="flex justify-center items-center h-full min-h-empty">
         <span className="w-10 h-10 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></span>
       </div>
     );
@@ -69,7 +69,7 @@ export default function AccountsDashboard() {
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[300px] bg-white rounded-3xl border border-gray-100 p-8 text-center">
+      <div className="flex flex-col items-center justify-center min-h-empty-sm bg-white rounded-3xl border border-gray-100 p-8 text-center">
         <p className="text-gray-700 font-semibold mb-3">Failed to load accounts dashboard.</p>
         <button
           onClick={fetchDashboardStats}
@@ -126,7 +126,7 @@ export default function AccountsDashboard() {
         </div>
         <div className="text-left shrink-0 flex flex-col items-start md:items-end">
           {data?.calendarStatus && (
-            <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-1 ${
+            <span className={`inline-block px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider mb-1 ${
               data.calendarStatus.status === 'WORKING' ? 'bg-green-100 text-green-700' :
               data.calendarStatus.status === 'HOLIDAY' ? 'bg-red-100 text-red-700' :
               'bg-blue-100 text-blue-700'
@@ -144,7 +144,7 @@ export default function AccountsDashboard() {
 
       {/* 2. KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col transition-all hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card flex flex-col transition-all hover:shadow-card-hover">
           <div className="flex justify-between items-start mb-4">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
               <TrendingUp className="w-5 h-5" />
@@ -154,7 +154,7 @@ export default function AccountsDashboard() {
           <h3 className="text-2xl font-bold text-gray-900 mt-1">{formatMoney(data.kpis.totalCollected)}</h3>
         </div>
         
-        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col transition-all hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card flex flex-col transition-all hover:shadow-card-hover">
           <div className="flex justify-between items-start mb-4">
             <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
               <Clock className="w-5 h-5" />
@@ -164,7 +164,7 @@ export default function AccountsDashboard() {
           <h3 className="text-2xl font-bold text-gray-900 mt-1">{formatMoney(data.kpis.totalOutstanding)}</h3>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col transition-all hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card flex flex-col transition-all hover:shadow-card-hover">
           <div className="flex justify-between items-start mb-4">
             <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-600">
               <AlertCircle className="w-5 h-5" />
@@ -174,7 +174,7 @@ export default function AccountsDashboard() {
           <h3 className="text-2xl font-bold text-gray-900 mt-1">{data.kpis.overdueCount}</h3>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col transition-all hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card flex flex-col transition-all hover:shadow-card-hover">
           <div className="flex justify-between items-start mb-1">
             <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
               <CreditCard className="w-5 h-5" />
@@ -198,7 +198,7 @@ export default function AccountsDashboard() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* 3. Collection Health Status */}
-            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-bold text-gray-900 flex items-center">
                   <Activity className="w-5 h-5 mr-2 text-emerald-500" /> Collection Health
@@ -227,7 +227,7 @@ export default function AccountsDashboard() {
             </div>
 
             {/* 4. Today's Priorities */}
-            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-bold text-gray-900 flex items-center">
                   <CheckCircle className="w-5 h-5 mr-2 text-amber-500" /> Today's Priorities
@@ -266,7 +266,7 @@ export default function AccountsDashboard() {
           </div>
 
           {/* 6. Pending Invoice Overview */}
-          <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
             <div className="px-6 py-5 border-b border-gray-50 flex justify-between items-center">
               <h2 className="text-base font-bold text-gray-900">Pending Invoice Overview</h2>
               <button onClick={() => navigate('/fees')} className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 flex items-center transition-colors">
@@ -310,9 +310,9 @@ export default function AccountsDashboard() {
                       header: 'Status',
                       render: (inv) => (
                         inv.isOverdue ? (
-                          <span className="px-2.5 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md border border-red-100 inline-flex items-center">OVERDUE</span>
+                          <span className="px-2.5 py-1 bg-red-50 text-red-700 text-2xs font-bold rounded-md border border-red-100 inline-flex items-center">OVERDUE</span>
                         ) : (
-                          <span className="px-2.5 py-1 bg-amber-50 text-amber-700 text-[10px] font-bold rounded-md border border-amber-100 inline-flex items-center">PENDING</span>
+                          <span className="px-2.5 py-1 bg-amber-50 text-amber-700 text-2xs font-bold rounded-md border border-amber-100 inline-flex items-center">PENDING</span>
                         )
                       )
                     }
@@ -326,9 +326,9 @@ export default function AccountsDashboard() {
                         </div>
                         <div>
                           {inv.isOverdue ? (
-                            <span className="px-2.5 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md border border-red-100 inline-flex items-center">OVERDUE</span>
+                            <span className="px-2.5 py-1 bg-red-50 text-red-700 text-2xs font-bold rounded-md border border-red-100 inline-flex items-center">OVERDUE</span>
                           ) : (
-                            <span className="px-2.5 py-1 bg-amber-50 text-amber-700 text-[10px] font-bold rounded-md border border-amber-100 inline-flex items-center">PENDING</span>
+                            <span className="px-2.5 py-1 bg-amber-50 text-amber-700 text-2xs font-bold rounded-md border border-amber-100 inline-flex items-center">PENDING</span>
                           )}
                         </div>
                       </div>
@@ -351,7 +351,7 @@ export default function AccountsDashboard() {
         <div className="space-y-6">
 
           {/* 9. Quick Actions */}
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card">
             <h2 className="text-base font-bold text-gray-900 mb-4">Quick Actions</h2>
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => navigate('/fees')} className="flex flex-col items-center justify-center p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-emerald-300 hover:bg-emerald-50 transition-all group">
@@ -374,7 +374,7 @@ export default function AccountsDashboard() {
           </div>
 
           {/* 7. Collection Snapshot */}
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card">
             <h2 className="text-base font-bold text-gray-900 mb-4">Collection Snapshot</h2>
             {totalSnap > 0 ? (
               <div className="space-y-5">
@@ -413,7 +413,7 @@ export default function AccountsDashboard() {
           </div>
 
           {/* 8. Notice Peek */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden">
             <button 
               onClick={() => setIsNoticeOpen(!isNoticeOpen)}
               className="w-full px-5 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
@@ -451,14 +451,14 @@ export default function AccountsDashboard() {
           </div>
 
           {/* 5. Recent Financial Activity */}
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-card">
             <h2 className="text-base font-bold text-gray-900 mb-4">Recent Activity</h2>
             {data.recentActivity.length > 0 ? (
               <div className="space-y-4">
                 {data.recentActivity.map((activity, idx) => (
                   <div key={activity.id} className="flex relative">
                     {idx !== data.recentActivity.length - 1 && (
-                      <div className="absolute left-4 top-8 bottom-[-16px] w-0.5 bg-gray-100"></div>
+                      <div className="absolute left-4 top-8 bottom-timeline-tail w-0.5 bg-gray-100"></div>
                     )}
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 border-2 border-white
                       ${activity.type === 'PAYMENT_RECEIVED' ? 'bg-emerald-100 text-emerald-600' :
@@ -471,7 +471,7 @@ export default function AccountsDashboard() {
                     </div>
                     <div className="ml-3 pb-1">
                       <p className="text-sm text-gray-800 leading-tight">{activity.description}</p>
-                      <p className="text-[11px] text-gray-500 mt-1">
+                      <p className="text-2xs text-gray-500 mt-1">
                         {new Date(activity.timestamp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                       </p>
                     </div>

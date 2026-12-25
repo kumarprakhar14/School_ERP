@@ -71,7 +71,7 @@ export default function BillingManagement() {
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+      <div className="bg-white rounded-3xl border border-gray-200 shadow-card overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center bg-gray-50/50">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -107,8 +107,8 @@ export default function BillingManagement() {
                 header: 'Order ID',
                 render: (o) => (
                   <div>
-                    <div className="font-mono text-xs text-gray-600 truncate max-w-[150px]" title={o.id}>{o.id}</div>
-                    {o.provider && <div className="text-[10px] uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">{o.provider}</div>}
+                    <div className="font-mono text-xs text-gray-600 truncate max-w-id-cell" title={o.id}>{o.id}</div>
+                    {o.provider && <div className="text-2xs uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">{o.provider}</div>}
                   </div>
                 )
               },

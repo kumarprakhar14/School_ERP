@@ -223,7 +223,7 @@ export default function Navbar({ toggleSidebar }) {
   };
 
   return (
-    <header className="h-16 bg-white/70 backdrop-blur-md border-b border-gray-200/50 flex items-center justify-between px-4 md:px-6 sticky top-0 z-20 md:z-[60] shadow-sm">
+    <header className="h-16 bg-white/70 backdrop-blur-md border-b border-gray-200/50 flex items-center justify-between px-4 md:px-6 sticky top-0 z-20 md:z-navbar shadow-sm">
       <div className="flex items-center flex-1 max-w-xl">
         <button
           onClick={toggleSidebar}
@@ -251,7 +251,7 @@ export default function Navbar({ toggleSidebar }) {
           />
 
           {showSearchResults && searchQuery.length >= 3 && (
-            <div className="absolute mt-2 w-full max-w-2xl bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col max-h-[70vh]">
+            <div className="absolute mt-2 w-full max-w-2xl bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col max-h-dropdown">
               {isSearching && !searchResults ? (
                 <div className="p-4 text-center text-sm text-gray-500">Searching...</div>
               ) : flatResults.length === 0 ? (
@@ -307,7 +307,7 @@ export default function Navbar({ toggleSidebar }) {
             className="relative p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100 focus:outline-none"
           >
             {unreadCount > 0 && (
-              <span className="absolute top-0 right-0 block h-4 min-w-[16px] rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center px-1 border-2 border-white">
+              <span className="absolute top-0 right-0 block h-4 min-w-badge-count rounded-full bg-red-500 text-white text-2xs font-bold flex items-center justify-center px-1 border-2 border-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -315,7 +315,7 @@ export default function Navbar({ toggleSidebar }) {
           </button>
 
           {showNotifications && (
-            <div className="fixed inset-x-4 top-[72px] sm:absolute sm:inset-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 py-1 z-50 animate-in fade-in slide-in-from-top-2">
+            <div className="fixed inset-x-4 top-navbar-dropdown sm:absolute sm:inset-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 bg-white rounded-xl shadow-modal border border-gray-100 py-1 z-50 animate-in fade-in slide-in-from-top-2">
               <div className="px-4 py-3 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-xl">
                 <h3 className="text-sm font-bold text-gray-900">Notifications</h3>
                 {unreadCount > 0 && (
@@ -324,7 +324,7 @@ export default function Navbar({ toggleSidebar }) {
                     <button
                       type="button"
                       onClick={handleMarkAllRead}
-                      className="text-[11px] font-semibold text-gray-600 hover:text-blue-600 underline"
+                      className="text-2xs font-semibold text-gray-600 hover:text-blue-600 underline"
                     >
                       Mark all read
                     </button>
@@ -332,7 +332,7 @@ export default function Navbar({ toggleSidebar }) {
                 )}
               </div>
 
-              <div className="max-h-[350px] overflow-y-auto overscroll-contain">
+              <div className="max-h-notif-list overflow-y-auto overscroll-contain">
                 {/* Push Permission Prompt */}
                 {(pushPermission === 'default' || (pushPermission === 'granted' && !isPushSubscribed)) && (
                   <div className="px-4 py-3 bg-blue-50/50 border-b border-blue-100 flex flex-col items-start gap-2">
@@ -399,7 +399,7 @@ export default function Navbar({ toggleSidebar }) {
                             {!n.isRead && <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0 mt-1"></span>}
                           </div>
                           <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed mb-1.5">{n.body}</p>
-                          <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">{getRelativeTime(n.createdAt)}</span>
+                          <span className="text-2xs font-medium text-gray-400 uppercase tracking-wider">{getRelativeTime(n.createdAt)}</span>
                         </Link>
                       );
                     })}
@@ -435,7 +435,7 @@ export default function Navbar({ toggleSidebar }) {
               </div>
               <div className="flex flex-col text-left mr-1 hidden sm:flex">
                 <span className="text-sm font-medium text-gray-700 leading-tight">{user?.name || 'Loading...'}</span>
-                <span className="text-[10px] text-gray-400 font-medium tracking-wide uppercase">{user?.role || ''}</span>
+                <span className="text-2xs text-gray-400 font-medium tracking-wide uppercase">{user?.role || ''}</span>
               </div>
               <ChevronDown className="h-4 w-4 text-gray-400" />
             </button>

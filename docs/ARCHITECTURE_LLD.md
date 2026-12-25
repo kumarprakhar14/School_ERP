@@ -96,8 +96,8 @@
 - `lib/pushNotification.js` handles SW registration (`/serviceWorker.js`) and `403` stale-subscription recovery.
 
 ### 2.3 Design Tokens (`src/styles/tokens.css`, `src/index.css`, `src/styles/pdfTokens.js`)
-- `tokens.css` uses `@theme static` + `:root` to define `--color-blue-50..950` (`color-mix` from `--app-theme-color`), full color palettes, `--color-brand-*`, `--color-auth-*`, semantic colors, `--font-*`, `--text-2xs..display`, `--font-weight-*`, `--tracking-*`, `--leading-*`, `--spacing: 0.25rem`, `--space-0..24`, `--padding-*`, `--margin-*`, `--gap-*`, `--radius-*`, `--shadow-*`, `--size-*`, and `--gradient-auth-*`.
-- `pdfTokens.js` mirrors static hex/spacing/font constants (`PDF_COLORS`, `PDF_FONTS`, `PDF_SPACING`, `PDF_RADII`) for `@react-pdf/renderer`.
+- `tokens.css` uses `@theme static`, `:root`, and `@utility` to define `--color-blue-50..950` (`color-mix` from `--app-theme-color`), full color palettes, `--color-brand-*`, `--color-auth-*`, semantic colors, `--font-*`, `--text-2xs..display`, `--text-hero-*`, `--font-weight-*`, `--tracking-*`, `--leading-*`, `--spacing: 0.25rem`, `--space-0..24`, `--padding-*`, `--margin-*`, `--gap-*`, `--radius-*`, `--shadow-*`, `--z-*`, `--size-*`, `--gradient-auth-*`, and semantic layout/hero `@utility` classes.
+- `pdfTokens.js` mirrors static hex/spacing/font constants (`DEFAULT_THEME_COLOR`, `QR_COLORS`, `PDF_COLORS`, `PDF_FONTS`, `PDF_SPACING`, `PDF_RADII`) for `@react-pdf/renderer` and JS theme/QR defaults.
 
 ### 2.4 Component & Page Architecture
 - **17 Components:** `Layout`, `Sidebar`, `Navbar`, `ProtectedRoute`, `SeoHead`, `Wordmark`, `BetaNoticeBanner`, `PushNotification`, `UpiPaymentModal`, `PaymentVerification`, `InvoiceDocument`, `PaymentReceiptDocument`, `ReportBugModal`, `ConfirmDialog`, `EntityCombobox`, `ErrorBoundary`, `ResponsiveTable`.
@@ -130,7 +130,7 @@
    - `PUT /api/users/:userId` lacks `enforceUserQuota` middleware (enforced inside controller `$transaction` instead); `schoolSubscription.routes.js`, `globalFlag.routes.js`, and `academicCalendar.routes.js` GETs lack Zod schemas.
    - `feeController.deletePayment` omits `lockInvoiceForUpdate`; unpaginated `getFeeSummary` & `FeeSummaryRepository` omit `isArchived: false`; `billing.controller.simulatePayment` omits `order.schoolId === req.user.schoolId` check; `reportsController` passes `req.query` on 3 endpoints instead of `req.validatedQuery`; `bugQuerySchema` accepts `'RESOLVED'` absent from Prisma `BugStatus`; `dashboardService` uses local `setHours(0,0,0,0)` instead of UTC midnight.
 2. **Frontend:**
-   - `ProtectedRoute` enforces roles only (no client-side feature-flag gating); `frontend` still holds unused `App.css`, and its JSX components/pages have not yet been refactored to consume the newly created `tokens.css` / `pdfTokens.js` tokens.
+   - `ProtectedRoute` enforces roles only (no client-side feature-flag gating); Part A web design-token migration (`frontend/src/` consuming `tokens.css` / `pdfTokens.js`, plus dead `App.css` removal) is complete, while `mobile/` Part B migration remains pending.
    - `services/api/subscription.js` returns raw Axios promises unlike `academicCalendar.js`/`reports.js`; `ReportBugModal.jsx` has no client-side 5MB byte check; `usePushNotification` doesn't refresh `permission` on denial.
 3. **Mobile:**
    - `app/(app)/admin/*` has no `admin/_layout.tsx` route guard (relies on `NavConfig.ts` + backend); `fees.tsx` `outstandingInvoices` and invoice-delete checks filter the currently loaded `feeHistory` page in memory; `FeeImportWizard.tsx` Step 2 `users.list({ role: 'STUDENT' })` omits high `limit`.

@@ -109,9 +109,14 @@ export const palette = {
   sky: {
     50: '#f0f9ff',
     100: '#e0f2fe',
+    200: '#bae6fd',
     400: '#38bdf8',
     500: '#0ea5e9',
     600: '#0284c7',
+  },
+
+  teal: {
+    700: '#0f766e',
   },
 
   indigo: {
@@ -130,6 +135,7 @@ export const palette = {
     500: '#a855f7',
     600: '#9333ea',
     700: '#7e22ce',
+    900: '#581c87',
   },
 
   pink: {
@@ -359,6 +365,13 @@ export const layout = {
   authCardMaxWidth: 448,
 } as const;
 
+export const zIndex = {
+  navbar: 60,
+  popover: 90,
+  modal: 100,
+  confirm: 200,
+} as const;
+
 export const designTokens = {
   colors,
   spacing,
@@ -368,6 +381,7 @@ export const designTokens = {
   typography,
   cssShadows,
   layout,
+  zIndex,
 } as const;
 
 export type DesignTokenSystem = typeof designTokens;

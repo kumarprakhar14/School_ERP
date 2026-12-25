@@ -29,7 +29,7 @@ export default function ReportsDashboard() {
 
   if (!user || user.role === 'TEACHER' || user.role === 'STUDENT' || user.role === 'SUPER_ADMIN') {
     return (
-      <div className="p-8 flex items-center justify-center min-h-[60vh]">
+      <div className="p-8 flex items-center justify-center min-h-panel">
         <div className="text-center max-w-md">
           <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -81,7 +81,7 @@ export default function ReportsDashboard() {
 
       <ReportFilterBar onFilterChange={handleFilterChange} isLoading={loading} />
 
-      <div className="min-h-[500px]">
+      <div className="min-h-report-body">
         {activeTab === 'attendance' && (
           <AttendanceReportTab 
             filters={filters} 

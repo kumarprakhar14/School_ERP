@@ -210,7 +210,7 @@ export default function AdminUserProfile() {
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300">
-      <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
         {/* Header Banner */}
         <div className="h-32 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
         
@@ -361,7 +361,7 @@ export default function AdminUserProfile() {
                             <div className="w-full border border-blue-300 rounded-lg p-3 bg-white max-h-48 overflow-y-auto space-y-4 mt-2 custom-scrollbar">
                               {classes.map(cls => (
                                 <div key={cls.id}>
-                                  <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Class {cls.name}</div>
+                                  <div className="text-2xs font-bold text-gray-500 uppercase tracking-wider mb-2">Class {cls.name}</div>
                                   <div className="flex flex-wrap gap-2">
                                     {cls.sections?.map(sec => (
                                       <label key={sec.id} className={`cursor-pointer flex items-center px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors select-none ${formData.teacherSectionIds?.includes(sec.id) ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'}`}>
@@ -522,12 +522,12 @@ export default function AdminUserProfile() {
       </div>
 
       {showImageModal && previewPicUrl && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
           <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
             <img 
               src={previewPicUrl} 
               alt="Profile Preview" 
-              className="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain" 
+              className="max-w-full max-h-image-modal rounded-xl shadow-2xl object-contain" 
               onClick={(e) => e.stopPropagation()} 
             />
           </div>

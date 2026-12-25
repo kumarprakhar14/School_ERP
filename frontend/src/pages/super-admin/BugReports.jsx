@@ -77,7 +77,7 @@ export default function BugReports() {
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
         <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4 bg-gray-50/50">
           <div className="relative w-full sm:w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -196,9 +196,9 @@ export default function BugReports() {
 
       {/* Image Preview Modal */}
       {selectedImage && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setSelectedImage(null)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setSelectedImage(null)}>
           <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
-            <img src={selectedImage} alt="Full size screenshot" className="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain" />
+            <img src={selectedImage} alt="Full size screenshot" className="max-w-full max-h-image-modal rounded-xl shadow-2xl object-contain" />
           </div>
         </div>,
         document.body

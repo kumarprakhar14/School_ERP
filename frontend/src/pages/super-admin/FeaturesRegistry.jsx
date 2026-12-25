@@ -141,7 +141,7 @@ export default function FeaturesRegistry() {
                     <div>
                       <div className="font-bold text-gray-900 flex items-center gap-2">
                         {f.name}
-                        {f.isCore && <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full uppercase tracking-wider font-bold">Core</span>}
+                        {f.isCore && <span className="text-2xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full uppercase tracking-wider font-bold">Core</span>}
                       </div>
                       <div className="text-gray-500 font-mono text-xs mt-0.5">{f.key}</div>
                       {f.description && <div className="text-gray-400 text-xs mt-1 truncate max-w-xs">{f.description}</div>}
@@ -191,7 +191,7 @@ export default function FeaturesRegistry() {
       {/* Feature Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-modal">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
               <h2 className="text-lg font-bold text-gray-800">{editingFeature ? 'Edit Feature' : 'Create Feature'}</h2>
               <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
@@ -201,7 +201,7 @@ export default function FeaturesRegistry() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Unique Key <span className="text-red-500">*</span></label>
                   <input required type="text" placeholder="e.g. attendance" value={formData.key} onChange={e => setFormData({...formData, key: e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, '')})} disabled={!!editingFeature} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-50 disabled:text-gray-500 font-mono text-sm" />
-                  <p className="text-[10px] text-gray-400 mt-1">Lowercase letters, numbers, hyphens, underscores only. Cannot be changed.</p>
+                  <p className="text-2xs text-gray-400 mt-1">Lowercase letters, numbers, hyphens, underscores only. Cannot be changed.</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Display Name <span className="text-red-500">*</span></label>

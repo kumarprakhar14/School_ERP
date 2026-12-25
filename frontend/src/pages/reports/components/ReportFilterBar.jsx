@@ -46,7 +46,7 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
 
   return (
     <div className="bg-white/80 backdrop-blur-xl border border-gray-200/60 rounded-2xl p-4 shadow-sm mb-6 flex flex-wrap gap-4 items-end">
-      <div className="flex-1 min-w-[200px]">
+      <div className="flex-1 min-w-filter-md">
         <label className="block text-xs font-medium text-gray-500 mb-1">Date Range</label>
         <div className="relative">
           <select
@@ -63,7 +63,7 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
 
       {preset === 'Custom Range' && (
         <>
-          <div className="flex-1 min-w-[140px]">
+          <div className="flex-1 min-w-filter-sm">
             <label className="block text-xs font-medium text-gray-500 mb-1">Start Date</label>
             <input
               type="date"
@@ -72,7 +72,7 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
               className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
             />
           </div>
-          <div className="flex-1 min-w-[140px]">
+          <div className="flex-1 min-w-filter-sm">
             <label className="block text-xs font-medium text-gray-500 mb-1">End Date</label>
             <input
               type="date"
@@ -85,7 +85,7 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
       )}
 
       {/* Class & Section filtering via Dropdowns */}
-      <div className="flex-1 min-w-[140px]">
+      <div className="flex-1 min-w-filter-sm">
         <label className="block text-xs font-medium text-gray-500 mb-1">Class (Optional)</label>
         <div className="relative">
           <select
@@ -104,7 +104,7 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
         </div>
       </div>
       
-      <div className="flex-1 min-w-[140px]">
+      <div className="flex-1 min-w-filter-sm">
         <label className="block text-xs font-medium text-gray-500 mb-1">Section (Optional)</label>
         <div className="relative">
           <select

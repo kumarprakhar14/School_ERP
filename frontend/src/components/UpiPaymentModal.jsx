@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { X, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import api from '../lib/api';
 import { toast } from 'sonner';
+import { QR_COLORS } from '../styles/pdfTokens';
 
 export default function UpiPaymentModal({ invoiceId, expectedAmountPaise = null, onClose, onSuccess }) {
   const [step, setStep] = useState(1); // 1: QR, 2: Submit
@@ -61,10 +62,7 @@ export default function UpiPaymentModal({ invoiceId, expectedAmountPaise = null,
         const url = await QRCode.toDataURL(res.data.uri, {
           width: 250,
           margin: 2,
-          color: {
-            dark: '#000000',
-            light: '#ffffff'
-          }
+          color: QR_COLORS
         });
         if (!cancelled) {
           setQrImageUrl(url);
@@ -120,7 +118,7 @@ export default function UpiPaymentModal({ invoiceId, expectedAmountPaise = null,
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
           <h2 className="text-lg font-bold text-gray-900">
@@ -149,14 +147,14 @@ export default function UpiPaymentModal({ invoiceId, expectedAmountPaise = null,
                 <div className="w-full flex flex-col items-center gap-3">
                   <a
                     href={qrData.uri}
-                    className="w-full py-3.5 bg-[#00A15D] hover:bg-[#008f51] text-white rounded-xl shadow-lg shadow-[#00A15D]/20 transition-all font-bold text-base flex justify-center items-center"
+                    className="w-full py-3.5 bg-brand-upi hover:bg-brand-upi-hover text-white rounded-xl shadow-lg shadow-brand-upi/20 transition-all font-bold text-base flex justify-center items-center"
                   >
                     Pay Now with UPI App
                   </a>
                   
                   <div className="flex items-center w-full gap-3 my-1">
                     <div className="h-px bg-gray-200 flex-1"></div>
-                    <span className="text-gray-400 text-[10px] font-bold uppercase tracking-wider">or scan qr</span>
+                    <span className="text-gray-400 text-2xs font-bold uppercase tracking-wider">or scan qr</span>
                     <div className="h-px bg-gray-200 flex-1"></div>
                   </div>
                   

@@ -158,7 +158,7 @@ export default function Assignments() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {assignments.map(assign => (
-            <div key={assign.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all group">
+            <div key={assign.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-card hover:shadow-card-hover transition-all group">
               <h3 className="font-bold text-lg text-gray-900 mb-2">{assign.title}</h3>
               <p className="text-gray-600 text-sm mb-4 line-clamp-2">{assign.description}</p>
               

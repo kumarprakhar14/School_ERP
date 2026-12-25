@@ -133,7 +133,7 @@ export default function Dashboard() {
   // -----------------------------------------------------------------------------
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-transparent">
+      <div className="min-h-panel-lg flex items-center justify-center bg-transparent">
         <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
       </div>
     );

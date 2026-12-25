@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import api, { registerAuthSync } from '../lib/api';
 import { unsubscribeFromPush } from '../lib/pushNotification';
+import { DEFAULT_THEME_COLOR } from '../styles/pdfTokens';
 
 const getStoredValue = (key) => {
   try {
@@ -19,7 +20,7 @@ const useAuthStore = create((set, get) => ({
   isLoggingOut: false,
 
   applyTheme: (user) => {
-    const themeColor = user?.schoolSettings?.themeColor || '#3b82f6';
+    const themeColor = user?.schoolSettings?.themeColor || DEFAULT_THEME_COLOR;
     document.documentElement.style.setProperty('--app-theme-color', themeColor);
   },
 

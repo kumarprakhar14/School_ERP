@@ -240,7 +240,7 @@ export default function Academics() {
             }
             return true;
           }).map(cls => (
-            <div key={cls.id} className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-100 overflow-hidden group hover:shadow-lg transition-all">
+            <div key={cls.id} className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden group hover:shadow-lg transition-all">
               <div className="p-5 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
                 <div className="flex items-center space-x-2">
                   <h3 className="text-lg font-bold text-gray-900">Class {cls.name}</h3>

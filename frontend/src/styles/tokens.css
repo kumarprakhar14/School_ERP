@@ -1,9 +1,9 @@
 /**
- * SchoolChakra Web Design Token System (Tailwind v4 @theme + CSS Custom Properties)
+ * SchoolChakra Web Design Token System (Tailwind v4 @theme static + CSS Custom Properties)
  *
  * Canonical source of truth mirrored with packages/shared/src/theme/tokens.ts.
- * Every color, typography rule, margin, padding, gap, radius, shadow, and layout
- * dimension should resolve from these CSS variables.
+ * Every color, typography rule, margin, padding, gap, radius, shadow, z-index,
+ * and layout dimension should resolve from these CSS variables.
  */
 
 @theme static {
@@ -112,6 +112,7 @@
 
   --color-sky-50: #f0f9ff;
   --color-sky-100: #e0f2fe;
+  --color-sky-200: #bae6fd;
   --color-sky-400: #38bdf8;
   --color-sky-500: #0ea5e9;
   --color-sky-600: #0284c7;
@@ -129,6 +130,7 @@
   --color-purple-500: #a855f7;
   --color-purple-600: #9333ea;
   --color-purple-700: #7e22ce;
+  --color-purple-900: #581c87;
 
   --color-pink-50: #fdf2f8;
   --color-pink-100: #fce7f3;
@@ -160,6 +162,7 @@
   --color-auth-glow-cyan: #22d3ee;
   --color-auth-glow-cyan-light: #67e8f9;
   --color-auth-glow-sky: #38bdf8;
+  --color-auth-arc-end: #0891b2;
 
   /* -------------------------------------------------------------------------
    * 4. Typography Tokens
@@ -189,6 +192,19 @@
   --text-display: 3rem;
   --text-display--line-height: 1.15;
 
+  /* Dedicated Login / Auth Hero Typography Scale (preserves mobile 375px wrapping) */
+  --text-hero-label: 0.8125rem;
+  --text-hero-cta: 0.9rem;
+  --text-hero-sub-lg: 1.05rem;
+  --text-hero-wordmark: 1.08rem;
+  --text-hero-sub-xl: 1.12rem;
+  --text-hero-card-sm: 1.35rem;
+  --text-hero-card-md: 1.7rem;
+  --text-hero-h1: 1.45rem;
+  --text-hero-h1-lg: 2.5rem;
+  --text-hero-h1-md: 2.65rem;
+  --text-hero-h1-xl: 3.25rem;
+
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -198,12 +214,16 @@
 
   --tracking-tighter: -0.05em;
   --tracking-tight: -0.025em;
+  --tracking-hero-h1: -0.028em;
+  --tracking-hero-card: -0.022em;
   --tracking-normal: 0em;
   --tracking-wide: 0.025em;
   --tracking-wider: 0.05em;
+  --tracking-brand-compact: 0.1em;
   --tracking-brand: 0.12em;
 
   --leading-none: 1;
+  --leading-hero-h1: 1.16;
   --leading-tight: 1.25;
   --leading-snug: 1.375;
   --leading-normal: 1.5;
@@ -223,6 +243,7 @@
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
   --radius-2xl: 1rem;
+  --radius-auth-card: 1.375rem;
   --radius-3xl: 1.5rem;
   --radius-full: 9999px;
 
@@ -237,6 +258,7 @@
   --shadow-card: 0 4px 24px 0 rgb(0 0 0 / 0.03);
   --shadow-card-hover: 0 8px 30px 0 rgb(0 0 0 / 0.06);
   --shadow-sidebar: 4px 0 24px 0 rgb(0 0 0 / 0.02);
+  --shadow-sticky-col: 2px 0 5px -2px rgb(0 0 0 / 0.02);
   --shadow-modal: var(--shadow-xl);
   --shadow-auth-card: 0 28px 72px -16px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.1);
   --shadow-auth-cta: 0 6px 18px -4px rgb(12 132 226 / 0.45);
@@ -311,6 +333,7 @@
   /* -------------------------------------------------------------------------
    * 11. Semantic Surface, Text, Border & Status Tokens
    * ------------------------------------------------------------------------- */
+  --color-default-theme: #3b82f6;
   --color-bg-canvas: var(--color-gray-50);
   --color-bg-surface: var(--color-white);
   --color-bg-surface-muted: var(--color-gray-100);
@@ -351,15 +374,77 @@
   --color-watermark-success: rgb(16 185 129 / 0.05);
 
   /* -------------------------------------------------------------------------
-   * 12. Layout Dimensions, Gradients & Print Tokens
+   * 12. Z-Index Hierarchy (Strict Layering)
+   * ------------------------------------------------------------------------- */
+  --z-navbar: 60;
+  --z-popover: 90;
+  --z-modal: 100;
+  --z-confirm: 200;
+
+  /* -------------------------------------------------------------------------
+   * 13. Layout Dimensions, Constraints, Scales, Opacities & Gradients
    * ------------------------------------------------------------------------- */
   --size-sidebar: 16rem;
   --size-navbar: 4rem;
   --size-input-h: 2.5rem;
   --size-container-auth: 80rem;
   --size-auth-card: 28rem;
+  --size-auth-col-lg: 27.5rem;
+  --size-auth-col-xl: 28rem;
+  --size-icon-md: 1.125rem;
+  --size-badge-count: 1rem;
+  --size-watermark-sm: 16.875rem;
+  --size-watermark-lg: 21.5625rem;
+
+  --max-h-modal: 90vh;
+  --max-h-image-modal: 85vh;
+  --max-h-dropdown: 70vh;
+  --max-h-scroll-list: 25rem;
+  --max-h-notif-list: 21.875rem;
+  --max-h-widget-scroll: 21.875rem;
+
+  --min-h-cell: 5rem;
+  --min-h-empty-sm: 18.75rem;
+  --min-h-empty: 25rem;
+  --min-h-report-body: 31.25rem;
+  --min-h-panel: 60vh;
+  --min-h-panel-lg: 70vh;
+  --min-h-chart-shell: 50rem;
+
+  --min-w-filter-sm: 8.75rem;
+  --min-w-filter-md: 12.5rem;
+  --min-w-filter-lg: 18.75rem;
+  --min-w-table: 50rem;
+
+  --max-w-school-name: 8.75rem;
+  --max-w-file-chip: 9.375rem;
+  --max-w-reason-cell: 12.5rem;
+  --max-w-id-cell: 9.375rem;
+
+  --top-navbar-dropdown: 4.5rem;
+  --offset-timeline-tail: -1rem;
+  --offset-timeline-dot: -2.1875rem;
+
+  --blur-auth-glow-lg: 125px;
+  --blur-auth-glow-md: 115px;
+  --blur-auth-glow-sm: 60px;
+  --blur-auth-watermark: 56px;
+  --grid-size-auth: 64px 64px;
+  --opacity-auth-ray: 0.25;
+  --opacity-auth-watermark: 0.85;
+  --transform-auth-watermark: perspective(800px) translateZ(-20px) rotateX(18deg) rotateY(16deg) rotateZ(-10deg);
+  --transform-origin-auth-watermark: 38% 88%;
+
+  --opacity-pattern: 0.02;
+  --opacity-watermark-surface: 0.03;
+  --scale-card-hover: 1.02;
+  --scale-press: 0.98;
+  --scale-cta-press: 0.99;
 
   --text-watermark: 8rem;
+
+  --bg-pattern-cubes: url('https://www.transparenttextures.com/patterns/cubes.png');
+  --bg-watermark-mark: url('/watermark_mark.png');
 
   --gradient-auth-bg: linear-gradient(
     122deg,
@@ -374,4 +459,327 @@
     var(--color-auth-cta-mid) 52%,
     var(--color-auth-cta-end) 100%
   );
+  --gradient-auth-glow-top: radial-gradient(
+    circle at 60% 40%,
+    rgb(0 184 204 / 0.3) 0%,
+    rgb(6 114 138 / 0.16) 44%,
+    rgb(2 32 51 / 0) 76%
+  );
+  --gradient-auth-glow-ray: linear-gradient(
+    180deg,
+    rgb(16 196 208 / 0.28) 0%,
+    rgb(12 124 142 / 0.08) 55%,
+    rgb(2 24 42 / 0) 100%
+  );
+  --gradient-auth-glow-bottom: radial-gradient(
+    circle,
+    rgb(6 120 156 / 0.15) 0%,
+    rgb(3 40 62 / 0.05) 55%,
+    rgb(2 14 29 / 0) 78%
+  );
+  --gradient-auth-grid: linear-gradient(
+      to right,
+      rgb(56 189 248 / 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(56 189 248 / 0.045) 1px,
+      transparent 1px
+    );
+  --gradient-auth-grid-mask: radial-gradient(
+    ellipse 78% 76% at 50% 48%,
+    black 16%,
+    transparent 80%
+  );
+  --gradient-auth-watermark-glow: radial-gradient(
+    circle at 50% 48%,
+    rgb(14 165 198 / 0.17) 0%,
+    rgb(10 116 148 / 0.08) 45%,
+    rgb(4 32 52 / 0) 74%
+  );
+  --gradient-auth-watermark-fill: linear-gradient(
+    155deg,
+    rgb(28 128 172 / 0.22) 0%,
+    rgb(16 86 128 / 0.11) 56%,
+    rgb(8 52 84 / 0.03) 86%,
+    rgb(8 52 84 / 0) 100%
+  );
+  --filter-auth-logo: brightness(1.32) saturate(1.08) drop-shadow(0 0 8px rgb(34 211 238 / 0.2));
+}
+
+/* ---------------------------------------------------------------------------
+ * 14. Token-Backed Semantic Utilities (supports md:/hover:/active: variants)
+ * --------------------------------------------------------------------------- */
+@utility z-navbar {
+  z-index: var(--z-navbar);
+}
+
+@utility z-popover {
+  z-index: var(--z-popover);
+}
+
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+
+@utility z-confirm {
+  z-index: var(--z-confirm);
+}
+
+@utility max-h-modal {
+  max-height: var(--max-h-modal);
+}
+
+@utility max-h-image-modal {
+  max-height: var(--max-h-image-modal);
+}
+
+@utility max-h-dropdown {
+  max-height: var(--max-h-dropdown);
+}
+
+@utility max-h-scroll-list {
+  max-height: var(--max-h-scroll-list);
+}
+
+@utility max-h-notif-list {
+  max-height: var(--max-h-notif-list);
+}
+
+@utility min-h-cell {
+  min-height: var(--min-h-cell);
+}
+
+@utility min-h-empty-sm {
+  min-height: var(--min-h-empty-sm);
+}
+
+@utility min-h-empty {
+  min-height: var(--min-h-empty);
+}
+
+@utility min-h-report-body {
+  min-height: var(--min-h-report-body);
+}
+
+@utility min-h-panel {
+  min-height: var(--min-h-panel);
+}
+
+@utility min-h-panel-lg {
+  min-height: var(--min-h-panel-lg);
+}
+
+@utility min-h-chart-shell {
+  min-height: var(--min-h-chart-shell);
+}
+
+@utility h-chart-shell {
+  height: var(--min-h-chart-shell);
+}
+
+@utility min-h-viewport {
+  min-height: 100dvh;
+}
+
+@utility min-w-filter-sm {
+  min-width: var(--min-w-filter-sm);
+}
+
+@utility min-w-filter-md {
+  min-width: var(--min-w-filter-md);
+}
+
+@utility min-w-filter-lg {
+  min-width: var(--min-w-filter-lg);
+}
+
+@utility min-w-table {
+  min-width: var(--min-w-table);
+}
+
+@utility min-w-badge-count {
+  min-width: var(--size-badge-count);
+}
+
+@utility max-w-school-name {
+  max-width: var(--max-w-school-name);
+}
+
+@utility max-w-file-chip {
+  max-width: var(--max-w-file-chip);
+}
+
+@utility max-w-reason-cell {
+  max-width: var(--max-w-reason-cell);
+}
+
+@utility max-w-auth-container {
+  max-width: var(--size-container-auth);
+}
+
+@utility max-w-auth-card {
+  max-width: var(--size-auth-card);
+}
+
+@utility top-navbar-dropdown {
+  top: var(--top-navbar-dropdown);
+}
+
+@utility bottom-timeline-tail {
+  bottom: var(--offset-timeline-tail);
+}
+
+@utility size-icon-md {
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+}
+
+@utility opacity-pattern {
+  opacity: var(--opacity-pattern);
+}
+
+@utility opacity-watermark-surface {
+  opacity: var(--opacity-watermark-surface);
+}
+
+@utility scale-card-hover {
+  --tw-scale-x: var(--scale-card-hover);
+  --tw-scale-y: var(--scale-card-hover);
+  scale: var(--tw-scale-x) var(--tw-scale-y);
+}
+
+@utility scale-press {
+  --tw-scale-x: var(--scale-press);
+  --tw-scale-y: var(--scale-press);
+  scale: var(--tw-scale-x) var(--tw-scale-y);
+}
+
+@utility scale-cta-press {
+  --tw-scale-x: var(--scale-cta-press);
+  --tw-scale-y: var(--scale-cta-press);
+  scale: var(--tw-scale-x) var(--tw-scale-y);
+}
+
+@utility bg-pattern-cubes {
+  background-image: var(--bg-pattern-cubes);
+}
+
+@utility bg-auth-hero {
+  background: var(--gradient-auth-bg);
+}
+
+@utility bg-auth-cta {
+  background: var(--gradient-auth-cta);
+}
+
+@utility grid-cols-auth-lg {
+  grid-template-columns: minmax(0, 1fr) var(--size-auth-col-lg);
+}
+
+@utility grid-cols-auth-xl {
+  grid-template-columns: minmax(0, 1fr) var(--size-auth-col-xl);
+}
+
+@utility max-h-widget-scroll {
+  max-height: var(--max-h-widget-scroll);
+}
+
+@utility max-w-id-cell {
+  max-width: var(--max-w-id-cell);
+}
+
+@utility left-timeline-dot {
+  left: var(--offset-timeline-dot);
+}
+
+@utility size-watermark-sm {
+  width: var(--size-watermark-sm);
+  height: var(--size-watermark-sm);
+}
+
+@utility size-watermark-lg {
+  width: var(--size-watermark-lg);
+  height: var(--size-watermark-lg);
+}
+
+@utility bottom-auth-wm {
+  bottom: 2%;
+}
+
+@utility bottom-auth-wm-lg {
+  bottom: 3%;
+}
+
+@utility left-auth-wm {
+  left: 2%;
+}
+
+@utility left-auth-wm-lg {
+  left: 8%;
+}
+
+@utility left-auth-wm-xl {
+  left: 12%;
+}
+
+@utility auth-glow-top {
+  top: -18%;
+  right: -8%;
+  height: 64vh;
+  width: 50vw;
+  filter: blur(var(--blur-auth-glow-md));
+  background: var(--gradient-auth-glow-top);
+}
+
+@utility auth-glow-ray {
+  right: 6%;
+  height: 52vh;
+  width: 40vw;
+  transform: rotate(-32deg);
+  filter: blur(var(--blur-auth-glow-sm));
+  opacity: var(--opacity-auth-ray);
+  background: var(--gradient-auth-glow-ray);
+}
+
+@utility auth-glow-bottom {
+  bottom: -24%;
+  left: 22%;
+  height: 52vh;
+  width: 46vw;
+  filter: blur(var(--blur-auth-glow-lg));
+  background: var(--gradient-auth-glow-bottom);
+}
+
+@utility auth-grid-overlay {
+  background-image: var(--gradient-auth-grid);
+  background-size: var(--grid-size-auth);
+  mask-image: var(--gradient-auth-grid-mask);
+  -webkit-mask-image: var(--gradient-auth-grid-mask);
+}
+
+@utility auth-watermark-halo {
+  filter: blur(var(--blur-auth-watermark));
+  background: var(--gradient-auth-watermark-glow);
+}
+
+@utility auth-watermark-emblem {
+  background: var(--gradient-auth-watermark-fill);
+  opacity: var(--opacity-auth-watermark);
+  mix-blend-mode: screen;
+  mask-image: var(--bg-watermark-mark);
+  -webkit-mask-image: var(--bg-watermark-mark);
+  mask-size: contain;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+  transform: var(--transform-auth-watermark);
+  transform-origin: var(--transform-origin-auth-watermark);
+}
+
+@utility filter-auth-logo {
+  filter: var(--filter-auth-logo);
 }
