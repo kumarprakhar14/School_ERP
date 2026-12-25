@@ -120,7 +120,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
     <div className="space-y-6">
       
       {/* Overview & Controls */}
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+      <div className="bg-white rounded-3xl border border-gray-100 shadow-card overflow-hidden">
         <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
           <h2 className="text-lg font-bold text-gray-900 flex items-center"><Activity className="w-5 h-5 mr-2 text-indigo-600" /> Subscription Overview</h2>
           <div className="flex gap-2">
@@ -174,7 +174,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Timeline */}
-        <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-card overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50">
             <h2 className="text-lg font-bold text-gray-900 flex items-center"><Clock className="w-5 h-5 mr-2 text-indigo-600" /> Subscription History</h2>
           </div>
@@ -194,7 +194,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                       </div>
                       <div className="text-right">
                         <p className="text-xs font-semibold text-gray-600">{new Date(sub.startsAt).toLocaleDateString()} - {sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString() : 'Ongoing'}</p>
-                        {sub.activatedBy && <p className="text-[10px] text-gray-400 mt-1">by {sub.activatedBy.name}</p>}
+                        {sub.activatedBy && <p className="text-2xs text-gray-400 mt-1">by {sub.activatedBy.name}</p>}
                       </div>
                     </div>
                     {sub.notes && <p className="text-sm text-gray-600 mt-2 bg-gray-50 p-2 rounded border border-gray-100 whitespace-pre-line">{sub.notes}</p>}
@@ -207,7 +207,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
         </div>
 
         {/* Feature Overrides */}
-        <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-card overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
             <h2 className="text-lg font-bold text-gray-900 flex items-center"><Settings className="w-5 h-5 mr-2 text-indigo-600" /> Feature Overrides</h2>
             <button onClick={() => setShowOverrideModal(true)} className="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center bg-indigo-50 px-2 py-1 rounded">Add Override</button>
@@ -225,9 +225,9 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                       <div className="font-semibold text-gray-900">{o.feature.name}</div>
                       <div className="text-xs text-gray-500">{o.reason || 'No reason provided'}</div>
                       {o.limitValue !== null && o.limitValue !== undefined && (
-                        <div className="text-[10px] font-mono text-indigo-600 mt-0.5">Custom Limit: {o.limitValue}</div>
+                        <div className="text-2xs font-mono text-indigo-600 mt-0.5">Custom Limit: {o.limitValue}</div>
                       )}
-                      {!o.isActive && <div className="text-[10px] uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">Archived</div>}
+                      {!o.isActive && <div className="text-2xs uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">Archived</div>}
                     </div>
                   )
                 },
@@ -256,7 +256,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
       {/* Diagnostics */}
       {diagnostics && (
-        <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-card overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
             <h2 className="text-lg font-bold text-gray-900 flex items-center"><Search className="w-5 h-5 mr-2 text-indigo-600" /> Evaluation Diagnostics</h2>
           </div>
@@ -267,14 +267,14 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                 <div key={key} className={`border rounded-xl p-4 ${evalObj.enabled ? 'border-green-200 bg-green-50/30' : 'border-gray-200 bg-gray-50/50'}`}>
                   <div className="flex justify-between items-start mb-2">
                     <span className="font-bold text-gray-900">{key}</span>
-                    <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${evalObj.enabled ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>{evalObj.enabled ? 'Access' : 'Denied'}</span>
+                    <span className={`text-2xs uppercase font-bold px-2 py-0.5 rounded-full ${evalObj.enabled ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>{evalObj.enabled ? 'Access' : 'Denied'}</span>
                   </div>
                   <div className="text-xs space-y-1 mt-3">
                     <div className="flex justify-between"><span className="text-gray-500">Source:</span> <span className="font-mono text-gray-700">{evalObj.source}</span></div>
                     <div className="flex justify-between"><span className="text-gray-500">Code:</span> <span className="font-mono text-gray-700">{evalObj.code}</span></div>
                     {evalObj.limit && <div className="flex justify-between"><span className="text-gray-500">Limit:</span> <span className="font-mono font-bold text-indigo-600">{evalObj.limit.value} {evalObj.limit.unit}</span></div>}
                   </div>
-                  <div className="mt-3 text-[11px] text-gray-500 border-t pt-2 border-gray-200/50">{evalObj.message}</div>
+                  <div className="mt-3 text-2xs text-gray-500 border-t pt-2 border-gray-200/50">{evalObj.message}</div>
                 </div>
               ))}
             </div>
@@ -284,7 +284,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
       {/* Assign Modal */}
       {showAssignModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between bg-gray-50/50">
               <h2 className="font-bold text-gray-900">Assign Plan</h2>
@@ -345,7 +345,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
       {/* Override Modal */}
       {showOverrideModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between bg-gray-50/50">
               <h2 className="font-bold text-gray-900">Add Feature Override</h2>
@@ -359,7 +359,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                   {features.filter(f => f.isActive).map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
                 {overrideForm.featureId && diagnostics && (
-                  <div className="mt-2 text-[10px] text-gray-500 bg-gray-50 p-2 rounded">
+                  <div className="mt-2 text-2xs text-gray-500 bg-gray-50 p-2 rounded">
                     Current Inherited Value: <strong className="text-gray-800">{diagnostics.evaluations[features.find(f => f.id === overrideForm.featureId)?.key]?.enabled ? 'Enabled' : 'Disabled'}</strong>
                   </div>
                 )}
@@ -391,7 +391,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
       {/* Generic Action Modal */}
       {actionModal.show && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between bg-gray-50/50">
               <h2 className="font-bold text-gray-900">{actionModal.title}</h2>

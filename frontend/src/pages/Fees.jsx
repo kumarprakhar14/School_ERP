@@ -513,9 +513,9 @@ export default function Fees() {
         <div className="flex justify-between items-center">
           <span className="font-bold text-gray-900">{s.name}</span>
           {dueAmount === undefined ? null : dueAmount > 0 ? (
-            <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100">Due: ₹{(dueAmount / 100).toFixed(2)}</span>
+            <span className="text-2xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100">Due: ₹{(dueAmount / 100).toFixed(2)}</span>
           ) : (
-            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">No Dues</span>
+            <span className="text-2xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">No Dues</span>
           )}
         </div>
         <div className="flex items-center gap-2 mt-1">
@@ -823,12 +823,12 @@ export default function Fees() {
                               {fee.utr && <span className="text-xs text-gray-500 font-mono">UTR: {fee.utr}</span>}
                               {fee.referenceNo && <span className="text-xs text-gray-400 font-mono">Ref: {fee.referenceNo}</span>}
                               {fee.status === 'PENDING_VERIFICATION' && (
-                                <span className="inline-flex items-center w-fit px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                                <span className="inline-flex items-center w-fit px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-2xs font-bold">
                                   Pending Verification
                                 </span>
                               )}
                               {fee.status === 'REJECTED' && (
-                                <span className="inline-flex items-center w-fit px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold">
+                                <span className="inline-flex items-center w-fit px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-2xs font-bold">
                                   Rejected
                                 </span>
                               )}
@@ -935,10 +935,10 @@ export default function Fees() {
                             {fee.type === 'Payment' && fee.status === 'SUCCESS' ? '+' : ''}₹{(fee.amount / 100).toFixed(2)}
                           </span>
                           {fee.type === 'Payment' && fee.status === 'PENDING_VERIFICATION' && (
-                            <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-0.5">Pending</span>
+                            <span className="text-2xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-0.5">Pending</span>
                           )}
                           {fee.type === 'Payment' && fee.status === 'REJECTED' && (
-                            <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded mt-0.5">Rejected</span>
+                            <span className="text-2xs font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded mt-0.5">Rejected</span>
                           )}
                           <span className="text-xs text-gray-400 font-medium">{new Date(fee.date).toLocaleDateString()}</span>
                         </div>
@@ -1031,8 +1031,8 @@ export default function Fees() {
 
       {/* ADD TRANSACTION MODAL */}
       {showAddModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-modal overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center shrink-0 bg-gray-50/50">
               <h2 className="text-lg font-bold text-gray-900 flex items-center"><FileText className="w-5 h-5 mr-2 text-emerald-600" /> {isEditing ? 'Edit Transaction' : 'Add Transaction'}</h2>
               <button onClick={() => { setShowAddModal(false); resetForms(); }} className="text-gray-400 hover:text-gray-600 p-1 rounded hover:bg-gray-100 transition-colors"><X className="w-5 h-5"/></button>

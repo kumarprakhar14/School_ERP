@@ -196,7 +196,7 @@ export default function PlanFeatures() {
                 pf.limitValue !== null && pf.limitValue !== undefined ? (
                   <div className="flex flex-col">
                     <span className="font-medium text-gray-900">{pf.limitValue}</span>
-                    <span className="text-[10px] uppercase text-gray-500 tracking-wider">{pf.limitUnit || 'UNITS'}</span>
+                    <span className="text-2xs uppercase text-gray-500 tracking-wider">{pf.limitUnit || 'UNITS'}</span>
                   </div>
                 ) : (
                   <span className="text-gray-400 text-xs italic">Unlimited</span>

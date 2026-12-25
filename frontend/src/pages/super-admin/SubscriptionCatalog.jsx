@@ -54,7 +54,7 @@ export default function SubscriptionCatalog() {
                 <div>
                   <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                     {plan.name}
-                    {!plan.isActive && <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gray-200 text-gray-600">Inactive</span>}
+                    {!plan.isActive && <span className="px-2 py-0.5 rounded text-2xs uppercase font-bold bg-gray-200 text-gray-600">Inactive</span>}
                   </h2>
                   <p className="text-sm text-gray-500">{plan.description}</p>
                 </div>

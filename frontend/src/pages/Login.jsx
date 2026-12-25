@@ -59,54 +59,18 @@ export default function Login() {
   };
 
   return (
-    <div
-      className="relative min-h-[100dvh] w-full flex items-center justify-center"
-      style={{
-        fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-        background:
-          'linear-gradient(122deg, #020D1B 0%, #031526 44%, #041D30 74%, #032536 100%)',
-      }}
-    >
+    <div className="relative min-h-viewport w-full flex items-center justify-center font-sans bg-auth-hero">
       {/* Clipped decorative background layer so short viewports never clip the form */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* Atmospheric teal/cyan glow layers (dialed back so card stays focal point) */}
-      <div
-        className="absolute -top-[18%] -right-[8%] h-[64vh] w-[50vw] rounded-full blur-[115px]"
-        style={{
-          background:
-            'radial-gradient(circle at 60% 40%, rgba(0, 184, 204, 0.30) 0%, rgba(6, 114, 138, 0.16) 44%, rgba(2, 32, 51, 0) 76%)',
-        }}
-      />
+      <div className="absolute rounded-full auth-glow-top" />
       {/* Diagonal light ray from top-right */}
-      <div
-        className="absolute -top-24 right-[6%] h-[52vh] w-[40vw] -rotate-[32deg] blur-[60px] opacity-25"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(16, 196, 208, 0.28) 0%, rgba(12, 124, 142, 0.08) 55%, rgba(2, 24, 42, 0) 100%)',
-        }}
-      />
+      <div className="absolute -top-24 auth-glow-ray" />
       {/* Soft cyan bottom-center depth glow */}
-      <div
-        className="absolute -bottom-[24%] left-[22%] h-[52vh] w-[46vw] rounded-full blur-[125px]"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(6, 120, 156, 0.15) 0%, rgba(3, 40, 62, 0.05) 55%, rgba(2, 14, 29, 0) 78%)',
-        }}
-      />
+      <div className="absolute rounded-full auth-glow-bottom" />
 
       {/* Faint architectural grid overlay masked at edges */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
-          maskImage:
-            'radial-gradient(ellipse 78% 76% at 50% 48%, black 16%, transparent 80%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 78% 76% at 50% 48%, black 16%, transparent 80%)',
-        }}
-      />
+      <div className="absolute inset-0 auth-grid-overlay" />
 
       {/* Orbital arcs & glowing nodes (widened framing so arcs feel expansive) */}
       <svg
@@ -117,19 +81,19 @@ export default function Login() {
       >
         <defs>
           <radialGradient id="scNodeGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.48" />
-            <stop offset="42%" stopColor="#22D3EE" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--color-auth-glow-cyan-light)" stopOpacity="0.48" />
+            <stop offset="42%" stopColor="var(--color-auth-glow-cyan)" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="var(--color-auth-glow-cyan)" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="scArcPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.04" />
-            <stop offset="45%" stopColor="#22D3EE" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#0891B2" stopOpacity="0.04" />
+            <stop offset="0%" stopColor="var(--color-auth-glow-sky)" stopOpacity="0.04" />
+            <stop offset="45%" stopColor="var(--color-auth-glow-cyan)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--color-auth-arc-end)" stopOpacity="0.04" />
           </linearGradient>
           <linearGradient id="scArcSecondary" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.03" />
-            <stop offset="55%" stopColor="#22D3EE" stopOpacity="0.17" />
-            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.04" />
+            <stop offset="0%" stopColor="var(--color-auth-glow-sky)" stopOpacity="0.03" />
+            <stop offset="55%" stopColor="var(--color-auth-glow-cyan)" stopOpacity="0.17" />
+            <stop offset="100%" stopColor="var(--color-auth-glow-sky)" stopOpacity="0.04" />
           </linearGradient>
         </defs>
 
@@ -142,64 +106,39 @@ export default function Login() {
 
         {/* Arc 1 @ -36°: (701, 136) */}
         <circle cx="701" cy="136" r="9" fill="url(#scNodeGlow)" />
-        <circle cx="701" cy="136" r="2.6" fill="#67E8F9" opacity="0.8" />
+        <circle cx="701" cy="136" r="2.6" fill="var(--color-auth-glow-cyan-light)" opacity="0.8" />
 
         {/* Arc 1 @ -8°: (793, 364) */}
         <circle cx="793" cy="364" r="10" fill="url(#scNodeGlow)" />
-        <circle cx="793" cy="364" r="2.8" fill="#22D3EE" opacity="0.85" />
+        <circle cx="793" cy="364" r="2.8" fill="var(--color-auth-glow-cyan)" opacity="0.85" />
 
         {/* Arc 2 @ +6°: (638, 587) */}
         <circle cx="638" cy="587" r="9.5" fill="url(#scNodeGlow)" />
-        <circle cx="638" cy="587" r="2.7" fill="#22D3EE" opacity="0.82" />
+        <circle cx="638" cy="587" r="2.7" fill="var(--color-auth-glow-cyan)" opacity="0.82" />
 
         {/* Arc 2 @ +26°: (595, 735) */}
         <circle cx="595" cy="735" r="8" fill="url(#scNodeGlow)" />
-        <circle cx="595" cy="735" r="2.2" fill="#67E8F9" opacity="0.75" />
+        <circle cx="595" cy="735" r="2.2" fill="var(--color-auth-glow-cyan-light)" opacity="0.75" />
 
         {/* Arc 1 @ +30°: (730, 689) */}
         <circle cx="730" cy="689" r="6.5" fill="url(#scNodeGlow)" opacity="0.55" />
-        <circle cx="730" cy="689" r="2" fill="#3B82F6" opacity="0.7" />
+        <circle cx="730" cy="689" r="2" fill="var(--color-blue-500)" opacity="0.7" />
 
         {/* Arc 3 @ -57°: (894, 83) */}
         <circle cx="894" cy="83" r="8" fill="url(#scNodeGlow)" opacity="0.6" />
-        <circle cx="894" cy="83" r="2.2" fill="#67E8F9" opacity="0.75" />
+        <circle cx="894" cy="83" r="2.2" fill="var(--color-auth-glow-cyan-light)" opacity="0.75" />
       </svg>
 
       {/* Monochrome silhouette watermark of stripped SchoolChakra student figure + arrow (quiet lower-left depth) */}
-      <div className="hidden sm:block absolute bottom-[2%] lg:bottom-[3%] left-[2%] lg:left-[8%] xl:left-[12%] w-[270px] h-[270px] lg:w-[345px] lg:h-[345px]">
+      <div className="hidden sm:block absolute bottom-auth-wm lg:bottom-auth-wm-lg left-auth-wm lg:left-auth-wm-lg xl:left-auth-wm-xl size-watermark-sm lg:size-watermark-lg">
         {/* Very subtle radial teal glow behind the emblem for atmospheric depth */}
-        <div
-          className="absolute -inset-14 rounded-full blur-[56px]"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 48%, rgba(14, 165, 198, 0.17) 0%, rgba(10, 116, 148, 0.08) 45%, rgba(4, 32, 52, 0) 74%)',
-          }}
-        />
-        <div
-          className="relative h-full w-full"
-          style={{
-            background:
-              'linear-gradient(155deg, rgba(28, 128, 172, 0.22) 0%, rgba(16, 86, 128, 0.11) 56%, rgba(8, 52, 84, 0.03) 86%, rgba(8, 52, 84, 0) 100%)',
-            opacity: 0.85,
-            mixBlendMode: 'screen',
-            maskImage: "url('/watermark_mark.png')",
-            WebkitMaskImage: "url('/watermark_mark.png')",
-            maskSize: 'contain',
-            WebkitMaskSize: 'contain',
-            maskRepeat: 'no-repeat',
-            WebkitMaskRepeat: 'no-repeat',
-            maskPosition: 'center',
-            WebkitMaskPosition: 'center',
-            transform:
-              'perspective(800px) translateZ(-20px) rotateX(18deg) rotateY(16deg) rotateZ(-10deg)',
-            transformOrigin: '38% 88%',
-          }}
-        />
+        <div className="absolute -inset-14 rounded-full auth-watermark-halo" />
+        <div className="relative h-full w-full auth-watermark-emblem" />
       </div>
       </div>
 
       {/* Main Content Container */}
-      <div className="relative z-10 w-full max-w-[1280px] mx-auto px-5 pt-4 pb-5 sm:px-8 sm:py-8 lg:px-16 xl:px-20 lg:py-14 min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_448px] lg:gap-10 xl:gap-16 items-center lg:justify-center">
+      <div className="relative z-10 w-full max-w-auth-container mx-auto px-5 pt-4 pb-5 sm:px-8 sm:py-8 lg:px-16 xl:px-20 lg:py-14 min-h-viewport flex flex-col lg:grid lg:grid-cols-auth-lg xl:grid-cols-auth-xl lg:gap-10 xl:gap-16 items-center lg:justify-center">
         {/* Left Hero Section */}
         <section className="w-full flex flex-col justify-start lg:self-stretch lg:pt-2 mb-3 sm:mb-6 lg:mb-0">
           {/* Top-left brand lockup */}
@@ -210,30 +149,25 @@ export default function Login() {
               width={40}
               height={40}
               decoding="async"
-              className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 object-contain flex-shrink-0"
-              style={{
-                filter:
-                  'brightness(1.32) saturate(1.08) drop-shadow(0 0 8px rgba(34, 211, 238, 0.2))',
-              }}
+              className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 object-contain flex-shrink-0 filter-auth-logo"
             />
             <Wordmark
               variant="dark"
-              className="text-[0.9rem] sm:text-base lg:text-[1.08rem]"
-              style={{ letterSpacing: '0.1em' }}
+              className="text-hero-cta sm:text-base lg:text-hero-wordmark tracking-brand-compact"
             />
           </div>
 
           {/* Hero Copy */}
           <div className="mt-4 sm:mt-8 lg:mt-14 text-center lg:text-left">
-            <h1 className="text-[1.45rem] leading-[1.16] sm:text-4xl md:text-[2.65rem] lg:text-[2.5rem] xl:text-[3.25rem] font-bold tracking-[-0.028em] text-white">
+            <h1 className="text-hero-h1 leading-hero-h1 sm:text-4xl md:text-hero-h1-md lg:text-hero-h1-lg xl:text-hero-h1-xl font-bold tracking-hero-h1 text-white">
               <span className="block">Your School.</span>
               <span className="block mt-0.5 sm:mt-1">
                 Your{' '}
-                <span className="text-[#16C5E6]">Connected</span>
+                <span className="text-auth-accent">Connected</span>
                 {' '}World.
               </span>
             </h1>
-            <p className="mt-1.5 sm:mt-4 lg:mt-5 text-[0.8125rem] sm:text-base lg:text-[1.05rem] xl:text-[1.12rem] text-slate-300/85 font-normal max-w-md lg:max-w-lg mx-auto lg:mx-0 leading-relaxed">
+            <p className="mt-1.5 sm:mt-4 lg:mt-5 text-hero-label sm:text-base lg:text-hero-sub-lg xl:text-hero-sub-xl text-slate-300/85 font-normal max-w-md lg:max-w-lg mx-auto lg:mx-0 leading-relaxed">
               Where every school day matters.
             </p>
           </div>
@@ -241,13 +175,13 @@ export default function Login() {
 
         {/* Right Sign-in Card */}
         <section className="w-full flex justify-center lg:justify-end my-auto lg:my-0 pb-2 sm:pb-0">
-          <div className="w-full max-w-[448px] bg-white rounded-[22px] px-5 py-5 sm:px-9 sm:py-8 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.1)]">
+          <div className="w-full max-w-auth-card bg-white rounded-auth-card px-5 py-5 sm:px-9 sm:py-8 shadow-auth-card">
             {/* Card Header */}
             <div className="flex flex-col items-center text-center">
-              <h2 className="text-[1.35rem] sm:text-[1.7rem] font-bold text-[#0B192C] tracking-[-0.022em] leading-tight">
+              <h2 className="text-hero-card-sm sm:text-hero-card-md font-bold text-auth-heading tracking-hero-card leading-tight">
                 Welcome Back
               </h2>
-              <p className="mt-1 sm:mt-1.5 text-[0.8125rem] sm:text-[0.875rem] text-slate-500">
+              <p className="mt-1 sm:mt-1.5 text-hero-label sm:text-sm text-slate-500">
                 Sign in to your account
               </p>
             </div>
@@ -267,7 +201,7 @@ export default function Login() {
               <div>
                 <label
                   htmlFor="erp-id"
-                  className="block text-[0.8125rem] font-semibold text-[#111E33] mb-1"
+                  className="block text-hero-label font-semibold text-auth-label mb-1"
                 >
                   ERP ID
                 </label>
@@ -289,7 +223,7 @@ export default function Login() {
                   className={`appearance-none block w-full h-10 px-3.5 border rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors ${
                     fieldWarnings.erpId
                       ? 'border-amber-400 bg-amber-50/30 focus:ring-amber-500/20 focus:border-amber-500'
-                      : 'border-slate-300 bg-white focus:ring-blue-500/25 focus:border-[#0B74DE]'
+                      : 'border-slate-300 bg-white focus:ring-blue-500/25 focus:border-auth-link'
                   }`}
                   placeholder="Enter your ERP ID"
                 />
@@ -298,7 +232,7 @@ export default function Login() {
               <div>
                 <label
                   htmlFor="password"
-                  className="block text-[0.8125rem] font-semibold text-[#111E33] mb-1"
+                  className="block text-hero-label font-semibold text-auth-label mb-1"
                 >
                   Password
                 </label>
@@ -321,7 +255,7 @@ export default function Login() {
                     className={`appearance-none block w-full h-10 pl-3.5 pr-11 border rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors ${
                       fieldWarnings.password
                         ? 'border-amber-400 bg-amber-50/30 focus:ring-amber-500/20 focus:border-amber-500'
-                        : 'border-slate-300 bg-white focus:ring-blue-500/25 focus:border-[#0B74DE]'
+                        : 'border-slate-300 bg-white focus:ring-blue-500/25 focus:border-auth-link'
                     }`}
                     placeholder="••••••••"
                   />
@@ -329,12 +263,12 @@ export default function Login() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:text-[#0B74DE] transition-colors cursor-pointer"
+                    className="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:text-auth-link transition-colors cursor-pointer"
                   >
                     {showPassword ? (
-                      <EyeOff className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                      <EyeOff className="size-icon-md" strokeWidth={1.75} />
                     ) : (
-                      <Eye className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                      <Eye className="size-icon-md" strokeWidth={1.75} />
                     )}
                   </button>
                 </div>
@@ -344,11 +278,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-10 flex justify-center items-center px-4 rounded-lg text-[0.9rem] font-semibold text-white transition-all transform active:scale-[0.99] hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0B84DE] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer shadow-[0_6px_18px_-4px_rgba(12,132,226,0.45)]"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, #1B5AE6 0%, #0C8FE3 52%, #05CBD9 100%)',
-                  }}
+                  className="w-full h-10 flex justify-center items-center px-4 rounded-lg text-hero-cta font-semibold text-white bg-auth-cta transition-all transform active:scale-cta-press hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-auth-cta disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer shadow-auth-cta"
                 >
                   {isLoading ? (
                     <span className="w-4 h-4 border-2 border-white/35 border-t-white rounded-full animate-spin mr-2" />
@@ -363,12 +293,12 @@ export default function Login() {
                     href="/user-guide/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:underline transition-colors"
+                    className="group inline-flex items-center gap-1.5 text-hero-label font-medium text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:underline transition-colors"
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0B74DE] transition-colors" strokeWidth={1.85} />
+                    <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-auth-link transition-colors" strokeWidth={1.85} />
                     <span>
                       Need Help?{' '}
-                      <span className="text-[#0B74DE] font-semibold group-hover:underline">
+                      <span className="text-auth-link font-semibold group-hover:underline">
                         View User Guide
                       </span>
                     </span>

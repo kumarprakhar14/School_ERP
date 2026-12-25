@@ -194,7 +194,7 @@ export default function SuperAdminProfile() {
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300">
-      <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
         {/* Header Banner */}
         <div className="h-32 bg-gradient-to-r from-blue-600 to-purple-700"></div>
         
@@ -353,12 +353,12 @@ export default function SuperAdminProfile() {
       />
 
       {showImageModal && previewPicUrl && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
           <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
             <img 
               src={previewPicUrl} 
               alt="Profile Preview" 
-              className="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain" 
+              className="max-w-full max-h-image-modal rounded-xl shadow-2xl object-contain" 
               onClick={(e) => e.stopPropagation()} 
             />
           </div>

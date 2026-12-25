@@ -42,9 +42,9 @@ export default function ResponsiveTable({
       style={{ overflow: 'visible' }}
     >
       {/* Desktop / Tablet View (Hidden on Mobile) */}
-      <div className="hidden md:block bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-gray-100 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[800px]">
+          <table className="w-full text-left border-collapse min-w-table">
             <thead>
               <tr className="bg-gray-50/50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 {columns.map((col, idx) => {
@@ -71,7 +71,7 @@ export default function ResponsiveTable({
                     const alignClass = col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left';
                     // The first column is sticky. It must have a solid background (bg-white) 
                     // and inherit the row's hover state (group-hover:bg-gray-50) so it blends perfectly.
-                    const stickyClasses = isSticky ? 'sticky left-0 z-10 bg-white group-hover:bg-gray-50/30 border-r border-gray-100 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]' : '';
+                    const stickyClasses = isSticky ? 'sticky left-0 z-10 bg-white group-hover:bg-gray-50/30 border-r border-gray-100 shadow-sticky-col' : '';
                     
                     return (
                       <td key={col.key || idx} className={`p-4 ${alignClass} ${stickyClasses}`}>

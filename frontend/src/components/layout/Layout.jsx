@@ -20,7 +20,7 @@ export default function Layout() {
         <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
       </div>
       <div className="flex-1 flex flex-col relative min-w-0 print:block">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.02] pointer-events-none print:hidden"></div>
+        <div className="absolute inset-0 bg-pattern-cubes opacity-pattern pointer-events-none print:hidden"></div>
         <div className="print:hidden">
           <Navbar toggleSidebar={() => setIsSidebarOpen(true)} />
         </div>

@@ -278,7 +278,7 @@ export default function Attendance() {
       <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-end">
         {user?.role === 'ADMIN' ? (
           <>
-            <div className="w-full sm:flex-1 sm:min-w-[200px]">
+            <div className="w-full sm:flex-1 sm:min-w-filter-md">
               <label className="block text-sm font-medium text-gray-700 mb-1">Class</label>
               <select 
                 value={selectedClassId} 
@@ -290,7 +290,7 @@ export default function Attendance() {
               </select>
             </div>
             
-            <div className="w-full sm:flex-1 sm:min-w-[200px]">
+            <div className="w-full sm:flex-1 sm:min-w-filter-md">
               <label className="block text-sm font-medium text-gray-700 mb-1">Section</label>
               <select 
                 value={selectedSectionId} 
@@ -306,7 +306,7 @@ export default function Attendance() {
             </div>
           </>
         ) : user?.role === 'TEACHER' ? (
-          <div className="w-full sm:flex-1 sm:min-w-[300px]">
+          <div className="w-full sm:flex-1 sm:min-w-filter-lg">
             <label className="block text-sm font-medium text-gray-700 mb-1">Assigned Classes</label>
             <select 
               value={selectedSectionId} 
@@ -352,7 +352,7 @@ export default function Attendance() {
           </div>
         ) : null}
 
-        <div className="w-full sm:flex-1 sm:min-w-[200px]">
+        <div className="w-full sm:flex-1 sm:min-w-filter-md">
           <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
           <input 
             type="date" 
@@ -394,7 +394,7 @@ export default function Attendance() {
       )}
 
       {students.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
           <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50/50 gap-4">
             <h3 className="font-bold text-gray-800">
               Students ({students.length})

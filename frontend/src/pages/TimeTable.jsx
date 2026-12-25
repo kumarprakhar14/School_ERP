@@ -402,8 +402,8 @@ export default function TimeTable() {
             }
           </div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-gray-100 overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[800px] table-fixed">
+          <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-table table-fixed">
               <colgroup>
                 <col className="w-28" />
                 {days.map(day => <col key={day} />)}
@@ -456,14 +456,14 @@ export default function TimeTable() {
                                 {entries.map((entry, idx) => (
                                   <div
                                     key={entry.id || `${period.id}-${day}-${idx}`}
-                                    className={`p-2.5 rounded-xl border min-h-[80px] overflow-hidden ${
+                                    className={`p-2.5 rounded-xl border min-h-cell overflow-hidden ${
                                       hasTeacherCollision
                                         ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
                                         : 'bg-gradient-to-br from-purple-50 to-violet-50/50 border-purple-100/50'
                                     }`}
                                   >
                                     {hasTeacherCollision && (
-                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wide">
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-2xs font-bold uppercase tracking-wide">
                                         Collision
                                       </span>
                                     )}
@@ -478,7 +478,7 @@ export default function TimeTable() {
                                 ))}
                               </div>
                             ) : (
-                              <div className="h-full min-h-[80px] rounded-xl border border-dashed border-gray-200 bg-gray-50/30 flex items-center justify-center text-gray-400 text-xs">
+                              <div className="h-full min-h-cell rounded-xl border border-dashed border-gray-200 bg-gray-50/30 flex items-center justify-center text-gray-400 text-xs">
                                 Free
                               </div>
                             )}
@@ -500,21 +500,21 @@ export default function TimeTable() {
                                     key={entry.id || `${period.id}-${day}-${idx}`}
                                     onClick={(e) => handleCellClick(day, period.id, entry, e)}
                                     className={`
-                                      p-2.5 rounded-xl border min-h-[80px] overflow-hidden
+                                      p-2.5 rounded-xl border min-h-cell overflow-hidden
                                       transition-all duration-150
                                       ${isCollision
                                         ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
                                         : 'bg-gradient-to-br from-blue-50 to-indigo-50/50 border-blue-100/50'
                                       }
                                       ${canEdit
-                                        ? 'cursor-pointer hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 active:scale-[0.98]'
+                                        ? 'cursor-pointer hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 active:scale-press'
                                         : ''
                                       }
                                       ${isEntryEditing ? 'ring-2 ring-blue-400 border-blue-300 shadow-md shadow-blue-100/50' : ''}
                                     `}
                                   >
                                     {isCollision && (
-                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wide">
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-2xs font-bold uppercase tracking-wide">
                                         Teacher Collision
                                       </span>
                                     )}
@@ -534,10 +534,10 @@ export default function TimeTable() {
                             <div
                               onClick={(e) => handleCellClick(day, period.id, null, e)}
                               className={`
-                                h-full min-h-[80px] rounded-xl border border-dashed flex items-center justify-center
+                                h-full min-h-cell rounded-xl border border-dashed flex items-center justify-center
                                 transition-all duration-150
                                 ${canEdit
-                                  ? 'cursor-pointer border-gray-200 bg-gray-50/30 hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-sm group/cell active:scale-[0.98]'
+                                  ? 'cursor-pointer border-gray-200 bg-gray-50/30 hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-sm group/cell active:scale-press'
                                   : 'border-gray-200 bg-gray-50/30 text-gray-400 text-xs'
                                 }
                                 ${isEditing ? 'ring-2 ring-blue-400 border-blue-300 bg-blue-50/40 shadow-sm' : ''}
@@ -546,7 +546,7 @@ export default function TimeTable() {
                               {canEdit ? (
                                 <div className="flex flex-col items-center gap-1 text-gray-400 group-hover/cell:text-blue-500 transition-colors">
                                   <Plus className="w-5 h-5" />
-                                  <span className="text-[10px] font-medium uppercase tracking-wider opacity-0 group-hover/cell:opacity-100 transition-opacity">Add</span>
+                                  <span className="text-2xs font-medium uppercase tracking-wider opacity-0 group-hover/cell:opacity-100 transition-opacity">Add</span>
                                 </div>
                               ) : (
                                 <span>Free</span>
@@ -588,7 +588,7 @@ export default function TimeTable() {
           return (
             <div
               ref={popoverRef}
-              className="fixed z-[90] w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              className="fixed z-popover w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
               style={{ top: `${top}px`, left: `${left}px` }}
               onClick={e => e.stopPropagation()}
             >
@@ -661,8 +661,8 @@ export default function TimeTable() {
 
       {/* ADD SUBJECT MODAL */}
       {showSubjectModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-modal overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Add Subject</h2>
               <button onClick={() => setShowSubjectModal(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
@@ -685,8 +685,8 @@ export default function TimeTable() {
 
       {/* ADD PERIOD MODAL */}
       {showPeriodModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-modal overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Add Period</h2>
               <button onClick={() => setShowPeriodModal(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
@@ -715,8 +715,8 @@ export default function TimeTable() {
 
       {/* EDIT PERIOD MODAL */}
       {showEditPeriodModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-modal overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Edit Period</h2>
               <button onClick={() => setShowEditPeriodModal(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>

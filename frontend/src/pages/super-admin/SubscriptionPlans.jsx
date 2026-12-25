@@ -149,11 +149,11 @@ export default function SubscriptionPlans() {
                   <div>
                     <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                       {plan.name}
-                      {plan.isDefault && <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full uppercase font-bold tracking-wider">Default</span>}
-                      {!plan.isPublic && <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full uppercase font-bold tracking-wider">Hidden</span>}
+                      {plan.isDefault && <span className="text-2xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full uppercase font-bold tracking-wider">Default</span>}
+                      {!plan.isPublic && <span className="text-2xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full uppercase font-bold tracking-wider">Hidden</span>}
                     </h3>
                     {plan.badge && (
-                      <span className="inline-block mt-1 text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                      <span className="inline-block mt-1 text-2xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                         {plan.badge}
                       </span>
                     )}

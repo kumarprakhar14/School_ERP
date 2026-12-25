@@ -124,7 +124,7 @@ export default function SuperAdminManagement() {
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
           {loading ? (
             <div className="flex justify-center p-12">
@@ -243,11 +243,11 @@ export default function SuperAdminManagement() {
                       <div>
                         <span className="text-gray-500 text-xs block mb-1">Status</span>
                         {admin.isPrimary ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                             <Star className="w-3 h-3 mr-1 fill-amber-500" /> Primary
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-medium bg-gray-100 text-gray-600">
                             Regular
                           </span>
                         )}
@@ -267,7 +267,7 @@ export default function SuperAdminManagement() {
 
       {/* Add Modal */}
       {showAddModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Add Super Admin</h2>

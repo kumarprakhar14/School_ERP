@@ -79,10 +79,12 @@ SchoolChakra/
 4. **Row-level & advisory locks:** Never mutate `FeeInvoice`/`Payment` totals without `lockInvoiceForUpdate` inside `$transaction`, and never create `STUDENT`/`TEACHER` accounts or `erpId`s without `assertUserQuotaInTx` / `acquireErpLock`.
 
 ### C. Git, Database, & Execution Discipline (STRICT)
-1. **Never `git commit`, `git push`, `git reset --hard`, or deploy** without explicit user approval in the current session.
-2. **Pre-commit / pre-push safety & sync audit:** Whenever explicitly asked to commit or push, first run `git status`, `git diff`, `git log -n 5`, and remote sync checks (`git fetch` + `git status -sb` / ahead-behind check) before staging or pushing. Verify that:
+1. **Session start branch & pull check:** Before starting work in any session, verify the current branch (`git branch --show-current` / `git status -sb`) and run `git pull` to sync with the remote tracking branch (stop and inform the user if there are local conflicts or unexpected divergence before making edits).
+2. **Never `git commit`, `git push`, `git reset --hard`, or deploy** without explicit user approval in the current session.
+3. **Pre-commit / pre-push safety & sync audit:** Whenever explicitly asked to commit or push, first run `git status`, `git diff`, `git log -n 5`, and remote sync checks (`git fetch` + `git status -sb` / ahead-behind check) before staging or pushing. Verify that:
    - The local branch is in sync with the remote (no unpulled commits, unexpected divergence, or unintentional merge conflicts).
    - There are no unrelated changes, sensitive untracked files (`.env*`, credentials, keystores), or leftover unstaged changes that could pose a security risk or contaminate the commit.
-3. **Never run destructive database commands** (`prisma migrate reset`, `prisma db push --force-reset`, `seed.js` against non-local DBs) or point local dev/tests at production URLs/databases.
-4. **Verify against source files directly:** Never invent routes, field names, or existing behavior from memory or README summaries; read the target implementation file before editing.
-5. **Keep `AGENTS.md` and `README.md` current:** If you add/remove routes, middlewares, shared helpers, pages, screens, or design tokens, update the corresponding `AGENTS.md` in the same task.
+4. **PR description on non-`main` branch pushes:** Every time you push commits to a remote branch other than `main`, provide the user with a ready-to-paste PR description using the standard format (`Title`, `Summary`, `Changes Included`, `Verification`, and `Follow-Up` if applicable), listing only verified files and directly observed check results.
+5. **Never run destructive database commands** (`prisma migrate reset`, `prisma db push --force-reset`, `seed.js` against non-local DBs) or point local dev/tests at production URLs/databases.
+6. **Verify against source files directly:** Never invent routes, field names, or existing behavior from memory or README summaries; read the target implementation file before editing.
+7. **Keep `AGENTS.md` and `README.md` current:** If you add/remove routes, middlewares, shared helpers, pages, screens, or design tokens, update the corresponding `AGENTS.md` in the same task.

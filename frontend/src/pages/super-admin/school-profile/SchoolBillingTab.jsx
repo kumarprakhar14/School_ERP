@@ -88,7 +88,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
   return (
     <div className="space-y-6">
       
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+      <div className="bg-white rounded-3xl border border-gray-200 shadow-card overflow-hidden">
         <div className="p-6 sm:p-8 flex justify-between items-center border-b border-gray-100 bg-gray-50/50">
           <div>
             <h2 className="text-xl font-bold text-gray-900 flex items-center"><CreditCard className="w-5 h-5 mr-2 text-indigo-600"/> Payment Orders</h2>
@@ -115,7 +115,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
                 header: 'Order ID / Provider',
                 render: (o) => (
                   <div>
-                    <div className="font-mono text-xs font-bold text-gray-900 truncate max-w-[150px]" title={o.id}>{o.id}</div>
+                    <div className="font-mono text-xs font-bold text-gray-900 truncate max-w-id-cell" title={o.id}>{o.id}</div>
                     <div className="text-xs text-gray-500 mt-1 uppercase">{o.provider || 'None'}</div>
                   </div>
                 )
@@ -160,7 +160,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
 
       {/* Create Modal */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between">
               <h2 className="font-bold text-gray-900">Create Payment Order</h2>

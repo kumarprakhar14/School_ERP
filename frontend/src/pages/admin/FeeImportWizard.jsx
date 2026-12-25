@@ -228,7 +228,7 @@ export default function FeeImportWizard() {
             </div>
           </div>
 
-          <div className="border border-gray-200 rounded-xl overflow-hidden max-h-[400px] overflow-y-auto">
+          <div className="border border-gray-200 rounded-xl overflow-hidden max-h-scroll-list overflow-y-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 sticky top-0 border-b border-gray-200">
                 <tr>

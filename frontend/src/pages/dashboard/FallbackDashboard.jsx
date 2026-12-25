@@ -14,7 +14,7 @@ export default function FallbackDashboard({ onRetry }) {
   };
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="min-h-panel flex items-center justify-center">
       <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-8 md:p-12 max-w-md w-full text-center space-y-5">
         <div className="w-14 h-14 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto border border-red-100">
           <AlertCircle className="w-7 h-7" />

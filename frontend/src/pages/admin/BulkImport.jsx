@@ -140,7 +140,7 @@ export default function BulkImport() {
       {activeTab === 'fees' ? (
         <FeeImportWizard />
       ) : (
-        <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden relative">
+        <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden relative">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
           
           <div className="p-8 sm:p-10">

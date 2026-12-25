@@ -55,7 +55,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   const navItems = user ? (roleNavItems[user.role] || []) : [];
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white/95 md:bg-white/80 backdrop-blur-xl border-r border-gray-200/50 flex flex-col transition-transform duration-300 ease-in-out shadow-[4px_0_24px_rgba(0,0,0,0.02)] md:relative md:h-full md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+    <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white/95 md:bg-white/80 backdrop-blur-xl border-r border-gray-200/50 flex flex-col transition-transform duration-300 ease-in-out shadow-sidebar md:relative md:h-full md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100 bg-gradient-to-r from-blue-50/50 to-transparent">
         <div className="flex items-center">
         {user?.role === 'SUPER_ADMIN' ? (
@@ -75,7 +75,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                 {user?.schoolName ? user.schoolName.charAt(0) : 'E'}
               </div>
             )}
-            <span className="ml-3 font-semibold text-gray-800 text-sm tracking-tight truncate max-w-[140px]" title={user?.schoolName}>
+            <span className="ml-3 font-semibold text-gray-800 text-sm tracking-tight truncate max-w-school-name" title={user?.schoolName}>
               {user?.schoolName || 'SchoolChakra'}
             </span>
           </>
@@ -122,7 +122,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
           <p className="text-xs font-semibold text-blue-800 mb-1 flex items-center">
             <Bug className="w-3 h-3 mr-1" /> Found a bug?
           </p>
-          <p className="text-[10px] text-blue-600/80 mb-3 leading-tight">Help us improve the app by reporting any issues.</p>
+          <p className="text-2xs text-blue-600/80 mb-3 leading-tight">Help us improve the app by reporting any issues.</p>
           <button 
             onClick={() => setIsBugModalOpen(true)}
             className="w-full py-1.5 bg-white text-blue-700 text-xs font-medium rounded-lg shadow-sm border border-blue-100 hover:shadow-md transition-all hover:bg-blue-50"

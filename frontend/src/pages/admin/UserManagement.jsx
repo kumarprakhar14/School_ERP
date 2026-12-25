@@ -203,7 +203,7 @@ export default function UserManagement() {
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.02)] border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex flex-col xl:flex-row gap-3 bg-gray-50/50 justify-between items-start xl:items-center">
           <div className="relative w-full xl:w-72 shrink-0">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -276,11 +276,11 @@ export default function UserManagement() {
                       {user.role}
                     </span>
                     {user.isArchived ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">Archived</span>
+                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-gray-100 text-gray-600 border border-gray-200">Archived</span>
                     ) : !user.isActive ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-100">Disabled</span>
+                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-red-50 text-red-600 border border-red-100">Disabled</span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-600 border border-green-100">Active</span>
+                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-green-50 text-green-600 border border-green-100">Active</span>
                     )}
                   </div>
                 )
@@ -345,18 +345,18 @@ export default function UserManagement() {
                     </div>
                     <div className="flex flex-col items-start gap-1">
                       <h3 className="font-bold text-gray-900 leading-none">{user.name}</h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getRoleColor(user.role)}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-2xs font-bold border ${getRoleColor(user.role)}`}>
                         {user.role}
                       </span>
                     </div>
                   </div>
                   <div>
                     {user.isArchived ? (
-                      <span className="px-2 py-1 rounded-md text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">Archived</span>
+                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-gray-100 text-gray-600 border border-gray-200">Archived</span>
                     ) : !user.isActive ? (
-                      <span className="px-2 py-1 rounded-md text-[10px] font-bold bg-red-50 text-red-600 border border-red-100">Disabled</span>
+                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-red-50 text-red-600 border border-red-100">Disabled</span>
                     ) : (
-                      <span className="px-2 py-1 rounded-md text-[10px] font-bold bg-green-50 text-green-600 border border-green-100">Active</span>
+                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-green-50 text-green-600 border border-green-100">Active</span>
                     )}
                   </div>
                 </div>
@@ -417,8 +417,8 @@ export default function UserManagement() {
 
       {/* ADD USER MODAL */}
       {showAddModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-modal overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Add New User</h2>
               <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors">
@@ -455,7 +455,7 @@ export default function UserManagement() {
                     <div className="w-full border border-emerald-200 rounded-lg p-3 bg-white max-h-48 overflow-y-auto space-y-4 custom-scrollbar">
                       {classes.map(cls => (
                         <div key={cls.id}>
-                          <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Class {cls.name}</div>
+                          <div className="text-2xs font-bold text-gray-500 uppercase tracking-wider mb-2">Class {cls.name}</div>
                           <div className="flex flex-wrap gap-2">
                             {cls.sections?.map(sec => (
                               <label key={sec.id} className={`cursor-pointer flex items-center px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors select-none ${formData.teacherSectionIds.includes(sec.id) ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-sm' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'}`}>

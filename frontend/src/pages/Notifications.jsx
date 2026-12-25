@@ -188,7 +188,7 @@ export default function Notifications() {
                               {n.body}
                             </p>
                             {!n.isRead && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 mt-2">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-bold bg-blue-100 text-blue-700 mt-2">
                                 NEW
                               </span>
                             )}

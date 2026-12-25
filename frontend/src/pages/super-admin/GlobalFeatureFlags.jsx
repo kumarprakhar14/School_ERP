@@ -84,7 +84,7 @@ export default function GlobalFeatureFlags() {
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+      <div className="bg-white rounded-3xl border border-gray-200 shadow-card overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center bg-gray-50/50">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -111,7 +111,7 @@ export default function GlobalFeatureFlags() {
                   <div className={!f.isActive ? 'opacity-50' : ''}>
                     <div className="font-bold text-gray-900">{f.feature.name}</div>
                     <div className="text-xs text-gray-500 font-mono mt-0.5">{f.feature.key}</div>
-                    {!f.isActive && <div className="text-[10px] uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">Archived</div>}
+                    {!f.isActive && <div className="text-2xs uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded inline-block mt-1">Archived</div>}
                   </div>
                 )
               },
@@ -127,7 +127,7 @@ export default function GlobalFeatureFlags() {
               {
                 header: 'Reason',
                 render: (f) => (
-                  <span className={`text-gray-600 truncate max-w-[200px] block ${!f.isActive ? 'opacity-50' : ''}`} title={f.reason}>{f.reason || '-'}</span>
+                  <span className={`text-gray-600 truncate max-w-reason-cell block ${!f.isActive ? 'opacity-50' : ''}`} title={f.reason}>{f.reason || '-'}</span>
                 )
               },
               {
@@ -159,7 +159,7 @@ export default function GlobalFeatureFlags() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between bg-red-50">
               <h2 className="font-bold text-red-900 flex items-center"><Power className="w-4 h-4 mr-2"/> Set Global Flag</h2>

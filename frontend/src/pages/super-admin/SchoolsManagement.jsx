@@ -5,6 +5,7 @@ import api from '../../lib/api';
 import { toast } from 'sonner';
 import { Plus, Building2, Users, X, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
 
 export default function SchoolsManagement() {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export default function SchoolsManagement() {
     name: '',
     code: '',
     validUntil: '',
-    themeColor: '#3b82f6',
+    themeColor: DEFAULT_THEME_COLOR,
     description: '',
     adminName: '',
     adminPassword: ''
@@ -60,7 +61,7 @@ export default function SchoolsManagement() {
       }
       await api.post('/schools', payload);
       setShowAddModal(false);
-      setFormData({ name: '', code: '', validUntil: '', themeColor: '#3b82f6', description: '', adminName: '', adminPassword: '' });
+      setFormData({ name: '', code: '', validUntil: '', themeColor: DEFAULT_THEME_COLOR, description: '', adminName: '', adminPassword: '' });
       if (page === 1) fetchSchools(1);
       else setPage(1); // Reset to page 1 which triggers fetch
       toast.success('School created successfully');
@@ -137,7 +138,7 @@ export default function SchoolsManagement() {
                   const isActive = new Date(school.validUntil) > new Date();
                   return (
                     <div className="flex flex-col gap-1 items-start">
-                      <div className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium border ${
+                      <div className={`inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-medium border ${
                         isActive 
                           ? 'bg-blue-50 text-blue-700 border-blue-200'
                           : 'bg-red-50 text-red-700 border-red-200'
@@ -147,11 +148,11 @@ export default function SchoolsManagement() {
                       </div>
                       
                       {school.isArchived ? (
-                        <div className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wider">Archived</div>
+                        <div className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wider">Archived</div>
                       ) : school.status === 'INACTIVE' ? (
-                        <div className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-50 text-red-600 border border-red-100 uppercase tracking-wider">Inactive</div>
+                        <div className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-red-50 text-red-600 border border-red-100 uppercase tracking-wider">Inactive</div>
                       ) : (
-                        <div className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</div>
+                        <div className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</div>
                       )}
                     </div>
                   );
@@ -193,13 +194,13 @@ export default function SchoolsManagement() {
                     <div>
                       <span className="text-gray-500 text-xs block mb-1">Status</span>
                       <div className="flex flex-col gap-1 items-start">
-                        <div className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium border ${
+                        <div className={`inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-medium border ${
                           isActive ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-red-50 text-red-700 border-red-200'
                         }`}>
                           {isActive ? 'Valid Sub' : 'Expired Sub'}
                         </div>
                         {!school.isArchived && school.status === 'ACTIVE' && (
-                          <div className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</div>
+                          <div className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</div>
                         )}
                       </div>
                     </div>
@@ -213,8 +214,8 @@ export default function SchoolsManagement() {
 
       {/* ADD SCHOOL MODAL */}
       {showAddModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-modal overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-lg font-bold text-gray-900">Add New School</h2>
               <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors">

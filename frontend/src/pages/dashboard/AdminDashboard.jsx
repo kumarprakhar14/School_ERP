@@ -49,15 +49,15 @@ function AttendanceTrendChart({ data }) {
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
           <defs>
             <linearGradient id="attendanceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.15" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="var(--color-blue-500)" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="var(--color-blue-500)" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
           {/* Grid lines */}
-          <line x1={xMin} y1={yMin} x2={xMax} y2={yMin} stroke="#f3f4f6" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={xMin} y1={(yMin + yMax) / 2} x2={xMax} y2={(yMin + yMax) / 2} stroke="#f3f4f6" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={xMin} y1={yMax} x2={xMax} y2={yMax} stroke="#e5e7eb" strokeWidth={1} />
+          <line x1={xMin} y1={yMin} x2={xMax} y2={yMin} stroke="var(--color-gray-100)" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={xMin} y1={(yMin + yMax) / 2} x2={xMax} y2={(yMin + yMax) / 2} stroke="var(--color-gray-100)" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={xMin} y1={yMax} x2={xMax} y2={yMax} stroke="var(--color-gray-200)" strokeWidth={1} />
 
           {/* Area Fill */}
           {areaPathData && <path d={areaPathData} fill="url(#attendanceAreaGrad)" className="transition-all duration-700 ease-in-out" />}
@@ -67,7 +67,7 @@ function AttendanceTrendChart({ data }) {
             <path
               d={pathData}
               fill="none"
-              stroke="#3b82f6"
+              stroke="var(--color-blue-500)"
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -82,8 +82,8 @@ function AttendanceTrendChart({ data }) {
                 cx={p.x}
                 cy={p.y}
                 r={4}
-                fill="#ffffff"
-                stroke="#3b82f6"
+                fill="var(--color-bg-surface)"
+                stroke="var(--color-blue-500)"
                 strokeWidth={2}
                 className="transition-all duration-200 group-hover/dot:r-5 group-hover/dot:fill-blue-600"
               />
@@ -94,7 +94,7 @@ function AttendanceTrendChart({ data }) {
       </div>
 
       {/* Date Labels below chart */}
-      <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">
+      <div className="flex justify-between text-2xs font-bold text-gray-400 uppercase tracking-wider px-1">
         {points.map((p, idx) => (
           <span key={idx} className="text-center">{p.date.split(',')[0]}</span>
         ))}
@@ -177,7 +177,7 @@ export default function AdminDashboard({
                   {role === 'TEACHER' ? 'Teachers' : role === 'STUDENT' ? 'Students' : 'Accounts'}
                 </label>
               ))}
-              <div className="text-[10px] text-gray-400 font-semibold ml-2 flex items-center">
+              <div className="text-2xs text-gray-400 font-semibold ml-2 flex items-center">
                 (Leave all unchecked for Everyone)
               </div>
             </div>
@@ -332,7 +332,7 @@ export default function AdminDashboard({
         </div>
         <div className="text-left shrink-0 flex flex-col items-start md:items-end">
           {calendarStatus && (
-            <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-1 ${
+            <span className={`inline-block px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider mb-1 ${
               calendarStatus.status === 'WORKING' ? 'bg-green-100 text-green-700' :
               calendarStatus.status === 'HOLIDAY' ? 'bg-red-100 text-red-700' :
               'bg-blue-100 text-blue-700'
@@ -349,8 +349,8 @@ export default function AdminDashboard({
       {/* SECTION 2: School Overview KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {/* Card 1: Students */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-[1.02] transition-transform">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-black">Students</span>
+        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
+          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Students</span>
           <div className="mt-3 flex items-baseline gap-1">
             <span className="text-2xl font-black text-gray-900">{stats.studentCount.toLocaleString()}</span>
             <span className="text-xs text-gray-400 font-medium">total</span>
@@ -358,8 +358,8 @@ export default function AdminDashboard({
         </div>
 
         {/* Card 2: Teachers */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-[1.02] transition-transform">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-black">Teachers</span>
+        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
+          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Teachers</span>
           <div className="mt-3 flex items-baseline gap-1">
             <span className="text-2xl font-black text-gray-900">{stats.teacherCount.toLocaleString()}</span>
             <span className="text-xs text-gray-400 font-medium">total</span>
@@ -367,8 +367,8 @@ export default function AdminDashboard({
         </div>
 
         {/* Card 3: Classes */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-[1.02] transition-transform">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-black">Classes</span>
+        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
+          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Classes</span>
           <div className="mt-3 flex items-baseline gap-1">
             <span className="text-2xl font-black text-gray-900">{stats.classCount.toLocaleString()}</span>
             <span className="text-xs text-gray-400 font-medium">grades</span>
@@ -376,8 +376,8 @@ export default function AdminDashboard({
         </div>
 
         {/* Card 4: Attendance */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-[1.02] transition-transform">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-black">Attendance</span>
+        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
+          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Attendance</span>
           <div className="mt-3 flex items-baseline gap-1">
             <span className="text-2xl font-black text-gray-900">
               {stats.attendanceTodayRate > 0 ? `${stats.attendanceTodayRate}%` : (stats.actionCenter.attendancePendingCount > 0 ? 'Pending' : '0%')}
@@ -387,8 +387,8 @@ export default function AdminDashboard({
         </div>
 
         {/* Card 5: Collected Fees */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-[1.02] transition-transform">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-black text-emerald-600">Collected Fees</span>
+        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
+          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black text-emerald-600">Collected Fees</span>
           {stats.feesCollected === 0 && stats.pendingFees === 0 ? (
             <span className="text-xs font-bold text-gray-400 mt-3.5 lowercase">no fee records yet</span>
           ) : (
@@ -404,8 +404,8 @@ export default function AdminDashboard({
         </div>
 
         {/* Card 6: Pending Fees */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-[1.02] transition-transform">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-black text-amber-600">Pending Fees</span>
+        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
+          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black text-amber-600">Pending Fees</span>
           {stats.feesCollected === 0 && stats.pendingFees === 0 ? (
             <span className="text-xs font-bold text-gray-400 mt-3.5 lowercase">no fee records yet</span>
           ) : (
@@ -429,7 +429,7 @@ export default function AdminDashboard({
             <h3 className="font-bold text-gray-900">School Operational Snapshot</h3>
           </div>
           {stats.schoolHealth.pendingActionsCount > 0 && (
-            <span className="px-2.5 py-0.5 bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wider rounded-md border border-amber-100 flex items-center gap-1 shrink-0">
+            <span className="px-2.5 py-0.5 bg-amber-50 text-amber-700 text-2xs font-bold uppercase tracking-wider rounded-md border border-amber-100 flex items-center gap-1 shrink-0">
               <AlertCircle className="w-3.5 h-3.5" /> {stats.schoolHealth.pendingActionsCount} Items Need Attention
             </span>
           )}
@@ -437,31 +437,31 @@ export default function AdminDashboard({
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           {/* Metric 1: Students */}
           <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Students</span>
+            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Students</span>
             <span className="text-xs font-black text-gray-900 mt-1.5">{stats.studentCount.toLocaleString()} active</span>
           </div>
           {/* Metric 2: Teachers */}
           <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Teachers</span>
+            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Teachers</span>
             <span className="text-xs font-black text-gray-900 mt-1.5">{stats.teacherCount.toLocaleString()} active</span>
           </div>
           {/* Metric 3: Attendance */}
           <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Attendance</span>
+            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Attendance</span>
             <span className={`text-xs font-bold mt-1.5 ${stats.attendanceTodayRate > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
               {stats.schoolHealth.attendance}
             </span>
           </div>
           {/* Metric 4: Fees */}
           <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Fee Status</span>
+            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Fee Status</span>
             <span className={`text-xs font-bold mt-1.5 ${stats.feesCollected > 0 ? 'text-indigo-600' : 'text-gray-500'}`}>
               {stats.schoolHealth.fees}
             </span>
           </div>
           {/* Metric 5: Last Import */}
           <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between col-span-2 sm:col-span-1">
-            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Last Import</span>
+            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Last Import</span>
             <span className="text-xs font-bold text-gray-700 mt-1.5 truncate" title={stats.actionCenter.recentImportsText}>
               {stats.actionCenter.recentImportsText.replace("Imported ", "")}
             </span>
@@ -478,7 +478,7 @@ export default function AdminDashboard({
           {/* Action 1: Attendance Pending */}
           <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
             <div>
-              <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Attendance Awaiting</span>
+              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Attendance Awaiting</span>
               <h4 className="text-2xl font-black text-gray-900 mt-1">{stats.actionCenter.attendancePendingCount}</h4>
               <p className="text-xs text-gray-500 mt-1 leading-normal">
                 {stats.actionCenter.attendancePendingCount > 0
@@ -496,7 +496,7 @@ export default function AdminDashboard({
           {/* Action 2: Pending Fee Records */}
           <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
             <div>
-              <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Pending Fee Records</span>
+              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Pending Fee Records</span>
               <h4 className="text-2xl font-black text-gray-900 mt-1">{stats.actionCenter.pendingFeeRecordsCount}</h4>
               <p className="text-xs text-gray-500 mt-1 leading-normal">
                 {stats.actionCenter.pendingFeeRecordsCount > 0
@@ -514,7 +514,7 @@ export default function AdminDashboard({
           {/* Action 3: Recent Notices */}
           <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
             <div>
-              <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Recent Notices</span>
+              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Recent Notices</span>
               <div className="w-8 h-8 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mt-1.5 border border-purple-100">
                 <Bell className="w-4 h-4" />
               </div>
@@ -536,7 +536,7 @@ export default function AdminDashboard({
           {/* Action 4: Recent Imports */}
           <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
             <div>
-              <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Import Status</span>
+              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Import Status</span>
               <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mt-1.5 border border-amber-100">
                 <UploadCloud className="w-4 h-4" />
               </div>
@@ -569,7 +569,7 @@ export default function AdminDashboard({
                 {stats.activities.map((act) => (
                   <div key={act.id} className="relative group">
                     {/* Timeline dot */}
-                    <div className={`absolute -left-[35px] top-0.5 w-6.5 h-6.5 rounded-full border flex items-center justify-center transition-all ${getActivityBg(act.type)}`}>
+                    <div className={`absolute left-timeline-dot top-0.5 w-6.5 h-6.5 rounded-full border flex items-center justify-center transition-all ${getActivityBg(act.type)}`}>
                       {getActivityIcon(act.type)}
                     </div>
 
@@ -579,7 +579,7 @@ export default function AdminDashboard({
                           {act.description}
                         </p>
                       </div>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider shrink-0 mt-0.5">
+                      <span className="text-2xs font-bold text-gray-400 uppercase tracking-wider shrink-0 mt-0.5">
                         {formatActivityTime(act.timestamp)}
                       </span>
                     </div>
@@ -590,7 +590,7 @@ export default function AdminDashboard({
           </div>
 
           {/* SECTION 5: Academic Snapshot (Compact Scrollable View) */}
-          <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm max-h-[350px] flex flex-col">
+          <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm max-h-widget-scroll flex flex-col">
             <h3 className="font-bold text-gray-900 border-b border-gray-50 pb-3 mb-4 flex items-center gap-2 shrink-0">
               <BookOpen className="w-5 h-5 text-indigo-600" /> Student Class Distribution
             </h3>
@@ -631,7 +631,7 @@ export default function AdminDashboard({
                 <h3 className="font-bold text-gray-900 flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-blue-600" /> Attendance Trends
                 </h3>
-                <span className="text-[10px] font-black uppercase text-blue-600 tracking-wider">7 Days</span>
+                <span className="text-2xs font-black uppercase text-blue-600 tracking-wider">7 Days</span>
               </div>
               <AttendanceTrendChart data={stats.attendanceSnapshot} />
             </div>
@@ -646,11 +646,11 @@ export default function AdminDashboard({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-3.5 bg-emerald-50/20 border border-emerald-100/55 rounded-2xl text-center">
-                    <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">Collected</span>
+                    <span className="text-2xs font-black uppercase text-emerald-700 tracking-wider">Collected</span>
                     <div className="text-lg font-black text-emerald-600 mt-1">₹{stats.feesCollected.toLocaleString('en-IN')}</div>
                   </div>
                   <div className="p-3.5 bg-amber-50/20 border border-amber-100/55 rounded-2xl text-center">
-                    <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">Pending</span>
+                    <span className="text-2xs font-black uppercase text-amber-700 tracking-wider">Pending</span>
                     <div className="text-lg font-black text-amber-600 mt-1">₹{stats.pendingFees.toLocaleString('en-IN')}</div>
                   </div>
                 </div>
@@ -683,10 +683,10 @@ export default function AdminDashboard({
             <h3 className="font-bold text-gray-900 flex items-center gap-2">
               <Bell className="w-5 h-5 text-indigo-600" /> Published School Notices
             </h3>
-            <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider">All Announcements</span>
+            <span className="text-2xs font-black uppercase text-gray-400 tracking-wider">All Announcements</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[350px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-widget-scroll overflow-y-auto pr-1">
             {notices.map((notice) => (
               <div key={notice.id} className="p-4 bg-gray-50/50 border border-gray-100 rounded-2xl hover:border-gray-200 transition-all flex flex-col justify-between">
                 <div>
@@ -694,16 +694,16 @@ export default function AdminDashboard({
                     <h4 className="text-sm font-bold text-gray-900 leading-snug">{notice.title}</h4>
                     <div className="flex items-center gap-2 shrink-0">
                       {notice.targetRoles?.length > 0 ? notice.targetRoles.map(role => (
-                        <span key={role} className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-[9px] font-bold rounded-md uppercase">
+                        <span key={role} className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-2xs font-bold rounded-md uppercase">
                           {role}{notice.targetRoles.length === 1 ? ' ONLY' : ''}
                         </span>
                       )) : (
-                        <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-[9px] font-bold rounded-md uppercase">
+                        <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-2xs font-bold rounded-md uppercase">
                           EVERYONE
                         </span>
                       )}
                       {new Date(notice.updatedAt).getTime() - new Date(notice.createdAt).getTime() > 1000 && (
-                        <span className="px-2 py-0.5 bg-gray-50 border border-gray-200 text-gray-500 text-[9px] font-bold rounded-md uppercase italic" title="This notice has been edited">
+                        <span className="px-2 py-0.5 bg-gray-50 border border-gray-200 text-gray-500 text-2xs font-bold rounded-md uppercase italic" title="This notice has been edited">
                           Edited
                         </span>
                       )}
@@ -724,7 +724,7 @@ export default function AdminDashboard({
                   </p>
                 </div>
 
-                <div className="flex items-center text-[10px] text-gray-400 font-bold pt-3 mt-3 border-t border-gray-100/50">
+                <div className="flex items-center text-2xs text-gray-400 font-bold pt-3 mt-3 border-t border-gray-100/50">
                   <User className="w-3 h-3 mr-1" />
                   <span className="mr-3">{notice.author?.name}</span>
                   <Clock className="w-3 h-3 mr-1" />
@@ -745,12 +745,12 @@ export default function AdminDashboard({
           {/* Action 1 */}
           <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-blue-200 hover:bg-blue-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
             <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform"><UserPlus className="w-4.5 h-4.5" /></div>
-            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Add Student</span>
+            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Add Student</span>
           </button>
           {/* Action 2 */}
           <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-emerald-200 hover:bg-emerald-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
             <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform"><UserCheck className="w-4.5 h-4.5" /></div>
-            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Add Teacher</span>
+            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Add Teacher</span>
           </button>
           {/* Action 3 */}
           <button
@@ -764,22 +764,22 @@ export default function AdminDashboard({
             className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-purple-200 hover:bg-purple-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer"
           >
             <div className="w-9 h-9 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform"><Bell className="w-4.5 h-4.5" /></div>
-            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Create Notice</span>
+            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Create Notice</span>
           </button>
           {/* Action 4 */}
           <button onClick={() => navigate('/admin/import')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-amber-200 hover:bg-amber-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
             <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform"><UploadCloud className="w-4.5 h-4.5" /></div>
-            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Import Data</span>
+            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Import Data</span>
           </button>
           {/* Action 5 */}
           <button onClick={() => navigate('/academics')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-indigo-200 hover:bg-indigo-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
             <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform"><BookOpen className="w-4.5 h-4.5" /></div>
-            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Manage Classes</span>
+            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Manage Classes</span>
           </button>
           {/* Action 6 */}
           <button onClick={() => navigate('/timetable')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-sky-200 hover:bg-sky-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
             <div className="w-9 h-9 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform"><Calendar className="w-4.5 h-4.5" /></div>
-            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Manage Timetable</span>
+            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Manage Timetable</span>
           </button>
         </div>
       </div>

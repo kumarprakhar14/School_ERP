@@ -128,7 +128,7 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
             <TrendingUp className="w-5 h-5 text-emerald-600" />
             <h3 className="font-semibold text-gray-900">Top 10 Attendance</h3>
           </div>
-          <div className="p-4 flex-1 overflow-auto max-h-[400px] custom-scrollbar">
+          <div className="p-4 flex-1 overflow-auto max-h-scroll-list custom-scrollbar">
             {ranking.length === 0 ? (
               <p className="text-gray-500 text-sm text-center py-4">No data available.</p>
             ) : (
@@ -164,7 +164,7 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
             </div>
             <span className="text-xs font-medium bg-red-100 text-red-700 px-2 py-1 rounded-md">Below 75%</span>
           </div>
-          <div className="p-4 flex-1 overflow-auto max-h-[400px] custom-scrollbar" id="low-attendance-scroll-target">
+          <div className="p-4 flex-1 overflow-auto max-h-scroll-list custom-scrollbar" id="low-attendance-scroll-target">
             {lowAttendance.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center py-8">
                 <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">

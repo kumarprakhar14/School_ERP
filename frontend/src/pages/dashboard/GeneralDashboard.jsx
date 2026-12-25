@@ -90,16 +90,16 @@ export default function GeneralDashboard({
                     <h3 className="font-bold text-gray-900 text-lg leading-tight group-hover:text-blue-600 transition-colors">{notice.title}</h3>
                     <div className="flex items-center gap-2 shrink-0">
                       {notice.targetRoles?.length > 0 ? notice.targetRoles.map(role => (
-                        <span key={role} className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider rounded-md border border-indigo-100">
+                        <span key={role} className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 text-2xs font-bold uppercase tracking-wider rounded-md border border-indigo-100">
                           {role}{notice.targetRoles.length === 1 ? ' ONLY' : ''}
                         </span>
                       )) : (
-                        <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider rounded-md border border-indigo-100">
+                        <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 text-2xs font-bold uppercase tracking-wider rounded-md border border-indigo-100">
                           EVERYONE
                         </span>
                       )}
                       {new Date(notice.updatedAt).getTime() - new Date(notice.createdAt).getTime() > 1000 && (
-                        <span className="px-2.5 py-0.5 bg-gray-50 border border-gray-200 text-gray-500 text-[10px] font-bold uppercase tracking-wider rounded-md italic" title="This notice has been edited">
+                        <span className="px-2.5 py-0.5 bg-gray-50 border border-gray-200 text-gray-500 text-2xs font-bold uppercase tracking-wider rounded-md italic" title="This notice has been edited">
                           Edited
                         </span>
                       )}
@@ -139,11 +139,11 @@ export default function GeneralDashboard({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button onClick={() => navigate('/attendance')} className="p-3.5 bg-white border border-gray-100 rounded-xl shadow-sm hover:border-blue-200 hover:bg-blue-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center">
                   <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform"><Calendar className="w-4.5 h-4.5" /></div>
-                  <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">Mark Attendance</span>
+                  <span className="text-2xs font-bold text-gray-600 uppercase tracking-wider">Mark Attendance</span>
                 </button>
                 <button onClick={() => navigate('/assignments')} className="p-3.5 bg-white border border-gray-100 rounded-xl shadow-sm hover:border-indigo-200 hover:bg-indigo-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center">
                   <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform"><FileText className="w-4.5 h-4.5" /></div>
-                  <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">Post Assignment</span>
+                  <span className="text-2xs font-bold text-gray-600 uppercase tracking-wider">Post Assignment</span>
                 </button>
               </div>
             </div>
@@ -194,7 +194,7 @@ export default function GeneralDashboard({
                         {role === 'TEACHER' ? 'Teachers' : role === 'STUDENT' ? 'Students' : 'Accounts'}
                       </label>
                     ))}
-                    <div className="text-[11px] text-gray-400 font-semibold ml-2 flex items-center">
+                    <div className="text-2xs text-gray-400 font-semibold ml-2 flex items-center">
                       (Leave all unchecked for Everyone)
                     </div>
                   </div>
@@ -234,7 +234,7 @@ export default function GeneralDashboard({
       <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-6 md:p-8 text-white shadow-xl shadow-blue-600/10 relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
         <div className="relative z-10">
-          <span className="px-2.5 py-0.5 bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider rounded-md backdrop-blur-sm border border-white/15">
+          <span className="px-2.5 py-0.5 bg-white/20 text-white text-2xs font-bold uppercase tracking-wider rounded-md backdrop-blur-sm border border-white/15">
             {user?.role} Portal
           </span>
           <h1 className="text-2xl font-bold mt-2.5 mb-1">{getGreeting()}, {user?.name}!</h1>
@@ -242,7 +242,7 @@ export default function GeneralDashboard({
         </div>
         <div className="relative z-10 text-left md:text-right shrink-0 flex flex-col items-start md:items-end">
           {calendarStatus && (
-            <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-1 ${
+            <span className={`inline-block px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider mb-1 ${
               calendarStatus.status === 'WORKING' ? 'bg-green-100 text-green-700' :
               calendarStatus.status === 'HOLIDAY' ? 'bg-red-100 text-red-700' :
               'bg-blue-100 text-blue-700'

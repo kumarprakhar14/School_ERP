@@ -1,10 +1,17 @@
 /**
  * JS mirror of canonical SchoolChakra tokens for non-CSS contexts
- * (e.g., @react-pdf/renderer StyleSheet documents, QRCode colors, and canvas/PDF helpers)
+ * (e.g., @react-pdf/renderer StyleSheet documents, QRCode colors, and runtime theme defaults)
  * where browser CSS var(--...) expressions are not supported.
  *
  * Keep aligned with frontend/src/styles/tokens.css and packages/shared/src/theme/tokens.ts.
  */
+
+export const DEFAULT_THEME_COLOR = '#3b82f6';
+
+export const QR_COLORS = {
+  dark: '#000000',
+  light: '#ffffff',
+};
 
 export const PDF_COLORS = {
   white: '#ffffff',

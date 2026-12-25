@@ -3,9 +3,10 @@ import api from '../../lib/api';
 import { Save, Settings as SettingsIcon, Upload, Trash2 } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { toast } from 'sonner';
+import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
 
 export default function Settings() {
-  const [settings, setSettings] = useState({ themeColor: '#3b82f6', description: '', logoUrl: '', schoolName: '', merchantName: '', upiId: '' });
+  const [settings, setSettings] = useState({ themeColor: DEFAULT_THEME_COLOR, description: '', logoUrl: '', schoolName: '', merchantName: '', upiId: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
@@ -18,7 +19,7 @@ export default function Settings() {
       if (res.data?.settings) {
         setSettings({ ...res.data.settings, schoolName: res.data.name });
       } else if (res.data) {
-        setSettings({ themeColor: '#3b82f6', description: '', logoUrl: '', schoolName: res.data.name });
+        setSettings({ themeColor: DEFAULT_THEME_COLOR, description: '', logoUrl: '', schoolName: res.data.name });
       }
     } catch (error) {
       console.error('Failed to fetch settings', error);
@@ -97,7 +98,7 @@ export default function Settings() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.02)] border border-gray-100 overflow-hidden relative">
+      <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden relative">
         <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 to-transparent opacity-50 pointer-events-none"></div>
         <form onSubmit={handleSave} className="p-6 space-y-6 relative z-10">
           <div>
@@ -117,12 +118,12 @@ export default function Settings() {
               <div className="relative">
                 <input
                   type="color"
-                  value={settings.themeColor || '#3b82f6'}
+                  value={settings.themeColor || DEFAULT_THEME_COLOR}
                   onChange={(e) => setSettings({ ...settings, themeColor: e.target.value })}
                   className="h-12 w-12 rounded-xl border border-gray-200 cursor-pointer overflow-hidden p-0 bg-transparent"
                 />
               </div>
-              <span className="text-sm text-gray-500 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">{settings.themeColor || '#3b82f6'}</span>
+              <span className="text-sm text-gray-500 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">{settings.themeColor || DEFAULT_THEME_COLOR}</span>
             </div>
           </div>
 
