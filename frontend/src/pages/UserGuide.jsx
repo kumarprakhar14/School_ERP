@@ -8,7 +8,7 @@ import useAuthStore from '../store/authStore';
 import NotFound from './NotFound';
 
 const MODULES = [
-  { id: 'home', path: '/user-guide', title: 'Introduction', icon: BookOpen },
+  { id: 'home', path: '/user-guide/', title: 'Introduction', icon: BookOpen },
   { id: 'admin', path: '/user-guide/admin', title: 'Admin Guide', icon: Users },
   { id: 'teacher', path: '/user-guide/teacher', title: 'Teacher Guide', icon: UserCheck },
   { id: 'student', path: '/user-guide/student', title: 'Student Guide', icon: GraduationCap },

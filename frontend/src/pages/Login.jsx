@@ -360,7 +360,7 @@ export default function Login() {
 
                 <div className="flex justify-center pt-0.5">
                   <a
-                    href="/user-guide"
+                    href="/user-guide/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:underline transition-colors"

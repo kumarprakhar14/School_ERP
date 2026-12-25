@@ -8,15 +8,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(FRONTEND_DIR, 'dist');
 const SSR_OUT_DIR = path.join(DIST_DIR, '.ssr');
-const SEO_OUT_DIR = path.join(DIST_DIR, '_seo');
 
-const ROUTE_OUTPUT_NAMES = {
+const ROUTE_OUTPUT_PATHS = {
   '/login': 'login.html',
-  '/user-guide': 'user-guide.html',
-  '/user-guide/admin': 'user-guide-admin.html',
-  '/user-guide/teacher': 'user-guide-teacher.html',
-  '/user-guide/student': 'user-guide-student.html',
-  '/user-guide/accounts': 'user-guide-accounts.html',
+  '/user-guide': path.join('user-guide', 'index.html'),
+  '/user-guide/admin': path.join('user-guide', 'admin.html'),
+  '/user-guide/teacher': path.join('user-guide', 'teacher.html'),
+  '/user-guide/student': path.join('user-guide', 'student.html'),
+  '/user-guide/accounts': path.join('user-guide', 'accounts.html'),
 };
 
 const SEO_HEAD_PATTERN = /<!-- SEO_HEAD_START -->[\s\S]*?<!-- SEO_HEAD_END -->/;
@@ -55,12 +54,10 @@ async function prerender() {
     const ssrEntryPath = path.join(SSR_OUT_DIR, 'entry-prerender.mjs');
     const { render } = await import(pathToFileURL(ssrEntryPath).href);
 
-    fs.mkdirSync(SEO_OUT_DIR, { recursive: true });
-
     for (const route of PRERENDER_ROUTES) {
-      const outputName = ROUTE_OUTPUT_NAMES[route.path];
-      if (!outputName) {
-        throw new Error(`Missing output filename mapping for route: ${route.path}`);
+      const relativeOutPath = ROUTE_OUTPUT_PATHS[route.path];
+      if (!relativeOutPath) {
+        throw new Error(`Missing output path mapping for route: ${route.path}`);
       }
 
       const appHtml = render(route.path);
@@ -73,9 +70,10 @@ async function prerender() {
         .replace(SEO_HEAD_PATTERN, headTags)
         .replace(ROOT_PATTERN, `<div id="root" data-prerendered="true">${appHtml}</div>`);
 
-      const outFile = path.join(SEO_OUT_DIR, outputName);
+      const outFile = path.join(DIST_DIR, relativeOutPath);
+      fs.mkdirSync(path.dirname(outFile), { recursive: true });
       fs.writeFileSync(outFile, html, 'utf-8');
-      console.log(`[prerender] ${route.path} -> dist/_seo/${outputName}`);
+      console.log(`[prerender] ${route.path} -> dist/${relativeOutPath.replace(/\\/g, '/')}`);
     }
   } finally {
     fs.rmSync(SSR_OUT_DIR, { recursive: true, force: true });

@@ -1,13 +1,10 @@
 /*
   X-Robots-Tag: noindex, nofollow, noarchive
 
-/_seo/*
-  ! X-Robots-Tag
-
 /login
   ! X-Robots-Tag
 
-/login/
+/login.html
   ! X-Robots-Tag
 
 /user-guide
@@ -16,28 +13,31 @@
 /user-guide/
   ! X-Robots-Tag
 
+/user-guide/index.html
+  ! X-Robots-Tag
+
 /user-guide/admin
   ! X-Robots-Tag
 
-/user-guide/admin/
+/user-guide/admin.html
   ! X-Robots-Tag
 
 /user-guide/teacher
   ! X-Robots-Tag
 
-/user-guide/teacher/
+/user-guide/teacher.html
   ! X-Robots-Tag
 
 /user-guide/student
   ! X-Robots-Tag
 
-/user-guide/student/
+/user-guide/student.html
   ! X-Robots-Tag
 
 /user-guide/accounts
   ! X-Robots-Tag
 
-/user-guide/accounts/
+/user-guide/accounts.html
   ! X-Robots-Tag
 
 /web-app-manifest-512x512.png

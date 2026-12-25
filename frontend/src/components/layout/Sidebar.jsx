@@ -132,7 +132,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         </div>
         
         <Link 
-          to="/user-guide"
+          to="/user-guide/"
           onClick={() => setIsOpen(false)}
           className="flex items-center justify-center w-full py-2 bg-gray-50 text-gray-700 text-sm font-medium rounded-xl border border-gray-200 hover:bg-gray-100 transition-colors"
         >

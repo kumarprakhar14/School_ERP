@@ -4,7 +4,7 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/web-app-manifest-512x512.png`;
 export const GUIDE_LAST_MODIFIED = '2026-12-25';
 
 export const PUBLIC_GUIDE_MODULES = [
-  { id: 'home', path: '/user-guide', title: 'Introduction' },
+  { id: 'home', path: '/user-guide/', title: 'Introduction' },
   { id: 'admin', path: '/user-guide/admin', title: 'Admin Guide' },
   { id: 'teacher', path: '/user-guide/teacher', title: 'Teacher Guide' },
   { id: 'student', path: '/user-guide/student', title: 'Student Guide' },
@@ -43,7 +43,7 @@ function buildGuideSchema({ path, headline, description, breadcrumbTitle }) {
       '@type': 'ListItem',
       position: 2,
       name: 'User Guide',
-      item: `${SITE_URL}/user-guide`,
+      item: `${SITE_URL}/user-guide/`,
     },
   ];
 
@@ -133,12 +133,12 @@ export const PUBLIC_ROUTE_META = {
     title: 'SchoolChakra User Guide — Getting Started & Role Guides',
     description:
       'Official SchoolChakra user guide covering sign-in, navigation, and step-by-step documentation for Admin, Teacher, Student, and Accounts roles.',
-    canonical: `${SITE_URL}/user-guide`,
+    canonical: `${SITE_URL}/user-guide/`,
     ogType: 'article',
     ogImage: DEFAULT_OG_IMAGE,
     ogImageAlt: 'SchoolChakra User Guide',
     jsonLd: buildGuideSchema({
-      path: '/user-guide',
+      path: '/user-guide/',
       headline: 'Welcome to the SchoolChakra User Guide',
       description:
         'Official SchoolChakra user guide covering sign-in, navigation, and step-by-step documentation for Admin, Teacher, Student, and Accounts roles.',

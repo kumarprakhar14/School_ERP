@@ -143,7 +143,7 @@ export function AppRoutes({ UserGuideComponent = LazyUserGuide }) {
             </Suspense>
           }
         />
-        <Route path="/user-guide/home" element={<Navigate to="/user-guide" replace />} />
+        <Route path="/user-guide/home" element={<Navigate to="/user-guide/" replace />} />
         <Route
           path="/user-guide/:moduleId"
           element={
