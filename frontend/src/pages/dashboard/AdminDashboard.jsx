@@ -1,18 +1,24 @@
+import { useState, useEffect } from 'react';
+import InfiniteScroll from 'react-infinite-scroll-component';
 import {
   Bell, Send, User, Clock, BookOpen, Calendar,
   Activity, Check, ArrowRight, UploadCloud, UserPlus, UserCheck,
   AlertCircle, DollarSign, ListTodo, ShieldCheck, Edit, Trash2, X
 } from 'lucide-react';
+import api from '../../lib/api';
+import { unwrapPaginated } from '../../lib/unwrapPaginated';
 import PushNotification from '../../components/PushNotification';
+import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
+import FoldToggle from '../../components/ui/FoldToggle';
 import { getGreeting, getCurrentDateText, getActivityIcon, getActivityBg, formatActivityTime } from './utils';
 
-// Custom Animated SVG Attendance Trend Area Chart
 function AttendanceTrendChart({ data }) {
   const activeDays = data.filter(d => d.rate !== null);
 
   if (activeDays.length === 0) {
     return (
-      <div className="bg-gray-50/50 rounded-xl p-8 text-center text-gray-500 border border-gray-100 text-xs font-semibold">
+      <div className="bg-surface-subtle rounded-xl p-8 text-center text-ink-muted border border-hairline text-xs font-medium">
         No attendance data recorded in the last 7 days.
       </div>
     );
@@ -37,11 +43,11 @@ function AttendanceTrendChart({ data }) {
 
   const pathData = points.reduce((acc, p, index) => {
     return acc + (index === 0 ? `M ${p.x} ${p.y}` : ` L ${p.x} ${p.y}`);
-  }, "");
+  }, '');
 
   const areaPathData = points.length > 0
     ? `${pathData} L ${points[points.length - 1].x} ${yMax} L ${points[0].x} ${yMax} Z`
-    : "";
+    : '';
 
   return (
     <div className="space-y-3">
@@ -49,43 +55,39 @@ function AttendanceTrendChart({ data }) {
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
           <defs>
             <linearGradient id="attendanceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-blue-500)" stopOpacity="0.15" />
+              <stop offset="0%" stopColor="var(--color-blue-500)" stopOpacity="0.16" />
               <stop offset="100%" stopColor="var(--color-blue-500)" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
-          {/* Grid lines */}
-          <line x1={xMin} y1={yMin} x2={xMax} y2={yMin} stroke="var(--color-gray-100)" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={xMin} y1={(yMin + yMax) / 2} x2={xMax} y2={(yMin + yMax) / 2} stroke="var(--color-gray-100)" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={xMin} y1={yMax} x2={xMax} y2={yMax} stroke="var(--color-gray-200)" strokeWidth={1} />
+          <line x1={xMin} y1={yMin} x2={xMax} y2={yMin} stroke="var(--color-hairline)" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={xMin} y1={(yMin + yMax) / 2} x2={xMax} y2={(yMin + yMax) / 2} stroke="var(--color-hairline)" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={xMin} y1={yMax} x2={xMax} y2={yMax} stroke="var(--color-hairline-strong)" strokeWidth={1} />
 
-          {/* Area Fill */}
-          {areaPathData && <path d={areaPathData} fill="url(#attendanceAreaGrad)" className="transition-all duration-700 ease-in-out" />}
+          {areaPathData && <path d={areaPathData} fill="url(#attendanceAreaGrad)" className="transition-all duration-500 ease-in-out" />}
 
-          {/* Line stroke */}
           {pathData && (
             <path
               d={pathData}
               fill="none"
-              stroke="var(--color-blue-500)"
+              stroke="var(--color-blue-600)"
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="transition-all duration-700 ease-in-out"
+              className="transition-all duration-500 ease-in-out"
             />
           )}
 
-          {/* Interactive dots */}
           {points.map((p, idx) => (
             <g key={idx} className="group/dot cursor-pointer">
               <circle
                 cx={p.x}
                 cy={p.y}
                 r={4}
-                fill="var(--color-bg-surface)"
-                stroke="var(--color-blue-500)"
+                fill="var(--color-surface)"
+                stroke="var(--color-blue-600)"
                 strokeWidth={2}
-                className="transition-all duration-200 group-hover/dot:r-5 group-hover/dot:fill-blue-600"
+                className="transition-all duration-150 group-hover/dot:r-5 group-hover/dot:fill-blue-600"
               />
               <title>{p.date}: {p.rate}%</title>
             </g>
@@ -93,8 +95,7 @@ function AttendanceTrendChart({ data }) {
         </svg>
       </div>
 
-      {/* Date Labels below chart */}
-      <div className="flex justify-between text-2xs font-bold text-gray-400 uppercase tracking-wider px-1">
+      <div className="flex justify-between text-2xs font-semibold text-ink-muted uppercase tracking-wider px-1 tabular-nums">
         {points.map((p, idx) => (
           <span key={idx} className="text-center">{p.date.split(',')[0]}</span>
         ))}
@@ -124,30 +125,80 @@ export default function AdminDashboard({
   handleDeleteNotice,
   startEditingNotice,
 }) {
+  const ACTIVITY_FOLD_COUNT = 5;
+  const SNAPSHOT_FOLD_COUNT = 5;
+  const NOTICE_FOLD_COUNT = 4;
+
+  const [isActivitiesExpanded, setIsActivitiesExpanded] = useState(false);
+  const [activitiesFeed, setActivitiesFeed] = useState(stats?.activities || []);
+  const [activitiesPage, setActivitiesPage] = useState(1);
+  const [activitiesHasMore, setActivitiesHasMore] = useState((stats?.activities?.length || 0) >= 15);
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [isSnapshotExpanded, setIsSnapshotExpanded] = useState(false);
+  const [isNoticesExpanded, setIsNoticesExpanded] = useState(false);
+
+  useEffect(() => {
+    const initial = stats?.activities || [];
+    setActivitiesFeed(initial);
+    setActivitiesPage(1);
+    setActivitiesHasMore(initial.length >= 15);
+  }, [stats?.activities]);
+
+  const loadMoreActivities = async () => {
+    if (activitiesLoading || !activitiesHasMore) return;
+    setActivitiesLoading(true);
+    try {
+      const nextPage = activitiesPage + 1;
+      const res = await api.get('/dashboard/activities', { params: { page: nextPage, limit: 15 } });
+      const { data: rows, pagination } = unwrapPaginated(res);
+      setActivitiesFeed((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const merged = [...prev];
+        for (const row of rows) {
+          if (!seen.has(row.id)) {
+            seen.add(row.id);
+            merged.push(row);
+          }
+        }
+        return merged;
+      });
+      setActivitiesPage(pagination?.page || nextPage);
+      setActivitiesHasMore(
+        pagination ? pagination.page < pagination.totalPages : rows.length >= 15
+      );
+    } catch (error) {
+      console.error('Failed to load more activities:', error);
+      setActivitiesHasMore(false);
+    } finally {
+      setActivitiesLoading(false);
+    }
+  };
+
   if (!stats) return null;
 
   const renderNoticeDispatchCard = () => (
-    <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm transition-all" id="post-notice">
-      <div
-        className="flex justify-between items-center cursor-pointer select-none"
+    <div className="bg-surface border border-hairline rounded-2xl p-5" id="post-notice">
+      <button
+        type="button"
+        className="w-full flex justify-between items-center cursor-pointer select-none bg-transparent border-0 p-0 text-left"
         onClick={() => setIsDispatchExpanded(!isDispatchExpanded)}
       >
-        <h3 className="font-bold text-gray-900 flex items-center">
-          <Send className="w-4 h-4 mr-2 text-indigo-500" /> {editingNoticeId ? 'Edit Announcement' : 'Dispatch Announcement'}
+        <h3 className="font-heading font-bold text-ink flex items-center gap-2 text-base">
+          <Send className="w-4 h-4 text-blue-600" /> {editingNoticeId ? 'Edit Announcement' : 'Dispatch Announcement'}
         </h3>
-        <span className="text-xs text-indigo-600 font-bold hover:underline bg-indigo-50/50 px-2 py-0.5 rounded-lg border border-indigo-100">
-          {isDispatchExpanded ? 'Collapse' : 'Expand'}
+        <span className="text-xs text-blue-700 font-semibold bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
+          {isDispatchExpanded ? 'Collapse' : 'Compose'}
         </span>
-      </div>
+      </button>
       {isDispatchExpanded && (
-        <form onSubmit={handlePostNotice} className="space-y-3.5 mt-4 transition-all duration-300">
+        <form onSubmit={handlePostNotice} className="space-y-3.5 mt-4">
           <input
             required
             type="text"
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="Announcement Title"
-            className="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-gray-50/50"
+            className="w-full border border-hairline rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none bg-surface-subtle transition-colors"
           />
           <textarea
             required
@@ -155,13 +206,20 @@ export default function AdminDashboard({
             value={content}
             onChange={e => setContent(e.target.value)}
             placeholder="Write message contents..."
-            className="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-gray-50/50 resize-none"
+            className="w-full border border-hairline rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none bg-surface-subtle resize-none transition-colors"
           />
           <div className="space-y-1.5 pt-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">Target Audience</label>
+            <label className="text-xs font-semibold text-ink-secondary">Target Audience</label>
             <div className="flex flex-wrap gap-2">
               {['TEACHER', 'STUDENT', 'ACCOUNTS'].map(role => (
-                <label key={role} className={`cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-bold transition-all flex items-center select-none ${targetRoles.includes(role) ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
+                <label
+                  key={role}
+                  className={`cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors flex items-center select-none ${
+                    targetRoles.includes(role)
+                      ? 'bg-blue-50 border-blue-200 text-blue-800'
+                      : 'bg-surface border-hairline text-ink-muted hover:bg-surface-subtle'
+                  }`}
+                >
                   <input
                     type="checkbox"
                     className="hidden"
@@ -177,27 +235,17 @@ export default function AdminDashboard({
                   {role === 'TEACHER' ? 'Teachers' : role === 'STUDENT' ? 'Students' : 'Accounts'}
                 </label>
               ))}
-              <div className="text-2xs text-gray-400 font-semibold ml-2 flex items-center">
-                (Leave all unchecked for Everyone)
-              </div>
             </div>
+            <p className="text-2xs text-ink-muted">Leave all unchecked to notify everyone.</p>
           </div>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={posting}
-              className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-xs hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-70 flex items-center justify-center gap-1.5 cursor-pointer border-0"
-            >
+          <div className="flex gap-2 pt-1">
+            <Button type="submit" loading={posting} className="flex-1">
               <Send className="w-3.5 h-3.5" /> {posting ? (editingNoticeId ? 'Updating...' : 'Dispatching...') : (editingNoticeId ? 'Update Notice' : 'Dispatch Announcement')}
-            </button>
+            </Button>
             {editingNoticeId && (
-              <button
-                type="button"
-                onClick={resetNoticeForm}
-                className="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold text-xs hover:bg-gray-200 transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer border-0"
-              >
+              <Button variant="secondary" onClick={resetNoticeForm}>
                 <X className="w-3.5 h-3.5" /> Cancel
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -205,88 +253,90 @@ export default function AdminDashboard({
     </div>
   );
 
-  // Check if new school onboard state
+  // New school onboarding state
   if (stats.isNewSchool) {
     const steps = [
       {
-        title: "Create Classes & Sections",
-        desc: "Define the academic structure and grade levels for your school classes.",
-        actionLabel: "Set Up Classes",
-        path: "/academics",
+        title: 'Create Classes & Sections',
+        desc: 'Define the academic structure and grade levels for your school classes.',
+        actionLabel: 'Set Up Classes',
+        path: '/academics',
         completed: stats.classCount > 0,
       },
       {
-        title: "Add or Import Teachers",
-        desc: "Create teacher profiles individually or bulk upload using spreadsheets.",
-        actionLabel: "Manage Teachers",
-        path: "/admin/users",
+        title: 'Add or Import Teachers',
+        desc: 'Create teacher profiles individually or bulk upload using spreadsheets.',
+        actionLabel: 'Manage Teachers',
+        path: '/admin/users',
         completed: stats.teacherCount > 0,
       },
       {
-        title: "Add or Import Students",
-        desc: "Register student accounts and assign them to specific classes and sections.",
-        actionLabel: "Manage Students",
-        path: "/admin/users",
+        title: 'Add or Import Students',
+        desc: 'Register student accounts and assign them to specific classes and sections.',
+        actionLabel: 'Manage Students',
+        path: '/admin/users',
         completed: stats.studentCount > 0,
       },
       {
-        title: "Set Up Class Timetable",
-        desc: "Draft schedule entries connecting classes, subjects, teachers, and time slots.",
-        actionLabel: "Draft Timetable",
-        path: "/timetable",
-        completed: false, // Default informational
+        title: 'Set Up Class Timetable',
+        desc: 'Draft schedule entries connecting classes, subjects, teachers, and time slots.',
+        actionLabel: 'Draft Timetable',
+        path: '/timetable',
+        completed: false,
       },
       {
-        title: "Post Your First Notice",
-        desc: "Publish an administrative announcement visible on all student and teacher panels.",
-        actionLabel: "Publish Notice",
-        path: "#post-notice",
+        title: 'Post Your First Notice',
+        desc: 'Publish an administrative announcement visible on all student and teacher panels.',
+        actionLabel: 'Publish Notice',
+        path: '#post-notice',
         completed: notices.length > 0,
       }
     ];
 
     return (
       <div className="space-y-6 max-w-5xl mx-auto">
-        {/* Welcome Banner */}
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="bg-surface border border-hairline rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider rounded-full border border-blue-100">
-              Setup Mode
-            </span>
-            <h1 className="text-2xl font-bold text-gray-900 mt-2">{getGreeting()}, School Admin!</h1>
-            <p className="text-gray-500 text-sm mt-1">Welcome to {user?.schoolName || 'Demo School'}. Let's get your campus running.</p>
+            <Badge tone="primary" className="mb-2.5">Setup Mode</Badge>
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+              {getGreeting()}, School Admin
+            </h1>
+            <p className="text-ink-muted text-sm mt-1">
+              Welcome to <span className="text-blue-700 font-semibold">{user?.schoolName || 'Demo School'}</span>. Let's get your campus running.
+            </p>
           </div>
-          <div className="text-right shrink-0">
-            <div className="text-sm font-bold text-gray-700">{getCurrentDateText()}</div>
-            <div className="text-xs text-gray-400 font-semibold mt-0.5">Initial Onboarding Checklist</div>
+          <div className="text-left md:text-right shrink-0">
+            <div className="text-sm font-semibold text-ink">{getCurrentDateText()}</div>
+            <div className="text-xs text-ink-muted mt-0.5">Initial Onboarding Checklist</div>
           </div>
         </div>
 
-        {/* Onboarding Checklist Card */}
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6 border-b border-gray-50 pb-4">
-            <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+        <div className="bg-surface border border-hairline rounded-2xl p-6">
+          <div className="flex items-center gap-3 mb-5 border-b border-hairline pb-4">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
               <ListTodo className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Campus Setup Checklist</h2>
-              <p className="text-xs text-gray-400">Complete these core steps to fully activate your School Operations dashboard.</p>
+              <h2 className="font-heading text-lg font-bold text-ink">Campus Setup Checklist</h2>
+              <p className="text-xs text-ink-muted">Complete these core steps to fully activate your School Operations dashboard.</p>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {steps.map((step, idx) => (
-              <div key={idx} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-gray-50/50 hover:bg-gray-50 rounded-2xl border border-gray-100/50 transition-all gap-4">
+              <div key={idx} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-surface-subtle rounded-xl border border-hairline gap-4">
                 <div className="flex items-start gap-3">
-                  <div className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${step.completed ? 'bg-emerald-100 border-emerald-200 text-emerald-700' : 'bg-white border-gray-200 text-gray-400'}`}>
-                    {step.completed ? <Check className="w-3.5 h-3.5" /> : <span className="text-xs font-bold">{idx + 1}</span>}
+                  <div className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${step.completed ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-surface border-hairline text-ink-muted'}`}>
+                    {step.completed ? <Check className="w-3.5 h-3.5" /> : <span className="text-xs font-bold tabular-nums">{idx + 1}</span>}
                   </div>
                   <div>
-                    <h3 className={`text-sm font-bold ${step.completed ? 'text-gray-500 line-through' : 'text-gray-900'}`}>{step.title}</h3>
-                    <p className="text-xs text-gray-400 mt-0.5 leading-relaxed">{step.desc}</p>
+                    <h3 className={`text-sm font-semibold ${step.completed ? 'text-ink-muted line-through' : 'text-ink'}`}>{step.title}</h3>
+                    <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{step.desc}</p>
                   </div>
                 </div>
-                <button
+                <Button
+                  size="sm"
+                  variant={step.completed ? 'secondary' : 'primary'}
                   onClick={() => {
                     if (step.path.startsWith('#')) {
                       setIsDispatchExpanded(true);
@@ -298,10 +348,9 @@ export default function AdminDashboard({
                       navigate(step.path);
                     }
                   }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${step.completed ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'}`}
                 >
                   {step.actionLabel} <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -312,89 +361,82 @@ export default function AdminDashboard({
     );
   }
 
-  // Adaptive flags
   const hasAttendanceData = stats.attendanceSnapshot && stats.attendanceSnapshot.filter(d => d.rate !== null).length > 0;
   const hasFinancialData = stats.financialSnapshot && (stats.financialSnapshot.feesCollected > 0 || stats.financialSnapshot.pendingFees > 0);
   const hasNotices = notices && notices.length > 0;
+  const calTone =
+    calendarStatus?.status === 'WORKING' ? 'success' :
+    calendarStatus?.status === 'HOLIDAY' ? 'danger' : 'primary';
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      {/* SECTION 0: Push Notification Banner */}
+    <div className="space-y-6 max-w-6xl mx-auto">
       <PushNotification />
 
-      {/* SECTION 1: Welcome Banner */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* Welcome Banner */}
+      <div className="bg-surface border border-hairline rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-black text-gray-900">{getGreeting()}, {user?.name}</h1>
-          <p className="text-gray-500 text-xs sm:text-sm font-semibold mt-1">
-            Welcome back to <span className="text-blue-600 font-bold">{user?.schoolName || 'Demo School'}</span>.
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            {getGreeting()}, {user?.name}
+          </h1>
+          <p className="text-ink-muted text-sm mt-1">
+            Campus overview for <span className="text-blue-700 font-semibold">{user?.schoolName || 'Demo School'}</span>.
           </p>
         </div>
-        <div className="text-left shrink-0 flex flex-col items-start md:items-end">
+        <div className="text-left shrink-0 flex flex-col items-start md:items-end gap-1.5">
           {calendarStatus && (
-            <span className={`inline-block px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider mb-1 ${
-              calendarStatus.status === 'WORKING' ? 'bg-green-100 text-green-700' :
-              calendarStatus.status === 'HOLIDAY' ? 'bg-red-100 text-red-700' :
-              'bg-blue-100 text-blue-700'
-            }`}>
+            <Badge tone={calTone} dot>
               {calendarStatus.status === 'WORKING' ? 'Working Day' : calendarStatus.status}
               {calendarStatus.reason ? ` • ${calendarStatus.reason}` : ''}
-            </span>
+            </Badge>
           )}
-          <div className="text-sm font-bold text-gray-800">{getCurrentDateText()}</div>
-          <div className="text-xs text-gray-400 font-semibold mt-0.5">Active Campus Monitoring</div>
+          <div className="text-sm font-semibold text-ink">{getCurrentDateText()}</div>
         </div>
       </div>
 
-      {/* SECTION 2: School Overview KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        {/* Card 1: Students */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
-          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Students</span>
-          <div className="mt-3 flex items-baseline gap-1">
-            <span className="text-2xl font-black text-gray-900">{stats.studentCount.toLocaleString()}</span>
-            <span className="text-xs text-gray-400 font-medium">total</span>
+      {/* School Overview KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 tabular-nums">
+        <div className="bg-surface p-4 rounded-2xl border border-hairline flex flex-col justify-between">
+          <span className="text-xs font-semibold text-ink-muted">Students</span>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-heading text-2xl font-bold text-ink">{stats.studentCount.toLocaleString()}</span>
+            <span className="text-xs text-ink-subtle font-medium">total</span>
           </div>
         </div>
 
-        {/* Card 2: Teachers */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
-          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Teachers</span>
-          <div className="mt-3 flex items-baseline gap-1">
-            <span className="text-2xl font-black text-gray-900">{stats.teacherCount.toLocaleString()}</span>
-            <span className="text-xs text-gray-400 font-medium">total</span>
+        <div className="bg-surface p-4 rounded-2xl border border-hairline flex flex-col justify-between">
+          <span className="text-xs font-semibold text-ink-muted">Teachers</span>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-heading text-2xl font-bold text-ink">{stats.teacherCount.toLocaleString()}</span>
+            <span className="text-xs text-ink-subtle font-medium">total</span>
           </div>
         </div>
 
-        {/* Card 3: Classes */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
-          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Classes</span>
-          <div className="mt-3 flex items-baseline gap-1">
-            <span className="text-2xl font-black text-gray-900">{stats.classCount.toLocaleString()}</span>
-            <span className="text-xs text-gray-400 font-medium">grades</span>
+        <div className="bg-surface p-4 rounded-2xl border border-hairline flex flex-col justify-between">
+          <span className="text-xs font-semibold text-ink-muted">Classes</span>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-heading text-2xl font-bold text-ink">{stats.classCount.toLocaleString()}</span>
+            <span className="text-xs text-ink-subtle font-medium">grades</span>
           </div>
         </div>
 
-        {/* Card 4: Attendance */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
-          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black">Attendance</span>
-          <div className="mt-3 flex items-baseline gap-1">
-            <span className="text-2xl font-black text-gray-900">
+        <div className="bg-surface p-4 rounded-2xl border border-hairline flex flex-col justify-between">
+          <span className="text-xs font-semibold text-ink-muted">Attendance</span>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-heading text-2xl font-bold text-ink">
               {stats.attendanceTodayRate > 0 ? `${stats.attendanceTodayRate}%` : (stats.actionCenter.attendancePendingCount > 0 ? 'Pending' : '0%')}
             </span>
-            <span className="text-xs text-emerald-600 font-bold mt-1">today</span>
+            <span className="text-xs text-emerald-700 font-semibold">today</span>
           </div>
         </div>
 
-        {/* Card 5: Collected Fees */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
-          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black text-emerald-600">Collected Fees</span>
+        <div className="bg-surface p-4 rounded-2xl border border-hairline flex flex-col justify-between">
+          <span className="text-xs font-semibold text-emerald-700">Collected Fees</span>
           {stats.feesCollected === 0 && stats.pendingFees === 0 ? (
-            <span className="text-xs font-bold text-gray-400 mt-3.5 lowercase">no fee records yet</span>
+            <span className="text-xs font-medium text-ink-subtle mt-3.5">No fee records yet</span>
           ) : (
             <div className="mt-3 flex items-baseline gap-0.5">
-              <span className="text-base font-bold text-emerald-700">₹</span>
-              <span className="text-xl font-black text-emerald-600">
+              <span className="text-sm font-bold text-emerald-700">₹</span>
+              <span className="font-heading text-xl font-bold text-emerald-700">
                 {stats.feesCollected >= 100000
                   ? `${(stats.feesCollected / 100000).toFixed(2)}L`
                   : stats.feesCollected.toLocaleString('en-IN')}
@@ -403,15 +445,14 @@ export default function AdminDashboard({
           )}
         </div>
 
-        {/* Card 6: Pending Fees */}
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between hover:scale-card-hover transition-transform">
-          <span className="text-2xs uppercase tracking-wider text-gray-400 font-black text-amber-600">Pending Fees</span>
+        <div className="bg-surface p-4 rounded-2xl border border-hairline flex flex-col justify-between">
+          <span className="text-xs font-semibold text-amber-700">Pending Fees</span>
           {stats.feesCollected === 0 && stats.pendingFees === 0 ? (
-            <span className="text-xs font-bold text-gray-400 mt-3.5 lowercase">no fee records yet</span>
+            <span className="text-xs font-medium text-ink-subtle mt-3.5">No fee records yet</span>
           ) : (
             <div className="mt-3 flex items-baseline gap-0.5">
-              <span className="text-base font-bold text-amber-700">₹</span>
-              <span className="text-xl font-black text-amber-600">
+              <span className="text-sm font-bold text-amber-700">₹</span>
+              <span className="font-heading text-xl font-bold text-amber-700">
                 {stats.pendingFees >= 100000
                   ? `${(stats.pendingFees / 100000).toFixed(2)}L`
                   : stats.pendingFees.toLocaleString('en-IN')}
@@ -421,104 +462,96 @@ export default function AdminDashboard({
         </div>
       </div>
 
-      {/* SECTION: School Operational Snapshot */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-50 pb-3 mb-4">
+      {/* School Operational Snapshot */}
+      <div className="bg-surface border border-hairline rounded-2xl p-5">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-hairline pb-3.5 mb-4">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-600" />
-            <h3 className="font-bold text-gray-900">School Operational Snapshot</h3>
+            <ShieldCheck className="w-4.5 h-4.5 text-blue-600" />
+            <h2 className="font-heading text-base font-bold text-ink">School Operational Snapshot</h2>
           </div>
           {stats.schoolHealth.pendingActionsCount > 0 && (
-            <span className="px-2.5 py-0.5 bg-amber-50 text-amber-700 text-2xs font-bold uppercase tracking-wider rounded-md border border-amber-100 flex items-center gap-1 shrink-0">
+            <Badge tone="warning">
               <AlertCircle className="w-3.5 h-3.5" /> {stats.schoolHealth.pendingActionsCount} Items Need Attention
-            </span>
+            </Badge>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-          {/* Metric 1: Students */}
-          <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Students</span>
-            <span className="text-xs font-black text-gray-900 mt-1.5">{stats.studentCount.toLocaleString()} active</span>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
+          <div className="p-3 bg-surface-subtle rounded-xl border border-hairline flex flex-col justify-between">
+            <span className="text-2xs uppercase tracking-wider text-ink-muted font-semibold">Students</span>
+            <span className="text-xs font-bold text-ink mt-1.5">{stats.studentCount.toLocaleString()} active</span>
           </div>
-          {/* Metric 2: Teachers */}
-          <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Teachers</span>
-            <span className="text-xs font-black text-gray-900 mt-1.5">{stats.teacherCount.toLocaleString()} active</span>
+          <div className="p-3 bg-surface-subtle rounded-xl border border-hairline flex flex-col justify-between">
+            <span className="text-2xs uppercase tracking-wider text-ink-muted font-semibold">Teachers</span>
+            <span className="text-xs font-bold text-ink mt-1.5">{stats.teacherCount.toLocaleString()} active</span>
           </div>
-          {/* Metric 3: Attendance */}
-          <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Attendance</span>
-            <span className={`text-xs font-bold mt-1.5 ${stats.attendanceTodayRate > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+          <div className="p-3 bg-surface-subtle rounded-xl border border-hairline flex flex-col justify-between">
+            <span className="text-2xs uppercase tracking-wider text-ink-muted font-semibold">Attendance</span>
+            <span className={`text-xs font-bold mt-1.5 ${stats.attendanceTodayRate > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
               {stats.schoolHealth.attendance}
             </span>
           </div>
-          {/* Metric 4: Fees */}
-          <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Fee Status</span>
-            <span className={`text-xs font-bold mt-1.5 ${stats.feesCollected > 0 ? 'text-indigo-600' : 'text-gray-500'}`}>
+          <div className="p-3 bg-surface-subtle rounded-xl border border-hairline flex flex-col justify-between">
+            <span className="text-2xs uppercase tracking-wider text-ink-muted font-semibold">Fee Status</span>
+            <span className={`text-xs font-bold mt-1.5 ${stats.feesCollected > 0 ? 'text-blue-700' : 'text-ink-muted'}`}>
               {stats.schoolHealth.fees}
             </span>
           </div>
-          {/* Metric 5: Last Import */}
-          <div className="p-3 bg-gray-50/40 rounded-xl border border-gray-100/50 flex flex-col justify-between col-span-2 sm:col-span-1">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Last Import</span>
-            <span className="text-xs font-bold text-gray-700 mt-1.5 truncate" title={stats.actionCenter.recentImportsText}>
-              {stats.actionCenter.recentImportsText.replace("Imported ", "")}
+          <div className="p-3 bg-surface-subtle rounded-xl border border-hairline flex flex-col justify-between col-span-2 sm:col-span-1">
+            <span className="text-2xs uppercase tracking-wider text-ink-muted font-semibold">Last Import</span>
+            <span className="text-xs font-semibold text-ink-secondary mt-1.5 truncate" title={stats.actionCenter.recentImportsText}>
+              {stats.actionCenter.recentImportsText.replace('Imported ', '')}
             </span>
           </div>
         </div>
       </div>
 
-      {/* SECTION 3: Today's Action Center */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-gray-900 border-b border-gray-50 pb-3 mb-4 flex items-center gap-2">
-          <ListTodo className="w-5 h-5 text-indigo-500" /> Today's Action Center
+      {/* Today's Action Center */}
+      <div className="bg-surface border border-hairline rounded-2xl p-5">
+        <h2 className="font-heading text-base font-bold text-ink border-b border-hairline pb-3.5 mb-4 flex items-center gap-2">
+          <ListTodo className="w-4.5 h-4.5 text-blue-600" /> Today's Action Center
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Action 1: Attendance Pending */}
-          <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
+          <div className="bg-surface-subtle rounded-xl p-4 border border-hairline flex flex-col justify-between">
             <div>
-              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Attendance Awaiting</span>
-              <h4 className="text-2xl font-black text-gray-900 mt-1">{stats.actionCenter.attendancePendingCount}</h4>
-              <p className="text-xs text-gray-500 mt-1 leading-normal">
+              <span className="text-xs font-semibold text-ink-muted">Attendance Awaiting</span>
+              <h4 className="font-heading text-2xl font-bold text-ink mt-1">{stats.actionCenter.attendancePendingCount}</h4>
+              <p className="text-xs text-ink-muted mt-1 leading-relaxed">
                 {stats.actionCenter.attendancePendingCount > 0
                   ? `${stats.actionCenter.attendancePendingCount} classes have not yet recorded attendance.`
                   : 'All classes completed.'}
               </p>
             </div>
             {stats.actionCenter.attendancePendingCount > 0 && (
-              <button onClick={() => navigate('/attendance')} className="mt-4 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0">
+              <button onClick={() => navigate('/attendance')} className="mt-4 text-xs font-semibold text-blue-700 hover:text-blue-800 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0">
                 Mark Attendance <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Action 2: Pending Fee Records */}
-          <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
+          <div className="bg-surface-subtle rounded-xl p-4 border border-hairline flex flex-col justify-between">
             <div>
-              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Pending Fee Records</span>
-              <h4 className="text-2xl font-black text-gray-900 mt-1">{stats.actionCenter.pendingFeeRecordsCount}</h4>
-              <p className="text-xs text-gray-500 mt-1 leading-normal">
+              <span className="text-xs font-semibold text-ink-muted">Pending Fee Records</span>
+              <h4 className="font-heading text-2xl font-bold text-ink mt-1">{stats.actionCenter.pendingFeeRecordsCount}</h4>
+              <p className="text-xs text-ink-muted mt-1 leading-relaxed">
                 {stats.actionCenter.pendingFeeRecordsCount > 0
                   ? `${stats.actionCenter.pendingFeeRecordsCount} student fee invoices are awaiting collection.`
                   : 'All fees collected.'}
               </p>
             </div>
             {stats.actionCenter.pendingFeeRecordsCount > 0 && (
-              <button onClick={() => navigate('/fees')} className="mt-4 text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0">
+              <button onClick={() => navigate('/fees')} className="mt-4 text-xs font-semibold text-blue-700 hover:text-blue-800 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0">
                 Manage Fees <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Action 3: Recent Notices */}
-          <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
+          <div className="bg-surface-subtle rounded-xl p-4 border border-hairline flex flex-col justify-between">
             <div>
-              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Recent Notices</span>
-              <div className="w-8 h-8 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mt-1.5 border border-purple-100">
+              <span className="text-xs font-semibold text-ink-muted">Recent Notices</span>
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center mt-2">
                 <Bell className="w-4 h-4" />
               </div>
-              <p className="text-xs text-gray-700 font-semibold mt-3 leading-snug">
+              <p className="text-xs text-ink font-medium mt-3 leading-snug">
                 {stats.actionCenter.recentNoticesText}
               </p>
             </div>
@@ -527,24 +560,23 @@ export default function AdminDashboard({
                 const el = document.getElementById('notices-sec');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="mt-4 text-xs font-bold text-purple-600 hover:text-purple-700 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0"
+              className="mt-4 text-xs font-semibold text-blue-700 hover:text-blue-800 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0"
             >
               View Notice Board <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Action 4: Recent Imports */}
-          <div className="bg-gray-50/30 rounded-2xl p-4 border border-gray-100 flex flex-col justify-between">
+          <div className="bg-surface-subtle rounded-xl p-4 border border-hairline flex flex-col justify-between">
             <div>
-              <span className="text-2xs uppercase tracking-wider text-gray-400 font-bold">Import Status</span>
-              <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mt-1.5 border border-amber-100">
+              <span className="text-xs font-semibold text-ink-muted">Import Status</span>
+              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mt-2">
                 <UploadCloud className="w-4 h-4" />
               </div>
-              <p className="text-xs text-gray-700 font-semibold mt-3 leading-snug">
+              <p className="text-xs text-ink font-medium mt-3 leading-snug">
                 {stats.actionCenter.recentImportsText}
               </p>
             </div>
-            <button onClick={() => navigate('/admin/import')} className="mt-4 text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0">
+            <button onClick={() => navigate('/admin/import')} className="mt-4 text-xs font-semibold text-amber-700 hover:text-amber-800 flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0">
               Import Data Wizard <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -553,114 +585,175 @@ export default function AdminDashboard({
 
       {/* Core Content: Split Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* LEFT: Dynamic Activity Feed & Distribution (3 Cols) */}
         <div className="lg:col-span-3 space-y-6">
-          {/* SECTION 4: Recent Activity Feed */}
-          <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
-            <h3 className="font-bold text-gray-900 border-b border-gray-50 pb-3 mb-5 flex items-center gap-2">
-              <Activity className="w-5 h-5 text-blue-600" /> Recent Campus Activities
+          {/* Recent Activity Feed */}
+          <div className="bg-surface border border-hairline rounded-2xl p-5">
+            <h3 className="font-heading text-base font-bold text-ink border-b border-hairline pb-3.5 mb-5 flex items-center gap-2">
+              <Activity className="w-4.5 h-4.5 text-blue-600" /> Recent Campus Activities
             </h3>
-            {stats.activities.length === 0 ? (
-              <div className="p-8 text-center text-gray-400 text-xs font-semibold">
+            {activitiesFeed.length === 0 ? (
+              <div className="p-8 text-center text-ink-muted text-sm">
                 No active operations logged today.
               </div>
             ) : (
-              <div className="relative pl-6 space-y-5 border-l border-gray-100 ml-3">
-                {stats.activities.map((act) => (
-                  <div key={act.id} className="relative group">
-                    {/* Timeline dot */}
-                    <div className={`absolute left-timeline-dot top-0.5 w-6.5 h-6.5 rounded-full border flex items-center justify-center transition-all ${getActivityBg(act.type)}`}>
-                      {getActivityIcon(act.type)}
-                    </div>
+              <>
+                {isActivitiesExpanded ? (
+                  <div
+                    id="admin-activities-scroll"
+                    className="max-h-96 overflow-y-auto custom-scrollbar pr-1.5"
+                  >
+                    <InfiniteScroll
+                      dataLength={activitiesFeed.length}
+                      next={loadMoreActivities}
+                      hasMore={activitiesHasMore}
+                      scrollableTarget="admin-activities-scroll"
+                      loader={
+                        <div className="py-3 text-center text-xs font-medium text-ink-muted">
+                          Loading earlier activities...
+                        </div>
+                      }
+                      endMessage={
+                        activitiesFeed.length > ACTIVITY_FOLD_COUNT ? (
+                          <div className="pt-3 text-center text-xs text-ink-subtle">
+                            You have reached the beginning of logged campus activity.
+                          </div>
+                        ) : null
+                      }
+                    >
+                      <div className="relative pl-6 space-y-5 border-l border-hairline ml-3">
+                        {activitiesFeed.map((act) => (
+                          <div key={act.id} className="relative group">
+                            <div className={`absolute left-timeline-dot top-0.5 w-6.5 h-6.5 rounded-full border flex items-center justify-center transition-colors ${getActivityBg(act.type)}`}>
+                              {getActivityIcon(act.type)}
+                            </div>
 
-                    <div className="flex justify-between items-start gap-4">
-                      <div>
-                        <p className="text-xs text-gray-700 font-semibold leading-relaxed">
-                          {act.description}
-                        </p>
+                            <div className="flex justify-between items-start gap-4">
+                              <p className="text-sm text-ink-secondary font-medium leading-relaxed">
+                                {act.description}
+                              </p>
+                              <span className="text-xs font-medium text-ink-muted shrink-0 mt-0.5 tabular-nums">
+                                {formatActivityTime(act.timestamp)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <span className="text-2xs font-bold text-gray-400 uppercase tracking-wider shrink-0 mt-0.5">
-                        {formatActivityTime(act.timestamp)}
-                      </span>
-                    </div>
+                    </InfiniteScroll>
                   </div>
-                ))}
-              </div>
+                ) : (
+                  <div className="relative pl-6 space-y-5 border-l border-hairline ml-3">
+                    {activitiesFeed.slice(0, ACTIVITY_FOLD_COUNT).map((act) => (
+                      <div key={act.id} className="relative group">
+                        <div className={`absolute left-timeline-dot top-0.5 w-6.5 h-6.5 rounded-full border flex items-center justify-center transition-colors ${getActivityBg(act.type)}`}>
+                          {getActivityIcon(act.type)}
+                        </div>
+
+                        <div className="flex justify-between items-start gap-4">
+                          <p className="text-sm text-ink-secondary font-medium leading-relaxed">
+                            {act.description}
+                          </p>
+                          <span className="text-xs font-medium text-ink-muted shrink-0 mt-0.5 tabular-nums">
+                            {formatActivityTime(act.timestamp)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <FoldToggle
+                  isExpanded={isActivitiesExpanded}
+                  onToggle={() => setIsActivitiesExpanded((prev) => !prev)}
+                  totalCount={activitiesFeed.length}
+                  visibleCount={ACTIVITY_FOLD_COUNT}
+                  noun="activities"
+                  hasMore={activitiesHasMore}
+                />
+              </>
             )}
           </div>
 
-          {/* SECTION 5: Academic Snapshot (Compact Scrollable View) */}
-          <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm max-h-widget-scroll flex flex-col">
-            <h3 className="font-bold text-gray-900 border-b border-gray-50 pb-3 mb-4 flex items-center gap-2 shrink-0">
-              <BookOpen className="w-5 h-5 text-indigo-600" /> Student Class Distribution
+          {/* Academic Snapshot */}
+          <div className="bg-surface border border-hairline rounded-2xl p-5 flex flex-col">
+            <h3 className="font-heading text-base font-bold text-ink border-b border-hairline pb-3.5 mb-4 flex items-center gap-2 shrink-0">
+              <BookOpen className="w-4.5 h-4.5 text-blue-600" /> Student Class Distribution
             </h3>
             {stats.academicSnapshot.length === 0 ? (
-              <div className="p-8 text-center text-gray-400 text-xs font-semibold">
+              <div className="p-8 text-center text-ink-muted text-sm">
                 No student enrollments registered yet.
               </div>
             ) : (
-              <div className="overflow-y-auto flex-1 pr-1.5 space-y-4 scrollbar-thin">
-                {(() => {
-                  const maxCount = Math.max(...stats.academicSnapshot.map(s => s.studentCount), 1);
-                  return stats.academicSnapshot.map((item, idx) => (
-                    <div key={idx} className="space-y-1 group">
-                      <div className="flex justify-between text-xs font-bold text-gray-700">
-                        <span>{item.className}</span>
-                        <span className="text-gray-400 font-semibold">{item.studentCount} student{item.studentCount > 1 ? 's' : ''}</span>
+              <>
+                <div className="space-y-3.5 tabular-nums">
+                  {(() => {
+                    const maxCount = Math.max(...stats.academicSnapshot.map(s => s.studentCount), 1);
+                    const visibleSnapshot = isSnapshotExpanded
+                      ? stats.academicSnapshot
+                      : stats.academicSnapshot.slice(0, SNAPSHOT_FOLD_COUNT);
+                    return visibleSnapshot.map((item, idx) => (
+                      <div key={idx} className="space-y-1.5">
+                        <div className="flex justify-between text-xs font-semibold text-ink">
+                          <span>{item.className}</span>
+                          <span className="text-ink-muted font-medium">{item.studentCount} student{item.studentCount > 1 ? 's' : ''}</span>
+                        </div>
+                        <div className="w-full h-2 bg-surface-muted rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-600 rounded-full transition-all duration-500"
+                            style={{ width: `${(item.studentCount / maxCount) * 100}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="w-full h-2 bg-gray-50 border border-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-500 rounded-full transition-all duration-500 group-hover:bg-blue-600"
-                          style={{ width: `${(item.studentCount / maxCount) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  ));
-                })()}
-              </div>
+                    ));
+                  })()}
+                </div>
+                <FoldToggle
+                  isExpanded={isSnapshotExpanded}
+                  onToggle={() => setIsSnapshotExpanded((prev) => !prev)}
+                  totalCount={stats.academicSnapshot.length}
+                  visibleCount={SNAPSHOT_FOLD_COUNT}
+                  noun="classes"
+                />
+              </>
             )}
           </div>
         </div>
 
-        {/* RIGHT: Trends and Finance Widgets (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          {/* SECTION 6: Attendance Snapshot */}
           {hasAttendanceData && (
-            <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
-              <div className="flex justify-between items-center border-b border-gray-50 pb-3 mb-4">
-                <h3 className="font-bold text-gray-900 flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-blue-600" /> Attendance Trends
+            <div className="bg-surface border border-hairline rounded-2xl p-5">
+              <div className="flex justify-between items-center border-b border-hairline pb-3.5 mb-4">
+                <h3 className="font-heading text-base font-bold text-ink flex items-center gap-2">
+                  <Calendar className="w-4.5 h-4.5 text-blue-600" /> Attendance Trends
                 </h3>
-                <span className="text-2xs font-black uppercase text-blue-600 tracking-wider">7 Days</span>
+                <Badge tone="primary">7 Days</Badge>
               </div>
               <AttendanceTrendChart data={stats.attendanceSnapshot} />
             </div>
           )}
 
-          {/* SECTION 7: Financial Snapshot */}
           {hasFinancialData && (
-            <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
-              <h3 className="font-bold text-gray-900 border-b border-gray-50 pb-3 mb-4 flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-emerald-600" /> Financial Operations
+            <div className="bg-surface border border-hairline rounded-2xl p-5 tabular-nums">
+              <h3 className="font-heading text-base font-bold text-ink border-b border-hairline pb-3.5 mb-4 flex items-center gap-2">
+                <DollarSign className="w-4.5 h-4.5 text-emerald-600" /> Financial Operations
               </h3>
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-3.5 bg-emerald-50/20 border border-emerald-100/55 rounded-2xl text-center">
-                    <span className="text-2xs font-black uppercase text-emerald-700 tracking-wider">Collected</span>
-                    <div className="text-lg font-black text-emerald-600 mt-1">₹{stats.feesCollected.toLocaleString('en-IN')}</div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-center">
+                    <span className="text-2xs font-bold uppercase text-emerald-800 tracking-wider">Collected</span>
+                    <div className="font-heading text-lg font-bold text-emerald-800 mt-1">₹{stats.feesCollected.toLocaleString('en-IN')}</div>
                   </div>
-                  <div className="p-3.5 bg-amber-50/20 border border-amber-100/55 rounded-2xl text-center">
-                    <span className="text-2xs font-black uppercase text-amber-700 tracking-wider">Pending</span>
-                    <div className="text-lg font-black text-amber-600 mt-1">₹{stats.pendingFees.toLocaleString('en-IN')}</div>
+                  <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-center">
+                    <span className="text-2xs font-bold uppercase text-amber-800 tracking-wider">Pending</span>
+                    <div className="font-heading text-lg font-bold text-amber-800 mt-1">₹{stats.pendingFees.toLocaleString('en-IN')}</div>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-bold text-gray-700">
+                  <div className="flex justify-between text-xs font-semibold text-ink">
                     <span>Fee Collection Progress</span>
-                    <span className="text-emerald-600">{stats.financialSnapshot.collectionRate}%</span>
+                    <span className="text-emerald-700">{stats.financialSnapshot.collectionRate}%</span>
                   </div>
-                  <div className="w-full h-2.5 bg-gray-50 border border-gray-100 rounded-full overflow-hidden">
+                  <div className="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden">
                     <div
                       className="h-full bg-emerald-500 rounded-full transition-all duration-500"
                       style={{ width: `${stats.financialSnapshot.collectionRate}%` }}
@@ -671,88 +764,87 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* Post Notice Quick Access (Collapsible Sidebar Accordion) */}
           {renderNoticeDispatchCard()}
         </div>
       </div>
 
-      {/* SECTION 8: Notice Board */}
+      {/* Notice Board */}
       {hasNotices && (
-        <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm" id="notices-sec">
-          <div className="flex justify-between items-center border-b border-gray-50 pb-3 mb-4">
-            <h3 className="font-bold text-gray-900 flex items-center gap-2">
-              <Bell className="w-5 h-5 text-indigo-600" /> Published School Notices
+        <div className="bg-surface border border-hairline rounded-2xl p-5" id="notices-sec">
+          <div className="flex justify-between items-center border-b border-hairline pb-3.5 mb-4">
+            <h3 className="font-heading text-base font-bold text-ink flex items-center gap-2">
+              <Bell className="w-4.5 h-4.5 text-blue-600" /> Published School Notices
             </h3>
-            <span className="text-2xs font-black uppercase text-gray-400 tracking-wider">All Announcements</span>
+            <span className="text-xs font-semibold text-ink-muted">All Announcements</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-widget-scroll overflow-y-auto pr-1">
-            {notices.map((notice) => (
-              <div key={notice.id} className="p-4 bg-gray-50/50 border border-gray-100 rounded-2xl hover:border-gray-200 transition-all flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(isNoticesExpanded ? notices : notices.slice(0, NOTICE_FOLD_COUNT)).map((notice) => (
+              <div key={notice.id} className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-hairline-strong transition-colors flex flex-col justify-between">
                 <div>
                   <div className="flex justify-between items-start gap-3">
-                    <h4 className="text-sm font-bold text-gray-900 leading-snug">{notice.title}</h4>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <h4 className="font-heading text-sm font-bold text-ink leading-snug">{notice.title}</h4>
+                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
                       {notice.targetRoles?.length > 0 ? notice.targetRoles.map(role => (
-                        <span key={role} className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-2xs font-bold rounded-md uppercase">
+                        <Badge key={role} tone="primary">
                           {role}{notice.targetRoles.length === 1 ? ' ONLY' : ''}
-                        </span>
+                        </Badge>
                       )) : (
-                        <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-2xs font-bold rounded-md uppercase">
-                          EVERYONE
-                        </span>
+                        <Badge tone="neutral">Everyone</Badge>
                       )}
                       {new Date(notice.updatedAt).getTime() - new Date(notice.createdAt).getTime() > 1000 && (
-                        <span className="px-2 py-0.5 bg-gray-50 border border-gray-200 text-gray-500 text-2xs font-bold rounded-md uppercase italic" title="This notice has been edited">
-                          Edited
-                        </span>
+                        <Badge tone="neutral" title="This notice has been edited">Edited</Badge>
                       )}
                       {(user?.role === 'ADMIN' || user?.userId === notice.createdBy || user?.id === notice.createdBy) && (
                         <div className="flex items-center gap-1 ml-1">
-                          <button onClick={() => startEditingNotice(notice)} className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded bg-transparent border-0 cursor-pointer" title="Edit">
+                          <button onClick={() => startEditingNotice(notice)} className="p-1 text-ink-muted hover:text-blue-600 hover:bg-blue-50 rounded bg-transparent border-0 cursor-pointer" title="Edit">
                             <Edit className="w-3.5 h-3.5" />
                           </button>
-                          <button onClick={() => handleDeleteNotice(notice.id)} className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded bg-transparent border-0 cursor-pointer" title="Delete">
+                          <button onClick={() => handleDeleteNotice(notice.id)} className="p-1 text-ink-muted hover:text-red-600 hover:bg-red-50 rounded bg-transparent border-0 cursor-pointer" title="Delete">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       )}
                     </div>
                   </div>
-                  <p className="text-xs text-gray-600 mt-2 whitespace-pre-wrap leading-relaxed line-clamp-4 font-medium">
+                  <p className="text-xs text-ink-secondary mt-2 whitespace-pre-wrap leading-relaxed line-clamp-4">
                     {notice.content}
                   </p>
                 </div>
 
-                <div className="flex items-center text-2xs text-gray-400 font-bold pt-3 mt-3 border-t border-gray-100/50">
+                <div className="flex items-center text-xs text-ink-muted font-medium pt-3 mt-3 border-t border-hairline">
                   <User className="w-3 h-3 mr-1" />
                   <span className="mr-3">{notice.author?.name}</span>
                   <Clock className="w-3 h-3 mr-1" />
-                  <span>{new Date(notice.createdAt).toLocaleDateString()}</span>
+                  <span className="tabular-nums">{new Date(notice.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
             ))}
           </div>
+          <FoldToggle
+            isExpanded={isNoticesExpanded}
+            onToggle={() => setIsNoticesExpanded((prev) => !prev)}
+            totalCount={notices.length}
+            visibleCount={NOTICE_FOLD_COUNT}
+            noun="notices"
+          />
         </div>
       )}
 
-      {/* SECTION 9: Quick Actions Shortcut Dashboard */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
-        <h3 className="font-bold text-gray-900 border-b border-gray-50 pb-3 mb-4 flex items-center gap-2">
-          <Activity className="w-5 h-5 text-blue-600" /> Administrative Shortcuts
+      {/* Quick Actions Shortcut Dashboard */}
+      <div className="bg-surface border border-hairline rounded-2xl p-5">
+        <h3 className="font-heading text-base font-bold text-ink border-b border-hairline pb-3.5 mb-4 flex items-center gap-2">
+          <Activity className="w-4.5 h-4.5 text-blue-600" /> Administrative Shortcuts
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {/* Action 1 */}
-          <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-blue-200 hover:bg-blue-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
-            <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform"><UserPlus className="w-4.5 h-4.5" /></div>
-            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Add Student</span>
+          <button onClick={() => navigate('/admin/users')} className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center"><UserPlus className="w-4 h-4" /></div>
+            <span className="text-xs font-semibold text-ink">Add Student</span>
           </button>
-          {/* Action 2 */}
-          <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-emerald-200 hover:bg-emerald-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
-            <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform"><UserCheck className="w-4.5 h-4.5" /></div>
-            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Add Teacher</span>
+          <button onClick={() => navigate('/admin/users')} className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-emerald-300 hover:bg-emerald-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center"><UserCheck className="w-4 h-4" /></div>
+            <span className="text-xs font-semibold text-ink">Add Teacher</span>
           </button>
-          {/* Action 3 */}
           <button
             onClick={() => {
               setIsDispatchExpanded(true);
@@ -761,25 +853,22 @@ export default function AdminDashboard({
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }, 100);
             }}
-            className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-purple-200 hover:bg-purple-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer"
+            className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform"><Bell className="w-4.5 h-4.5" /></div>
-            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Create Notice</span>
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center"><Bell className="w-4 h-4" /></div>
+            <span className="text-xs font-semibold text-ink">Create Notice</span>
           </button>
-          {/* Action 4 */}
-          <button onClick={() => navigate('/admin/import')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-amber-200 hover:bg-amber-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
-            <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform"><UploadCloud className="w-4.5 h-4.5" /></div>
-            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Import Data</span>
+          <button onClick={() => navigate('/admin/import')} className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-amber-300 hover:bg-amber-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center"><UploadCloud className="w-4 h-4" /></div>
+            <span className="text-xs font-semibold text-ink">Import Data</span>
           </button>
-          {/* Action 5 */}
-          <button onClick={() => navigate('/academics')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-indigo-200 hover:bg-indigo-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
-            <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform"><BookOpen className="w-4.5 h-4.5" /></div>
-            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Manage Classes</span>
+          <button onClick={() => navigate('/academics')} className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center"><BookOpen className="w-4 h-4" /></div>
+            <span className="text-xs font-semibold text-ink">Manage Classes</span>
           </button>
-          {/* Action 6 */}
-          <button onClick={() => navigate('/timetable')} className="p-4 bg-white border border-gray-100 rounded-2xl hover:border-sky-200 hover:bg-sky-50/10 transition-all flex flex-col items-center justify-center gap-2 group text-center cursor-pointer">
-            <div className="w-9 h-9 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform"><Calendar className="w-4.5 h-4.5" /></div>
-            <span className="text-2xs font-bold text-gray-700 uppercase tracking-wider">Manage Timetable</span>
+          <button onClick={() => navigate('/timetable')} className="p-4 bg-surface-subtle border border-hairline rounded-xl hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center"><Calendar className="w-4 h-4" /></div>
+            <span className="text-xs font-semibold text-ink">Manage Timetable</span>
           </button>
         </div>
       </div>

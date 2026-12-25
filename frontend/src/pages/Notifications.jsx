@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
-import { Bell, Clock, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Bell, Clock, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { resolveNotificationRoute } from '../lib/resolveNotificationRoute';
 import useAuthStore from '../store/authStore';
 import InfiniteScroll from 'react-infinite-scroll-component';
+import PageHeader from '../components/ui/PageHeader';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import { TableSkeleton } from '../components/ui/Skeleton';
+import EmptyState from '../components/ui/EmptyState';
 
 const groupNotifications = (notifications) => {
   const groups = {
@@ -44,7 +49,6 @@ export default function Notifications() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [markingRead, setMarkingRead] = useState(false);
-  const navigate = useNavigate();
 
   const fetchHistory = async (pageNum = 1) => {
     try {
@@ -85,72 +89,53 @@ export default function Notifications() {
   const grouped = groupNotifications(notifications);
 
   return (
-    <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <div>
-          <button 
-            onClick={() => navigate(-1)} 
-            className="flex items-center text-sm font-semibold text-gray-500 hover:text-gray-900 mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 mr-1" /> Back
-          </button>
-          <h1 className="text-2xl sm:text-3xl font-black text-gray-900 flex items-center">
-            <Bell className="w-7 h-7 mr-3 text-blue-600" />
-            Notification Center
-          </h1>
-          <p className="text-sm font-medium text-gray-500 mt-1">
-            Your recent alerts, notices, and reminders.
-          </p>
-        </div>
+    <div className="max-w-4xl mx-auto pb-8">
+      <PageHeader
+        backTo={-1}
+        title="Notification Center"
+        subtitle="Your recent alerts, notices, and campus reminders."
+        actions={
+          notifications.some(n => !n.isRead) && (
+            <Button variant="secondary" onClick={handleMarkAllRead} loading={markingRead}>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              {markingRead ? 'Marking...' : 'Mark all as read'}
+            </Button>
+          )
+        }
+      />
 
-        {notifications.some(n => !n.isRead) && (
-          <button
-            onClick={handleMarkAllRead}
-            disabled={markingRead}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 shadow-sm rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
-          >
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            {markingRead ? 'Marking...' : 'Mark all as read'}
-          </button>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-        {loading && page === 1 ? (
-          <div className="p-12 text-center">
-            <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin inline-block"></span>
-          </div>
-        ) : notifications.length === 0 ? (
-          <div className="p-16 text-center text-gray-500 flex flex-col items-center">
-            <Bell className="h-12 w-12 text-gray-200 mb-4" />
-            <h3 className="text-lg font-bold text-gray-900">It's quiet here</h3>
-            <p className="text-sm mt-1">You don't have any notifications yet.</p>
-          </div>
-        ) : (
+      {loading && page === 1 ? (
+        <TableSkeleton rows={5} columns={3} />
+      ) : notifications.length === 0 ? (
+        <EmptyState
+          icon={Bell}
+          title="It's quiet here"
+          description="You don't have any notifications yet. New notices, assignments, and fee updates will appear here."
+        />
+      ) : (
+        <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
           <InfiniteScroll
             dataLength={notifications.length}
             next={() => setPage(p => p + 1)}
             hasMore={hasMore}
             scrollableTarget="app-scroll-container"
             loader={
-              <div className="p-6 text-center">
-                <span className="w-6 h-6 border-4 border-gray-200 border-t-gray-500 rounded-full animate-spin inline-block"></span>
+              <div className="p-4 text-center text-xs font-semibold text-ink-muted border-t border-hairline">
+                Loading older notifications...
               </div>
             }
             style={{ overflow: 'visible' }}
-            className="divide-y divide-gray-50"
+            className="divide-y divide-hairline/70"
           >
             {Object.entries(grouped).map(([label, items]) => {
               if (items.length === 0) return null;
-              
+
               return (
                 <div key={label} className="p-0">
-                  <div className="px-6 py-3 bg-gray-50/80 border-b border-gray-50 sticky top-0 z-10 backdrop-blur-sm">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-gray-500">{label}</h3>
+                  <div className="px-5 py-2.5 bg-surface-subtle border-b border-hairline sticky top-0 z-10">
+                    <h3 className="text-2xs font-bold uppercase tracking-wider text-ink-muted">{label}</h3>
                   </div>
-                  <div className="divide-y divide-gray-50">
+                  <div className="divide-y divide-hairline/60">
                     {items.map(n => {
                       const route = resolveNotificationRoute(n.entityType, n.entityId, user?.role);
                       return (
@@ -169,28 +154,26 @@ export default function Notifications() {
                               }
                             }
                           }}
-                          className={`p-6 transition-colors hover:bg-gray-50/50 flex gap-4 items-start ${!n.isRead ? 'bg-blue-50/10' : ''}`}
+                          className={`px-5 py-4 transition-colors hover:bg-surface-subtle flex gap-4 items-start ${!n.isRead ? 'bg-blue-50/40' : ''}`}
                         >
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${!n.isRead ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
-                            <Bell className="w-5 h-5" />
+                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${!n.isRead ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-surface-muted border-hairline text-ink-muted'}`}>
+                            <Bell className="w-4 h-4" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex justify-between items-start gap-4">
-                              <h4 className={`text-base font-bold mb-1 leading-snug ${!n.isRead ? 'text-gray-900' : 'text-gray-700'}`}>
+                              <h4 className={`text-sm font-semibold mb-1 leading-snug ${!n.isRead ? 'text-ink' : 'text-ink-secondary'}`}>
                                 {n.title}
                               </h4>
-                              <div className="flex items-center shrink-0 text-xs font-semibold text-gray-400 whitespace-nowrap">
-                                <Clock className="w-3.5 h-3.5 mr-1" />
+                              <div className="flex items-center shrink-0 text-xs font-medium text-ink-muted whitespace-nowrap tabular-nums">
+                                <Clock className="w-3.5 h-3.5 mr-1 text-ink-subtle" />
                                 {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </div>
                             </div>
-                            <p className={`text-sm leading-relaxed ${!n.isRead ? 'text-gray-700 font-medium' : 'text-gray-500'}`}>
+                            <p className={`text-sm leading-relaxed ${!n.isRead ? 'text-ink-secondary' : 'text-ink-muted'}`}>
                               {n.body}
                             </p>
                             {!n.isRead && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-bold bg-blue-100 text-blue-700 mt-2">
-                                NEW
-                              </span>
+                              <Badge tone="primary" className="mt-2">New</Badge>
                             )}
                           </div>
                         </Link>
@@ -201,8 +184,8 @@ export default function Notifications() {
               );
             })}
           </InfiniteScroll>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

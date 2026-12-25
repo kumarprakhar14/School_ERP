@@ -71,24 +71,24 @@ export default function PushNotification() {
   // State 3: Denied
   if (permission === 'denied') {
     return (
-      <div className="w-full bg-red-50 border border-red-100 rounded-xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm shadow-sm">
-        <div className="flex items-center gap-2.5 text-red-800 flex-1">
-          <BellOff className="w-4 h-4 shrink-0 text-red-500" />
+      <div className="w-full bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+        <div className="flex items-center gap-2.5 text-red-900 flex-1">
+          <BellOff className="w-4 h-4 shrink-0 text-red-600" />
           <p className="font-medium">
-            <span className="font-bold mr-1">Notifications are blocked in your browser.</span>
-            <span className="text-red-700/80">Enable notifications from your browser settings to receive school updates.</span>
+            <span className="font-semibold mr-1">Notifications are blocked in your browser.</span>
+            <span className="text-red-800/85">Enable notifications from your browser settings to receive school updates.</span>
           </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
           <button
             onClick={() => window.open('https://support.google.com/chrome/answer/3220216', '_blank')}
-            className="text-xs font-bold text-red-600 hover:text-red-800 transition-colors bg-white px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-50"
+            className="text-xs font-semibold text-red-700 hover:text-red-900 transition-colors bg-surface px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-100/60 cursor-pointer"
           >
             How to Enable
           </button>
           <button
             onClick={() => setDismissed(true)}
-            className="text-red-400 hover:text-red-700 transition-colors p-1"
+            className="text-red-500 hover:text-red-800 transition-colors p-1 cursor-pointer"
             title="Dismiss"
           >
             <X className="w-4 h-4" />
@@ -100,19 +100,21 @@ export default function PushNotification() {
 
   // State 1: Default (Opt-In Banner)
   return (
-    <div className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm shadow-sm">
-      <div className="flex items-center gap-2.5 text-gray-900 flex-1">
-        <Bell className="w-4 h-4 text-blue-600 shrink-0" />
-        <p>
-          <span className="font-bold mr-1">Browser Notifications</span>
-          <span className="text-gray-500 font-medium">Get notices, assignments, attendance updates and fee reminders instantly.</span>
+    <div className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+      <div className="flex items-center gap-2.5 text-ink flex-1">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <Bell className="w-4 h-4" />
+        </div>
+        <p className="leading-snug">
+          <span className="font-semibold mr-1.5">Browser Notifications</span>
+          <span className="text-ink-muted">Get notices, assignments, attendance updates and fee reminders instantly.</span>
         </p>
       </div>
-      <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+      <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
         <button
           onClick={handleEnable}
           disabled={isLoading}
-          className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors text-xs disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors text-xs disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
         >
           {isLoading ? 'Enabling...' : 'Enable Notifications'}
         </button>

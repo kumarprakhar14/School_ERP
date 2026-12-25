@@ -4,6 +4,13 @@ import { unwrapPaginated } from '../lib/unwrapPaginated';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import { BookOpen, Plus, FileText, Calendar } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import ModalShell from '../components/ui/ModalShell';
+import EmptyState from '../components/ui/EmptyState';
+import FoldToggle from '../components/ui/FoldToggle';
+import { CardGridSkeleton } from '../components/ui/Skeleton';
 
 const getSafeHref = (url) => {
   try {
@@ -30,8 +37,12 @@ export default function Assignments() {
   const [submitting, setSubmitting] = useState(false);
 
   // Lazy loading submissions states
+  const ASSIGNMENT_FOLD_COUNT = 6;
+  const SUBMISSION_FOLD_COUNT = 5;
+  const [isAssignmentsExpanded, setIsAssignmentsExpanded] = useState(false);
   const [expandedAssignmentId, setExpandedAssignmentId] = useState(null);
   const [submissionsMap, setSubmissionsMap] = useState({});
+  const [expandedSubmissionsLists, setExpandedSubmissionsLists] = useState({});
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
 
   const handleToggleSubmissions = async (assignmentId) => {
@@ -130,78 +141,65 @@ export default function Assignments() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center">
-          <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mr-4 shadow-sm border border-indigo-200/50">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Assignments</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Manage classwork and homework</p>
-          </div>
-        </div>
-        
-        {(user?.role === 'TEACHER' || user?.role === 'ADMIN') && (
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-medium text-sm"
-          >
-            <Plus className="w-4 h-4 mr-2" /> New Assignment
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Assignments"
+        subtitle="Manage classwork, deadlines, and student submissions."
+        actions={
+          (user?.role === 'TEACHER' || user?.role === 'ADMIN') && (
+            <Button onClick={() => setShowAddModal(true)}>
+              <Plus className="w-4 h-4" /> New Assignment
+            </Button>
+          )
+        }
+      />
 
       {loading ? (
-        <div className="flex justify-center p-12">
-          <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-        </div>
+        <CardGridSkeleton count={4} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {assignments.map(assign => (
-            <div key={assign.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-card hover:shadow-card-hover transition-all group">
-              <h3 className="font-bold text-lg text-gray-900 mb-2">{assign.title}</h3>
-              <p className="text-gray-600 text-sm mb-4 line-clamp-2">{assign.description}</p>
-              
-              <div className="flex items-center text-sm text-gray-500 mb-4 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-                <Calendar className="w-4 h-4 mr-2 text-indigo-500" />
-                <span className="font-medium">Due: {new Date(assign.dueDate).toLocaleDateString()}</span>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {(isAssignmentsExpanded ? assignments : assignments.slice(0, ASSIGNMENT_FOLD_COUNT)).map(assign => (
+            <div key={assign.id} className="bg-surface rounded-2xl p-5 sm:p-6 border border-hairline flex flex-col justify-between">
+              <div>
+                <h3 className="font-heading font-bold text-lg text-ink mb-2 leading-snug">{assign.title}</h3>
+                <p className="text-ink-secondary text-sm mb-4 line-clamp-2 leading-relaxed">{assign.description}</p>
+                
+                <div className="flex items-center text-xs text-ink-secondary mb-4 bg-surface-subtle px-3 py-2 rounded-xl border border-hairline tabular-nums w-fit">
+                  <Calendar className="w-3.5 h-3.5 mr-2 text-blue-600" />
+                  <span className="font-semibold">Due: {new Date(assign.dueDate).toLocaleDateString()}</span>
+                </div>
               </div>
               
-              <div className="flex justify-between items-center pt-4 border-t border-gray-50">
-                <div className="text-xs text-gray-500 font-medium">
+              <div className="flex justify-between items-center pt-4 border-t border-hairline gap-3">
+                <div className="text-xs text-ink-muted font-medium">
                   {assign.teacher?.name ? `By ${assign.teacher.name} • ` : ''}Class {assign.section?.class?.name || assign.class?.name || 'N/A'} {assign.section ? `(${assign.section.name})` : ''}
                 </div>
                 
                 {getSafeHref(assign.fileUrl) && (
-                  <a href={getSafeHref(assign.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center">
-                    <FileText className="w-4 h-4 mr-1" /> View Resource
+                  <a href={getSafeHref(assign.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-blue-700 hover:text-blue-800 flex items-center shrink-0">
+                    <FileText className="w-3.5 h-3.5 mr-1" /> View Resource
                   </a>
                 )}
               </div>
 
               {user?.role === 'STUDENT' ? (
-                <div className="mt-4 pt-4 border-t border-gray-50">
+                <div className="mt-4 pt-4 border-t border-hairline">
                   {assign.submissions?.length > 0 ? (
-                    <div className="flex items-center text-emerald-600 text-sm font-bold bg-emerald-50 px-3 py-1.5 rounded-lg w-fit">
-                      ✓ Submitted
-                    </div>
+                    <Badge tone="success">✓ Submitted</Badge>
                   ) : (
-                    <button 
-                      onClick={() => setShowSubmitModal(assign.id)}
-                      className="w-full py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-medium text-sm transition-colors"
-                    >
+                    <Button variant="soft" className="w-full" onClick={() => setShowSubmitModal(assign.id)}>
                       Turn In Work
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
-                <div className="mt-4 pt-4 border-t border-gray-50">
-                  <div className="flex justify-between items-center mb-3">
-                    <h4 className="text-sm font-bold text-gray-700">Submissions ({assign._count?.submissions || 0})</h4>
+                <div className="mt-4 pt-4 border-t border-hairline">
+                  <div className="flex justify-between items-center mb-2">
+                    <h4 className="text-xs font-bold text-ink-secondary uppercase tracking-wider tabular-nums">Submissions ({assign._count?.submissions || 0})</h4>
                     {(assign._count?.submissions || 0) > 0 && (
                       <button 
                         onClick={() => handleToggleSubmissions(assign.id)}
-                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none"
+                        className="text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer bg-transparent border-0"
                       >
                         {expandedAssignmentId === assign.id ? 'Hide Submissions' : 'View Submissions'}
                       </button>
@@ -211,101 +209,125 @@ export default function Assignments() {
                   {expandedAssignmentId === assign.id && (
                     <div className="mt-2 space-y-2">
                       {loadingSubmissions && !submissionsMap[assign.id] ? (
-                        <div className="text-xs text-gray-500 italic py-2 flex items-center justify-center">
-                          <span className="w-4 h-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mr-2"></span>
+                        <div className="text-xs text-ink-muted italic py-2 flex items-center justify-center">
+                          <span className="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin mr-2"></span>
                           Loading submissions...
                         </div>
                       ) : submissionsMap[assign.id] && submissionsMap[assign.id].length > 0 ? (
-                        <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                          {submissionsMap[assign.id].map(sub => (
-                            <div key={sub.id} className="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                        <div className="space-y-2">
+                          {(expandedSubmissionsLists[assign.id]
+                            ? submissionsMap[assign.id]
+                            : submissionsMap[assign.id].slice(0, SUBMISSION_FOLD_COUNT)
+                          ).map(sub => (
+                            <div key={sub.id} className="flex justify-between items-center bg-surface-subtle p-2.5 rounded-xl border border-hairline">
                               <div>
-                                <p className="text-sm font-bold text-gray-900">{sub.student?.name}</p>
-                                <p className="text-xs text-gray-500 font-mono">{sub.student?.erpId}</p>
+                                <p className="text-sm font-semibold text-ink">{sub.student?.name}</p>
+                                <p className="text-xs text-ink-muted font-mono">{sub.student?.erpId}</p>
                               </div>
                               {getSafeHref(sub.fileUrl) ? (
-                                <a href={getSafeHref(sub.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex items-center">
+                                <a href={getSafeHref(sub.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-blue-700 hover:text-blue-800 bg-blue-50 border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex items-center">
                                   <FileText className="w-3 h-3 mr-1" /> View
                                 </a>
                               ) : (
-                                <span className="text-xs text-gray-400 italic">Invalid URL</span>
+                                <span className="text-xs text-ink-subtle italic">Invalid URL</span>
                               )}
                             </div>
                           ))}
+                          <FoldToggle
+                            isExpanded={Boolean(expandedSubmissionsLists[assign.id])}
+                            onToggle={() =>
+                              setExpandedSubmissionsLists((prev) => ({
+                                ...prev,
+                                [assign.id]: !prev[assign.id],
+                              }))
+                            }
+                            totalCount={submissionsMap[assign.id].length}
+                            visibleCount={SUBMISSION_FOLD_COUNT}
+                            noun="submissions"
+                          />
                         </div>
                       ) : (
-                        <p className="text-xs text-gray-500 italic">No submissions yet.</p>
+                        <p className="text-xs text-ink-muted italic">No submissions yet.</p>
                       )}
                     </div>
                   )}
                   {(!assign._count?.submissions || assign._count.submissions === 0) && (
-                    <p className="text-xs text-gray-500 italic">No submissions yet.</p>
+                    <p className="text-xs text-ink-muted italic">No submissions yet.</p>
                   )}
                 </div>
               )}
             </div>
           ))}
           {assignments.length === 0 && (
-            <div className="col-span-full p-12 text-center text-gray-500 bg-white rounded-2xl border border-gray-100 border-dashed">
-              No assignments found.
+            <div className="col-span-full">
+              <EmptyState
+                icon={BookOpen}
+                title="No assignments found"
+                description="Assignments posted for your classes will appear here."
+              />
             </div>
           )}
+          </div>
+          <FoldToggle
+            isExpanded={isAssignmentsExpanded}
+            onToggle={() => setIsAssignmentsExpanded((prev) => !prev)}
+            totalCount={assignments.length}
+            visibleCount={ASSIGNMENT_FOLD_COUNT}
+            noun="assignments"
+          />
         </div>
       )}
 
       {/* Add Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="p-5 border-b border-gray-100">
-              <h2 className="text-lg font-bold">New Assignment</h2>
-            </div>
-            <form onSubmit={handleCreateAssignment} className="p-5 space-y-4">
-              <input required type="text" placeholder="Title" value={formData.title} onChange={e=>setFormData({...formData, title: e.target.value})} className="w-full p-2.5 border rounded-xl" />
-              <textarea required rows="3" placeholder="Instructions" value={formData.description} onChange={e=>setFormData({...formData, description: e.target.value})} className="w-full p-2.5 border rounded-xl"></textarea>
-              <input required type="date" value={formData.dueDate} onChange={e=>setFormData({...formData, dueDate: e.target.value})} className="w-full p-2.5 border rounded-xl" />
-              
-              <select required value={formData.classId} onChange={e=>setFormData({...formData, classId: e.target.value, sectionId: ''})} className="w-full p-2.5 border rounded-xl bg-white">
-                <option value="">Select Class</option>
-                {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+      <ModalShell
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="New Assignment"
+        disableClose={submitting}
+      >
+        <form onSubmit={handleCreateAssignment} className="space-y-4">
+          <input required type="text" placeholder="Title" value={formData.title} onChange={e=>setFormData({...formData, title: e.target.value})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+          <textarea required rows="3" placeholder="Instructions" value={formData.description} onChange={e=>setFormData({...formData, description: e.target.value})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none resize-none" />
+          <input required type="date" value={formData.dueDate} onChange={e=>setFormData({...formData, dueDate: e.target.value})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+          
+          <select required value={formData.classId} onChange={e=>setFormData({...formData, classId: e.target.value, sectionId: ''})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+            <option value="">Select Class</option>
+            {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
 
-              <select required value={formData.sectionId} onChange={e=>setFormData({...formData, sectionId: e.target.value})} disabled={!formData.classId} className="w-full p-2.5 border rounded-xl bg-white disabled:opacity-50">
-                <option value="">Select Section</option>
-                {formData.classId && classes.find(c => c.id === formData.classId)?.sections?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+          <select required value={formData.sectionId} onChange={e=>setFormData({...formData, sectionId: e.target.value})} disabled={!formData.classId} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none disabled:opacity-50">
+            <option value="">Select Section</option>
+            {formData.classId && classes.find(c => c.id === formData.classId)?.sections?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
 
-              <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setFormData({...formData, file: e.target.files[0]})} className="w-full p-2 border rounded-xl text-sm" />
-              
-              <div className="flex justify-end space-x-2 pt-4">
-                <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 bg-gray-100 rounded-xl text-sm">Cancel</button>
-                <button type="submit" disabled={submitting} className="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm disabled:opacity-50">{submitting ? 'Posting...' : 'Post Assignment'}</button>
-              </div>
-            </form>
+          <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setFormData({...formData, file: e.target.files[0]})} className="w-full p-2 border border-hairline bg-surface-subtle rounded-xl text-xs text-ink-secondary" />
+          
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-hairline">
+            <Button variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitting}>Cancel</Button>
+            <Button type="submit" loading={submitting}>{submitting ? 'Posting...' : 'Post Assignment'}</Button>
           </div>
-        </div>
-      )}
+        </form>
+      </ModalShell>
 
       {/* Submit Modal */}
-      {showSubmitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
-            <div className="p-5 border-b border-gray-100">
-              <h2 className="text-lg font-bold">Submit Assignment</h2>
-            </div>
-            <form onSubmit={handleSubmitAssignment} className="p-5 space-y-4">
-              <input type="url" placeholder="Paste URL (Google Drive, Docs, etc.)" value={submitUrl} onChange={e=>setSubmitUrl(e.target.value)} className="w-full p-2.5 border rounded-xl text-sm" />
-              <div className="text-center text-sm font-medium text-gray-500">OR</div>
-              <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setSubmitFile(e.target.files[0])} className="w-full p-2 border rounded-xl text-sm" />
-              
-              <div className="flex justify-end space-x-2 pt-4">
-                <button type="button" onClick={() => { setShowSubmitModal(null); setSubmitFile(null); setSubmitUrl(''); }} className="px-4 py-2 bg-gray-100 rounded-xl text-sm font-medium">Cancel</button>
-                <button type="submit" disabled={submitting} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium disabled:opacity-50">{submitting ? 'Submitting...' : 'Turn In'}</button>
-              </div>
-            </form>
+      <ModalShell
+        isOpen={Boolean(showSubmitModal)}
+        onClose={() => { setShowSubmitModal(null); setSubmitFile(null); setSubmitUrl(''); }}
+        title="Submit Assignment"
+        size="sm"
+        disableClose={submitting}
+      >
+        <form onSubmit={handleSubmitAssignment} className="space-y-4">
+          <input type="url" placeholder="Paste URL (Google Drive, Docs, etc.)" value={submitUrl} onChange={e=>setSubmitUrl(e.target.value)} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+          <div className="text-center text-xs font-semibold text-ink-muted">OR</div>
+          <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setSubmitFile(e.target.files[0])} className="w-full p-2 border border-hairline bg-surface-subtle rounded-xl text-xs text-ink-secondary" />
+          
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-hairline">
+            <Button variant="secondary" onClick={() => { setShowSubmitModal(null); setSubmitFile(null); setSubmitUrl(''); }} disabled={submitting}>Cancel</Button>
+            <Button type="submit" loading={submitting}>{submitting ? 'Submitting...' : 'Turn In'}</Button>
           </div>
-        </div>
-      )}
+        </form>
+      </ModalShell>
     </div>
   );
 }

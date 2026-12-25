@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Edit2, Trash2, Tag, Loader2, X, Layers } from 'lucide-react';
 import { planService } from '../../services/api/subscription';
 import { toast } from 'sonner';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 export default function SubscriptionPlans() {
   const [plans, setPlans] = useState([]);
@@ -11,6 +12,7 @@ export default function SubscriptionPlans() {
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -75,25 +77,29 @@ export default function SubscriptionPlans() {
     }
   };
 
-  const handleDeletePlan = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this plan?')) return;
-    try {
-      await planService.deletePlan(id);
-      toast.success('Plan deleted');
-      fetchPlans();
-    } catch (error) {
-      toast.error(error.response?.data?.error || 'Failed to delete plan');
-    }
+  const handleDeletePlan = (id) => {
+    setDeleteTarget({ type: 'plan', id });
   };
 
-  const handleDeletePricing = async (planId, pricingId) => {
-    if (!window.confirm('Delete this pricing option?')) return;
+  const handleDeletePricing = (planId, pricingId) => {
+    setDeleteTarget({ type: 'pricing', planId, pricingId });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await planService.deletePricing(planId, pricingId);
-      toast.success('Pricing deleted');
+      if (deleteTarget.type === 'plan') {
+        await planService.deletePlan(deleteTarget.id);
+        toast.success('Plan deleted');
+      } else {
+        await planService.deletePricing(deleteTarget.planId, deleteTarget.pricingId);
+        toast.success('Pricing deleted');
+      }
       fetchPlans();
-    } catch {
-      toast.error('Failed to delete pricing');
+    } catch (error) {
+      toast.error(error.response?.data?.error || (deleteTarget.type === 'plan' ? 'Failed to delete plan' : 'Failed to delete pricing'));
+    } finally {
+      setDeleteTarget(null);
     }
   };
 
@@ -293,6 +299,15 @@ export default function SubscriptionPlans() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title={deleteTarget?.type === 'plan' ? 'Delete Plan' : 'Delete Pricing Option'}
+        message={deleteTarget?.type === 'plan' ? 'Are you sure you want to delete this plan?' : 'Delete this pricing option?'}
+        confirmText="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

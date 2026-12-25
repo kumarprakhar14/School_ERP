@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import FeeImportWizard from './FeeImportWizard';
+import PageHeader from '../../components/ui/PageHeader';
+import SegmentedTabs from '../../components/ui/SegmentedTabs';
+import Button from '../../components/ui/Button';
 
 export default function BulkImport() {
   const [activeTab, setActiveTab] = useState('students');
@@ -105,63 +108,42 @@ export default function BulkImport() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto pb-12">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center">
-          <FileSpreadsheet className="w-7 h-7 mr-3 text-blue-600" />
-          Bulk Data Import
-        </h1>
-        <p className="text-sm text-gray-500 mt-2">
-          Onboard new data into SchoolChakra by uploading Excel (.xlsx) or CSV files. Follow the exact template structures to avoid validation errors.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto pb-12 space-y-6">
+      <PageHeader
+        title="Bulk Data Import"
+        subtitle="Onboard student, teacher, and fee records using Excel (.xlsx) or CSV templates."
+      />
 
-      {/* Tabs */}
-      <div className="flex space-x-1 bg-gray-100/50 p-1 rounded-2xl mb-8">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => {
-              setActiveTab(tab.id);
-              setFile(null);
-              setResult(null);
-            }}
-            className={`flex-1 py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-200 ${
-              activeTab === tab.id
-                ? 'bg-white text-blue-700 shadow-sm ring-1 ring-black/5'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        value={activeTab}
+        onChange={(id) => {
+          setActiveTab(id);
+          setFile(null);
+          setResult(null);
+        }}
+        tabs={tabs.map((t) => ({ value: t.id, label: t.label }))}
+      />
 
       {activeTab === 'fees' ? (
         <FeeImportWizard />
       ) : (
-        <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden relative">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
-          
-          <div className="p-8 sm:p-10">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
+          <div className="p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900 capitalize">Import {tabs.find(t=>t.id===activeTab)?.label}</h2>
-                <p className="text-gray-500 text-sm mt-1">{tabs.find(t=>t.id===activeTab)?.desc}</p>
+                <h2 className="font-heading text-lg font-bold text-ink capitalize">Import {tabs.find(t=>t.id===activeTab)?.label}</h2>
+                <p className="text-ink-muted text-sm mt-1">{tabs.find(t=>t.id===activeTab)?.desc}</p>
               </div>
-              <button
-                onClick={downloadTemplate}
-                className="flex items-center px-4 py-2.5 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-100 transition-colors font-medium text-sm border border-blue-200"
-              >
-                <Download className="w-4 h-4 mr-2" />
+              <Button variant="soft" size="sm" onClick={downloadTemplate}>
+                <Download className="w-4 h-4" />
                 Download Template
-              </button>
+              </Button>
             </div>
 
             <form onSubmit={handleUpload}>
               <div 
-                className={`border-2 border-dashed rounded-3xl p-10 text-center transition-all duration-300 relative ${
-                  file ? 'border-blue-400 bg-blue-50/30' : 'border-gray-200 hover:border-blue-400 hover:bg-gray-50'
+                className={`border-2 border-dashed rounded-2xl p-10 text-center transition-colors relative ${
+                  file ? 'border-blue-400 bg-blue-50/40' : 'border-hairline-strong hover:border-blue-400 hover:bg-surface-subtle'
                 }`}
               >
                 <input 
@@ -172,87 +154,71 @@ export default function BulkImport() {
                 />
                 
                 <div className="pointer-events-none">
-                  <div className={`mx-auto w-16 h-16 mb-4 rounded-full flex items-center justify-center transition-colors ${file ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'}`}>
-                    {file ? <FileSpreadsheet className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
+                  <div className={`mx-auto w-14 h-14 mb-4 rounded-2xl flex items-center justify-center border transition-colors ${file ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-surface-subtle border-hairline text-ink-muted'}`}>
+                    {file ? <FileSpreadsheet className="w-7 h-7" /> : <Upload className="w-7 h-7" />}
                   </div>
                   
                   {file ? (
                     <div>
-                      <p className="text-lg font-semibold text-gray-900 mb-1">{file.name}</p>
-                      <p className="text-sm text-gray-500">{(file.size / 1024).toFixed(1)} KB • Ready to upload</p>
+                      <p className="text-base font-semibold text-ink mb-1">{file.name}</p>
+                      <p className="text-xs text-ink-muted tabular-nums">{(file.size / 1024).toFixed(1)} KB • Ready to upload</p>
                     </div>
                   ) : (
                     <div>
-                      <p className="text-lg font-semibold text-gray-900 mb-1">Click or drag file to this area to upload</p>
-                      <p className="text-sm text-gray-500">Support for single .xlsx or .csv upload (max 5 MB).</p>
+                      <p className="text-base font-semibold text-ink mb-1">Click or drag file here to upload</p>
+                      <p className="text-xs text-ink-muted">Support for single .xlsx or .csv upload (max 5 MB).</p>
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={!file || isUploading}
-                  className="flex items-center px-6 py-3 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 hover:shadow-lg transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isUploading ? (
-                    <>
-                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                      Processing Import...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-5 h-5 mr-2" />
-                      Start Import
-                    </>
-                  )}
-                </button>
+              <div className="mt-6 flex justify-end">
+                <Button type="submit" disabled={!file} loading={isUploading} size="lg">
+                  {!isUploading && <Upload className="w-4 h-4" />}
+                  {isUploading ? 'Processing Import...' : 'Start Import'}
+                </Button>
               </div>
             </form>
           </div>
 
           {/* Results Area */}
           {result && (
-            <div className={`p-8 sm:p-10 border-t ${result.success ? 'bg-emerald-50/50 border-emerald-100' : 'bg-red-50/50 border-red-100'}`}>
+            <div className={`p-6 sm:p-8 border-t ${result.success ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50/70 border-red-200'}`}>
               <div className="flex items-start">
-                <div className={`mt-0.5 mr-4 p-2 rounded-full ${result.success ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
-                  {result.success ? <CheckCircle2 className="w-6 h-6" /> : <AlertCircle className="w-6 h-6" />}
+                <div className={`mt-0.5 mr-4 p-2 rounded-xl border ${result.success ? 'bg-emerald-100 border-emerald-200 text-emerald-700' : 'bg-red-100 border-red-200 text-red-700'}`}>
+                  {result.success ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
                 </div>
                 <div className="flex-1">
-                  <h3 className={`text-lg font-bold mb-1 ${result.success ? 'text-emerald-900' : 'text-red-900'}`}>
+                  <h3 className={`font-heading text-base font-bold mb-1 ${result.success ? 'text-emerald-900' : 'text-red-900'}`}>
                     {result.success ? 'Import Successful' : 'Import Failed: Validation Errors Found'}
                   </h3>
                   
                   {result.success ? (
                     <div>
-                      <p className="text-emerald-700 text-sm mb-4">
+                      <p className="text-emerald-800 text-sm mb-4">
                         {result.message}. All records were saved safely to the database.
                       </p>
-                      <div className="flex gap-6">
-                        <div className="bg-white px-4 py-3 rounded-xl border border-emerald-200 shadow-sm">
-                          <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider mb-1">Records Imported</p>
-                          <p className="text-2xl font-bold text-emerald-900">{result.count}</p>
+                      <div className="flex flex-wrap gap-4 tabular-nums">
+                        <div className="bg-surface px-4 py-3 rounded-xl border border-emerald-200">
+                          <p className="text-2xs text-emerald-700 font-bold uppercase tracking-wider mb-1">Records Imported</p>
+                          <p className="font-heading text-2xl font-bold text-emerald-900">{result.count}</p>
                         </div>
-                        <div className="bg-white px-4 py-3 rounded-xl border border-emerald-200 shadow-sm">
-                          <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider mb-1">Time Taken</p>
-                          <p className="text-2xl font-bold text-emerald-900">{result.duration}s</p>
+                        <div className="bg-surface px-4 py-3 rounded-xl border border-emerald-200">
+                          <p className="text-2xs text-emerald-700 font-bold uppercase tracking-wider mb-1">Time Taken</p>
+                          <p className="font-heading text-2xl font-bold text-emerald-900">{result.duration}s</p>
                         </div>
                       </div>
                     </div>
                   ) : (
                     <div>
-                      <p className="text-red-700 text-sm mb-4">
+                      <p className="text-red-800 text-sm mb-4">
                         The entire import transaction was rolled back to prevent partial data corruption. 
                         Please download the error report, fix the issues in your file, and try again.
                       </p>
-                      <button
-                        onClick={downloadErrorReport}
-                        className="flex items-center px-4 py-2.5 bg-white text-red-700 rounded-xl hover:bg-red-50 transition-colors font-medium text-sm border border-red-200 shadow-sm"
-                      >
-                        <Download className="w-4 h-4 mr-2" />
+                      <Button variant="danger-soft" size="sm" onClick={downloadErrorReport}>
+                        <Download className="w-4 h-4" />
                         Download Error Report (CSV)
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>

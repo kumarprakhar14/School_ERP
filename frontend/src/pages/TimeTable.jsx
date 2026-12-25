@@ -4,7 +4,14 @@ import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { Calendar, Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, GraduationCap } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
+import ModalShell from '../components/ui/ModalShell';
+import EmptyState from '../components/ui/EmptyState';
+import { TableSkeleton } from '../components/ui/Skeleton';
+import { Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, GraduationCap, Calendar } from 'lucide-react';
 
 export default function TimeTable() {
   const { user } = useAuthStore();
@@ -284,70 +291,43 @@ export default function TimeTable() {
     : null;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center">
-          <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mr-4 shadow-sm border border-indigo-200/50">
-            <Calendar className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Time Table</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {canEdit ? 'Click any cell to edit directly' : 'Manage and view class schedules'}
-            </p>
-          </div>
-        </div>
-        
-        {isAdmin && (
-          <div className="flex flex-wrap gap-3">
-            <button onClick={() => setShowSubjectModal(true)} className="flex items-center px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-xl shadow-sm hover:bg-gray-50 transition-all font-medium text-sm">
-              <Plus className="w-4 h-4 mr-2" /> Subject
-            </button>
-            <button onClick={() => setShowPeriodModal(true)} className="flex items-center px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-xl shadow-sm hover:bg-gray-50 transition-all font-medium text-sm">
-              <Plus className="w-4 h-4 mr-2" /> Period
-            </button>
-          </div>
-        )}
-      </div>
+    <div className="space-y-6 max-w-7xl mx-auto">
+      <PageHeader
+        title="Time Table"
+        subtitle={canEdit ? 'Click any cell to assign or edit a class period.' : 'Manage and view weekly class schedules.'}
+        actions={
+          isAdmin && (
+            <>
+              <Button variant="secondary" onClick={() => setShowSubjectModal(true)}>
+                <Plus className="w-4 h-4" /> Subject
+              </Button>
+              <Button variant="secondary" onClick={() => setShowPeriodModal(true)}>
+                <Plus className="w-4 h-4" /> Period
+              </Button>
+            </>
+          )
+        }
+      />
 
       {/* View Mode Toggle + Filters */}
       {isAdmin && (
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-4">
-          {/* View mode toggle */}
-          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
-            <button
-              onClick={() => switchViewMode('class')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                viewMode === 'class'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" />
-              Class View
-            </button>
-            <button
-              onClick={() => switchViewMode('teacher')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                viewMode === 'teacher'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              Teacher View
-            </button>
-          </div>
+        <div className="bg-surface p-4 rounded-2xl border border-hairline space-y-4">
+          <SegmentedTabs
+            value={viewMode}
+            onChange={switchViewMode}
+            tabs={[
+              { value: 'class', label: 'Class View', icon: GraduationCap },
+              { value: 'teacher', label: 'Teacher View', icon: Users },
+            ]}
+          />
 
-          {/* Filters row */}
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
             {viewMode === 'class' ? (
               <>
                 <select
                   value={selectedClassId}
                   onChange={e => { setSelectedClassId(e.target.value); setSelectedSectionId(''); setEditingCell(null); }}
-                  className="border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-full sm:w-48"
+                  className="border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-48"
                 >
                   <option value="">Select Class...</option>
                   {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -356,16 +336,15 @@ export default function TimeTable() {
                   value={selectedSectionId}
                   onChange={e => { setSelectedSectionId(e.target.value); setEditingCell(null); }}
                   disabled={!selectedClassId}
-                  className="border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-full sm:w-48"
+                  className="border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-48 disabled:opacity-50"
                 >
                   <option value="">Select Section...</option>
                   {selectedClassId && classes.find(c => c.id === selectedClassId)?.sections?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
                 {canEdit && (
-                  <div className="flex items-center text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100 ml-auto">
-                    <Edit3 className="w-3.5 h-3.5 mr-1.5" />
-                    Click any cell to edit
-                  </div>
+                  <Badge tone="primary" className="ml-auto">
+                    <Edit3 className="w-3 h-3" /> Click any cell to edit
+                  </Badge>
                 )}
               </>
             ) : (
@@ -373,16 +352,15 @@ export default function TimeTable() {
                 <select
                   value={selectedTeacherId}
                   onChange={e => { setSelectedTeacherId(e.target.value); setEditingCell(null); }}
-                  className="border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-full sm:w-64"
+                  className="border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-64"
                 >
                   <option value="">Select Teacher...</option>
                   {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
                 </select>
                 {selectedTeacherName && (
-                  <div className="flex items-center text-xs text-purple-600 bg-purple-50 px-3 py-1.5 rounded-lg border border-purple-100 ml-auto">
-                    <User className="w-3.5 h-3.5 mr-1.5" />
-                    {selectedTeacherName}'s schedule
-                  </div>
+                  <Badge tone="primary" className="ml-auto">
+                    <User className="w-3 h-3" /> {selectedTeacherName}'s schedule
+                  </Badge>
                 )}
               </>
             )}
@@ -392,48 +370,48 @@ export default function TimeTable() {
 
       {/* Main Grid */}
       {loading ? (
-        <div className="flex justify-center p-12"><span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span></div>
+        <TableSkeleton rows={6} columns={7} />
       ) : (
         (!hasSelection && isAdmin) ? (
-          <div className="p-12 text-center text-gray-500 bg-white rounded-2xl border border-gray-100 border-dashed">
-            {viewMode === 'class'
-              ? 'Please select a class to view or manage the timetable.'
-              : 'Please select a teacher to view their schedule.'
-            }
-          </div>
+          <EmptyState
+            icon={Calendar}
+            title={viewMode === 'class' ? 'Select a class to view the timetable' : 'Select a teacher to view their schedule'}
+            description="Choose a class, section, or faculty member from the toolbar above."
+          />
         ) : (
-          <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-x-auto">
+          <div className="bg-surface rounded-2xl border border-hairline overflow-x-auto custom-scrollbar">
             <table className="w-full text-left border-collapse min-w-table table-fixed">
               <colgroup>
-                <col className="w-28" />
+                <col className="w-32" />
                 {days.map(day => <col key={day} />)}
               </colgroup>
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-100">
-                  <th className="p-4 font-semibold text-gray-500 text-sm border-r border-gray-100 text-center sticky left-0 z-10 bg-gray-50">
-                    <div className="flex items-center justify-center gap-1.5">
+                <tr className="bg-surface-subtle border-b border-hairline">
+                  <th className="p-3.5 font-semibold text-ink-muted text-xs text-center sticky left-0 z-10 bg-surface-subtle">
+                    <div className="flex items-center justify-center gap-1.5 uppercase tracking-wider">
                       <Clock className="w-3.5 h-3.5" />
                       Period
                     </div>
                   </th>
                   {days.map(day => (
-                    <th key={day} className="p-4 font-semibold text-gray-700 text-sm text-center border-r border-gray-100 last:border-0">
-                      <div className="text-xs text-gray-400 uppercase tracking-wider">{dayLabels[day]}</div>
+                    <th key={day} className="p-3.5 font-semibold text-ink text-xs text-center">
+                      <div className="text-xs text-ink-muted uppercase tracking-wider">{dayLabels[day]}</div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-hairline">
                 {periods.map(period => (
                   <tr key={period.id} className="group/row">
                     {/* Period label cell */}
-                    <td className="p-4 border-r border-gray-100 text-center relative group/period bg-white sticky left-0 z-10">
-                      <div className="font-semibold text-gray-800 text-sm">{period.name}</div>
-                      <div className="text-xs text-gray-500 mt-1">{period.startTime} - {period.endTime}</div>
+                    <td className="p-3.5 text-center relative group/period bg-surface sticky left-0 z-10">
+                      <div className="font-semibold text-ink text-sm">{period.name}</div>
+                      <div className="text-xs text-ink-muted mt-1 font-mono tabular-nums">{period.startTime} - {period.endTime}</div>
                       {isAdmin && (
                         <button 
                           onClick={() => { setPeriodData({ name: period.name, startTime: period.startTime, endTime: period.endTime }); setShowEditPeriodModal(period); }}
-                          className="absolute top-2 right-2 p-1 text-blue-400 hover:text-blue-600 hover:bg-blue-50 rounded opacity-0 group-hover/period:opacity-100 transition-all"
+                          className="absolute top-2 right-2 p-1 text-blue-600 hover:bg-blue-50 rounded opacity-0 group-hover/period:opacity-100 transition-opacity cursor-pointer"
+                          title="Edit Period"
                         >
                           <BookOpen className="w-3.5 h-3.5" />
                         </button>
@@ -448,9 +426,8 @@ export default function TimeTable() {
 
                       if (viewMode === 'teacher') {
                         const hasTeacherCollision = entries.length > 1;
-                        // --- TEACHER VIEW CELL ---
                         return (
-                          <td key={`${period.id}-${day}`} className="p-1.5 border-r border-gray-100 last:border-0 align-top">
+                          <td key={`${period.id}-${day}`} className="p-1.5 align-top">
                             {entries.length > 0 ? (
                               <div className="space-y-1.5">
                                 {entries.map((entry, idx) => (
@@ -458,19 +435,19 @@ export default function TimeTable() {
                                     key={entry.id || `${period.id}-${day}-${idx}`}
                                     className={`p-2.5 rounded-xl border min-h-cell overflow-hidden ${
                                       hasTeacherCollision
-                                        ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
-                                        : 'bg-gradient-to-br from-purple-50 to-violet-50/50 border-purple-100/50'
+                                        ? 'bg-red-50 border-red-200 ring-1 ring-red-200'
+                                        : 'bg-blue-50/70 border-blue-200'
                                     }`}
                                   >
                                     {hasTeacherCollision && (
-                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-2xs font-bold uppercase tracking-wide">
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-800 text-2xs font-bold uppercase tracking-wide">
                                         Collision
                                       </span>
                                     )}
-                                    <div className={`font-semibold text-sm mb-1 truncate ${hasTeacherCollision ? 'text-red-900' : 'text-purple-900'}`}>
+                                    <div className={`font-semibold text-sm mb-1 truncate ${hasTeacherCollision ? 'text-red-900' : 'text-blue-900'}`}>
                                       {entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}
                                     </div>
-                                    <div className="text-xs text-gray-600 flex items-center truncate">
+                                    <div className={`text-xs flex items-center truncate ${hasTeacherCollision ? 'text-red-800' : 'text-blue-800/80'}`}>
                                       <BookOpen className="w-3 h-3 mr-1 flex-shrink-0" />
                                       <span className="truncate">{entry.subject?.name || '-'}</span>
                                     </div>
@@ -478,7 +455,7 @@ export default function TimeTable() {
                                 ))}
                               </div>
                             ) : (
-                              <div className="h-full min-h-cell rounded-xl border border-dashed border-gray-200 bg-gray-50/30 flex items-center justify-center text-gray-400 text-xs">
+                              <div className="h-full min-h-cell rounded-xl border border-dashed border-hairline bg-surface-subtle/60 flex items-center justify-center text-ink-subtle text-xs">
                                 Free
                               </div>
                             )}
@@ -486,9 +463,8 @@ export default function TimeTable() {
                         );
                       }
 
-                      // --- CLASS VIEW CELL ---
                       return (
-                        <td key={`${period.id}-${day}`} className="p-1.5 border-r border-gray-100 last:border-0 align-top relative">
+                        <td key={`${period.id}-${day}`} className="p-1.5 align-top relative">
                           {entries.length > 0 ? (
                             <div className="space-y-1.5">
                               {entries.map((entry, idx) => {
@@ -501,66 +477,64 @@ export default function TimeTable() {
                                     onClick={(e) => handleCellClick(day, period.id, entry, e)}
                                     className={`
                                       p-2.5 rounded-xl border min-h-cell overflow-hidden
-                                      transition-all duration-150
+                                      transition-colors duration-150
                                       ${isCollision
-                                        ? 'bg-red-50/80 border-red-300 ring-1 ring-red-200'
-                                        : 'bg-gradient-to-br from-blue-50 to-indigo-50/50 border-blue-100/50'
+                                        ? 'bg-red-50 border-red-200 ring-1 ring-red-200'
+                                        : 'bg-blue-50/70 border-blue-200'
                                       }
                                       ${canEdit
-                                        ? 'cursor-pointer hover:border-blue-300 hover:shadow-md hover:shadow-blue-100/50 active:scale-press'
+                                        ? 'cursor-pointer hover:border-blue-400'
                                         : ''
                                       }
-                                      ${isEntryEditing ? 'ring-2 ring-blue-400 border-blue-300 shadow-md shadow-blue-100/50' : ''}
+                                      ${isEntryEditing ? 'ring-2 ring-blue-500 border-blue-400' : ''}
                                     `}
                                   >
                                     {isCollision && (
-                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-2xs font-bold uppercase tracking-wide">
+                                      <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-red-100 text-red-800 text-2xs font-bold uppercase tracking-wide">
                                         Teacher Collision
                                       </span>
                                     )}
                                     <div className={`font-semibold text-sm mb-1 truncate ${isCollision ? 'text-red-900' : 'text-blue-900'}`}>{entry.subject?.name || '-'}</div>
                                     {user?.role !== 'TEACHER' && (
-                                      <div className="text-xs text-gray-600 flex items-center mb-0.5 truncate"><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher?.user?.name || '-'}</span></div>
+                                      <div className={`text-xs flex items-center mb-0.5 truncate ${isCollision ? 'text-red-800' : 'text-blue-800/80'}`}><User className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.teacher?.user?.name || '-'}</span></div>
                                     )}
                                     {user?.role !== 'STUDENT' && (
-                                      <div className="text-xs text-gray-600 flex items-center truncate"><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>
+                                      <div className={`text-xs flex items-center truncate ${isCollision ? 'text-red-800' : 'text-blue-800/80'}`}><BookOpen className="w-3 h-3 mr-1 flex-shrink-0" /><span className="truncate">{entry.class?.name}{entry.section ? ` - ${entry.section.name}` : ''}</span></div>
                                     )}
                                   </div>
                                 );
                               })}
                             </div>
                           ) : (
-                            /* Empty cell */
                             <div
                               onClick={(e) => handleCellClick(day, period.id, null, e)}
                               className={`
                                 h-full min-h-cell rounded-xl border border-dashed flex items-center justify-center
-                                transition-all duration-150
+                                transition-colors duration-150
                                 ${canEdit
-                                  ? 'cursor-pointer border-gray-200 bg-gray-50/30 hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-sm group/cell active:scale-press'
-                                  : 'border-gray-200 bg-gray-50/30 text-gray-400 text-xs'
+                                  ? 'cursor-pointer border-hairline bg-surface-subtle/60 hover:border-blue-400 hover:bg-blue-50/40 group/cell'
+                                  : 'border-hairline bg-surface-subtle/60 text-ink-subtle text-xs'
                                 }
-                                ${isEditing ? 'ring-2 ring-blue-400 border-blue-300 bg-blue-50/40 shadow-sm' : ''}
+                                ${isEditing ? 'ring-2 ring-blue-500 border-blue-400 bg-blue-50/40' : ''}
                               `}
                             >
                               {canEdit ? (
-                                <div className="flex flex-col items-center gap-1 text-gray-400 group-hover/cell:text-blue-500 transition-colors">
-                                  <Plus className="w-5 h-5" />
-                                  <span className="text-2xs font-medium uppercase tracking-wider opacity-0 group-hover/cell:opacity-100 transition-opacity">Add</span>
+                                <div className="flex flex-col items-center gap-1 text-ink-subtle group-hover/cell:text-blue-700 transition-colors">
+                                  <Plus className="w-4 h-4" />
+                                  <span className="text-2xs font-semibold uppercase tracking-wider opacity-0 group-hover/cell:opacity-100 transition-opacity">Add</span>
                                 </div>
                               ) : (
                                 <span>Free</span>
                               )}
                             </div>
                           )}
-
                         </td>
                       );
                     })}
                   </tr>
                 ))}
                 {periods.length === 0 && (
-                  <tr><td colSpan={7} className="p-8 text-center text-gray-500">No time table found.</td></tr>
+                  <tr><td colSpan={7} className="p-8 text-center text-ink-muted text-sm">No time table found.</td></tr>
                 )}
               </tbody>
             </table>
@@ -568,7 +542,7 @@ export default function TimeTable() {
         )
       )}
 
-      {/* Portal popover editor so overflow-x-auto never clips edge cells */}
+      {/* Portal popover editor */}
       {editingCell && createPortal(
         (() => {
           const rect = editingCell.rect;
@@ -588,28 +562,26 @@ export default function TimeTable() {
           return (
             <div
               ref={popoverRef}
-              className="fixed z-popover w-64 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              className="fixed z-popover w-64 bg-surface rounded-2xl shadow-popover overflow-hidden animate-in fade-in zoom-in-95 duration-150"
               style={{ top: `${top}px`, left: `${left}px` }}
               onClick={e => e.stopPropagation()}
             >
-              {/* Popover header */}
-              <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <div className="px-3.5 py-2.5 bg-surface-subtle border-b border-hairline flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
                   {dayLabels[editingCell.day]} · {periods.find(p => p.id === editingCell.periodId)?.name || ''}
                 </span>
-                <button onClick={() => setEditingCell(null)} className="p-0.5 text-gray-400 hover:text-gray-600 rounded">
+                <button onClick={() => setEditingCell(null)} className="p-0.5 text-ink-muted hover:text-ink rounded cursor-pointer">
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Popover body */}
-              <div className="p-3 space-y-3">
+              <div className="p-3.5 space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Subject</label>
+                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Subject</label>
                   <select
                     value={cellFormData.subjectId}
                     onChange={e => setCellFormData({ ...cellFormData, subjectId: e.target.value })}
-                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
+                    className="w-full border border-hairline bg-surface-subtle rounded-xl p-2 text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                     autoFocus
                   >
                     <option value="">Select Subject...</option>
@@ -617,35 +589,32 @@ export default function TimeTable() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Teacher</label>
+                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Teacher</label>
                   <select
                     value={cellFormData.teacherId}
                     onChange={e => setCellFormData({ ...cellFormData, teacherId: e.target.value })}
-                    className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-300 outline-none bg-white"
+                    className="w-full border border-hairline bg-surface-subtle rounded-xl p-2 text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                   >
                     <option value="">Select Teacher...</option>
                     {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
                   </select>
                 </div>
 
-                {/* Action buttons */}
                 <div className="flex items-center gap-2 pt-1">
-                  <button
+                  <Button
                     onClick={handleCellSave}
-                    disabled={!cellFormData.subjectId || !cellFormData.teacherId || cellSaving}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    loading={cellSaving}
+                    disabled={!cellFormData.subjectId || !cellFormData.teacherId}
+                    size="sm"
+                    className="flex-1"
                   >
-                    {cellSaving ? (
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <Check className="w-3.5 h-3.5" />
-                    )}
+                    {!cellSaving && <Check className="w-3.5 h-3.5" />}
                     {editingCell.entry ? 'Update' : 'Save'}
-                  </button>
+                  </Button>
                   {editingCell.entry && (
                     <button
                       onClick={handleCellDelete}
-                      className="flex items-center justify-center p-2 text-red-500 hover:text-white hover:bg-red-500 border border-red-200 hover:border-red-500 rounded-lg transition-all"
+                      className="flex items-center justify-center p-2 text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-colors cursor-pointer"
                       title="Delete entry"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -660,88 +629,76 @@ export default function TimeTable() {
       )}
 
       {/* ADD SUBJECT MODAL */}
-      {showSubjectModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-modal overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-              <h2 className="text-lg font-bold text-gray-900">Add Subject</h2>
-              <button onClick={() => setShowSubjectModal(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleCreateSubject} className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Subject Name</label>
-                <input required type="text" value={subjectData.name} onChange={e => setSubjectData({...subjectData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Mathematics" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Subject Code (Optional)</label>
-                <input type="text" value={subjectData.code} onChange={e => setSubjectData({...subjectData, code: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. MAT101" />
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Create Subject</button>
-            </form>
+      <ModalShell
+        isOpen={showSubjectModal}
+        onClose={() => setShowSubjectModal(false)}
+        title="Add Subject"
+        size="sm"
+      >
+        <form onSubmit={handleCreateSubject} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Subject Name</label>
+            <input required type="text" value={subjectData.name} onChange={e => setSubjectData({...subjectData, name: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" placeholder="e.g. Mathematics" />
           </div>
-        </div>,
-        document.body
-      )}
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Subject Code (Optional)</label>
+            <input type="text" value={subjectData.code} onChange={e => setSubjectData({...subjectData, code: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" placeholder="e.g. MAT101" />
+          </div>
+          <Button type="submit" className="w-full">Create Subject</Button>
+        </form>
+      </ModalShell>
 
       {/* ADD PERIOD MODAL */}
-      {showPeriodModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-modal overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-              <h2 className="text-lg font-bold text-gray-900">Add Period</h2>
-              <button onClick={() => setShowPeriodModal(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleCreatePeriod} className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Period Name</label>
-                <input required type="text" value={periodData.name} onChange={e => setPeriodData({...periodData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Period 1, Lunch Break" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
-                  <input required type="time" value={periodData.startTime} onChange={e => setPeriodData({...periodData, startTime: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">End Time</label>
-                  <input required type="time" value={periodData.endTime} onChange={e => setPeriodData({...periodData, endTime: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-                </div>
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Create Period</button>
-            </form>
+      <ModalShell
+        isOpen={showPeriodModal}
+        onClose={() => setShowPeriodModal(false)}
+        title="Add Period"
+        size="sm"
+      >
+        <form onSubmit={handleCreatePeriod} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Period Name</label>
+            <input required type="text" value={periodData.name} onChange={e => setPeriodData({...periodData, name: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" placeholder="e.g. Period 1, Lunch Break" />
           </div>
-        </div>,
-        document.body
-      )}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">Start Time</label>
+              <input required type="time" value={periodData.startTime} onChange={e => setPeriodData({...periodData, startTime: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">End Time</label>
+              <input required type="time" value={periodData.endTime} onChange={e => setPeriodData({...periodData, endTime: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+          </div>
+          <Button type="submit" className="w-full">Create Period</Button>
+        </form>
+      </ModalShell>
 
       {/* EDIT PERIOD MODAL */}
-      {showEditPeriodModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col max-h-modal overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-              <h2 className="text-lg font-bold text-gray-900">Edit Period</h2>
-              <button onClick={() => setShowEditPeriodModal(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleEditPeriod} className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Period Name</label>
-                <input required type="text" value={periodData.name} onChange={e => setPeriodData({...periodData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
-                  <input required type="time" value={periodData.startTime} onChange={e => setPeriodData({...periodData, startTime: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">End Time</label>
-                  <input required type="time" value={periodData.endTime} onChange={e => setPeriodData({...periodData, endTime: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-                </div>
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Save Changes</button>
-            </form>
+      <ModalShell
+        isOpen={Boolean(showEditPeriodModal)}
+        onClose={() => setShowEditPeriodModal(null)}
+        title="Edit Period"
+        size="sm"
+      >
+        <form onSubmit={handleEditPeriod} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Period Name</label>
+            <input required type="text" value={periodData.name} onChange={e => setPeriodData({...periodData, name: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
           </div>
-        </div>,
-        document.body
-      )}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">Start Time</label>
+              <input required type="time" value={periodData.startTime} onChange={e => setPeriodData({...periodData, startTime: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">End Time</label>
+              <input required type="time" value={periodData.endTime} onChange={e => setPeriodData({...periodData, endTime: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+          </div>
+          <Button type="submit" className="w-full">Save Changes</Button>
+        </form>
+      </ModalShell>
 
       {/* Delete Confirm Modal */}
       <ConfirmDialog

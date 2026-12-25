@@ -168,8 +168,22 @@
    * 4. Typography Tokens
    * ------------------------------------------------------------------------- */
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Montserrat', sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+  /* Warm Campus / Editorial Ink Semantic Surfaces & Borders */
+  --color-canvas: #f7f5f0;
+  --color-rail: #f1eee7;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #faf9f5;
+  --color-surface-muted: #ede9df;
+  --color-ink: #16181d;
+  --color-ink-secondary: #4a4f59;
+  --color-ink-muted: #6c717d;
+  --color-ink-subtle: #9499a6;
+  --color-hairline: #e5e0d5;
+  --color-hairline-strong: #d3ccbd;
 
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.875rem;
@@ -257,6 +271,9 @@
   --shadow-xl: 0 12px 32px -8px rgb(0 0 0 / 0.15);
   --shadow-card: 0 4px 24px 0 rgb(0 0 0 / 0.03);
   --shadow-card-hover: 0 8px 30px 0 rgb(0 0 0 / 0.06);
+  --shadow-surface: 0 1px 2px 0 rgb(22 24 29 / 0.04);
+  --shadow-elevated: 0 8px 24px -6px rgb(22 24 29 / 0.08), 0 2px 6px -2px rgb(22 24 29 / 0.04);
+  --shadow-popover: 0 16px 36px -10px rgb(22 24 29 / 0.14), 0 0 0 1px rgb(22 24 29 / 0.06);
   --shadow-sidebar: 4px 0 24px 0 rgb(0 0 0 / 0.02);
   --shadow-sticky-col: 2px 0 5px -2px rgb(0 0 0 / 0.02);
   --shadow-modal: var(--shadow-xl);
@@ -334,20 +351,20 @@
    * 11. Semantic Surface, Text, Border & Status Tokens
    * ------------------------------------------------------------------------- */
   --color-default-theme: #3b82f6;
-  --color-bg-canvas: var(--color-gray-50);
-  --color-bg-surface: var(--color-white);
-  --color-bg-surface-muted: var(--color-gray-100);
-  --color-bg-surface-subtle: var(--color-gray-50);
+  --color-bg-canvas: var(--color-canvas);
+  --color-bg-surface: var(--color-surface);
+  --color-bg-surface-muted: var(--color-surface-muted);
+  --color-bg-surface-subtle: var(--color-surface-subtle);
 
-  --color-text-primary: var(--color-gray-900);
-  --color-text-secondary: var(--color-gray-600);
-  --color-text-muted: var(--color-gray-500);
-  --color-text-subtle: var(--color-gray-400);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-ink-secondary);
+  --color-text-muted: var(--color-ink-muted);
+  --color-text-subtle: var(--color-ink-subtle);
   --color-text-inverse: var(--color-white);
 
-  --color-border-default: var(--color-gray-200);
-  --color-border-subtle: var(--color-gray-100);
-  --color-border-strong: var(--color-gray-300);
+  --color-border-default: var(--color-hairline);
+  --color-border-subtle: var(--color-surface-muted);
+  --color-border-strong: var(--color-hairline-strong);
 
   --color-primary: var(--color-blue-600);
   --color-primary-hover: var(--color-blue-700);
@@ -385,6 +402,7 @@
    * 13. Layout Dimensions, Constraints, Scales, Opacities & Gradients
    * ------------------------------------------------------------------------- */
   --size-sidebar: 16rem;
+  --size-sidebar-collapsed: 4.75rem;
   --size-navbar: 4rem;
   --size-input-h: 2.5rem;
   --size-container-auth: 80rem;
@@ -782,4 +800,15 @@
 
 @utility filter-auth-logo {
   filter: var(--filter-auth-logo);
+}
+
+@utility bg-campus-paper {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(at 14% 0%, color-mix(in srgb, var(--color-blue-500) 4%, transparent) 0px, transparent 52%),
+    radial-gradient(at 88% 8%, color-mix(in srgb, var(--color-blue-500) 3%, transparent) 0px, transparent 48%);
+}
+
+@utility tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

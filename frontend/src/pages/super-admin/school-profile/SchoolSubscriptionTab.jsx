@@ -3,12 +3,19 @@ import { Clock, Play, Pause, XCircle, Settings, X, Calendar, Edit2, Activity, Lo
 import api from '../../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog';
+import FoldToggle from '../../../components/ui/FoldToggle';
 
 export default function SchoolSubscriptionTab({ schoolId }) {
+  const HISTORY_FOLD_COUNT = 5;
+  const OVERRIDE_FOLD_COUNT = 5;
   const [loading, setLoading] = useState(true);
   const [history, setHistory] = useState([]);
   const [overrides, setOverrides] = useState([]);
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+  const [isOverridesExpanded, setIsOverridesExpanded] = useState(false);
   const [diagnostics, setDiagnostics] = useState(null);
+  const [archiveOverrideId, setArchiveOverrideId] = useState(null);
   
   // Modals state
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -92,14 +99,20 @@ export default function SchoolSubscriptionTab({ schoolId }) {
     }
   };
 
-  const handleArchiveOverride = async (id) => {
-    if (!window.confirm('Archive this override?')) return;
+  const handleArchiveOverride = (id) => {
+    setArchiveOverrideId(id);
+  };
+
+  const confirmArchiveOverride = async () => {
+    if (!archiveOverrideId) return;
     try {
-      await api.put(`/subscriptions/overrides/${id}/archive`);
+      await api.put(`/subscriptions/overrides/${archiveOverrideId}/archive`);
       toast.success('Override archived');
       fetchData();
     } catch {
       toast.error('Failed to archive override');
+    } finally {
+      setArchiveOverrideId(null);
     }
   };
 
@@ -181,7 +194,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
           <div className="p-6 relative">
             <div className="absolute left-9 top-6 bottom-6 w-0.5 bg-gray-100"></div>
             <div className="space-y-6">
-              {history.map((sub) => (
+              {(isHistoryExpanded ? history : history.slice(0, HISTORY_FOLD_COUNT)).map((sub) => (
                 <div key={sub.id} className="relative flex items-start group">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10 border-2 border-white ${sub.status === 'ACTIVE' ? 'bg-green-500' : sub.status === 'CANCELLED' ? 'bg-red-500' : 'bg-gray-400'}`}>
                     <span className="w-2 h-2 bg-white rounded-full"></span>
@@ -203,6 +216,14 @@ export default function SchoolSubscriptionTab({ schoolId }) {
               ))}
               {history.length === 0 && <p className="text-gray-400 text-sm italic pl-8">No history recorded.</p>}
             </div>
+            <FoldToggle
+              isExpanded={isHistoryExpanded}
+              onToggle={() => setIsHistoryExpanded((prev) => !prev)}
+              totalCount={history.length}
+              visibleCount={HISTORY_FOLD_COUNT}
+              noun="records"
+              className="mt-5"
+            />
           </div>
         </div>
 
@@ -214,7 +235,7 @@ export default function SchoolSubscriptionTab({ schoolId }) {
           </div>
           <div className="p-0">
             <ResponsiveTable
-              data={overrides}
+              data={isOverridesExpanded ? overrides : overrides.slice(0, OVERRIDE_FOLD_COUNT)}
               keyExtractor={(o) => o.id}
               emptyMessage="No specific overrides configured."
               columns={[
@@ -249,6 +270,14 @@ export default function SchoolSubscriptionTab({ schoolId }) {
                   )
                 }
               ]}
+            />
+            <FoldToggle
+              isExpanded={isOverridesExpanded}
+              onToggle={() => setIsOverridesExpanded((prev) => !prev)}
+              totalCount={overrides.length}
+              visibleCount={OVERRIDE_FOLD_COUNT}
+              noun="overrides"
+              className="pb-4 px-4 mt-0"
             />
           </div>
         </div>
@@ -410,6 +439,15 @@ export default function SchoolSubscriptionTab({ schoolId }) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(archiveOverrideId)}
+        title="Archive Override"
+        message="Archive this override?"
+        confirmText="Archive"
+        onConfirm={confirmArchiveOverride}
+        onCancel={() => setArchiveOverrideId(null)}
+      />
     </div>
   );
 }

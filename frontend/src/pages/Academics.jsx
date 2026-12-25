@@ -3,7 +3,14 @@ import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { BookOpen, Plus, Users, X, Trash2 } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import ModalShell from '../components/ui/ModalShell';
+import EmptyState from '../components/ui/EmptyState';
+import FoldToggle from '../components/ui/FoldToggle';
+import { CardGridSkeleton } from '../components/ui/Skeleton';
+import { BookOpen, Plus, Users, Trash2 } from 'lucide-react';
 
 export default function Academics() {
   const { user } = useAuthStore();
@@ -12,6 +19,12 @@ export default function Academics() {
   const [loading, setLoading] = useState(true);
 
   // Section Expansion State
+  const SUBJECT_FOLD_COUNT = 6;
+  const CLASS_FOLD_COUNT = 6;
+  const STUDENT_FOLD_COUNT = 8;
+  const [isSubjectsExpanded, setIsSubjectsExpanded] = useState(false);
+  const [isClassesExpanded, setIsClassesExpanded] = useState(false);
+  const [showAllSectionStudents, setShowAllSectionStudents] = useState(false);
   const [expandedSection, setExpandedSection] = useState(null);
   const [sectionStudents, setSectionStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
@@ -60,6 +73,7 @@ export default function Academics() {
   }, [user]);
 
   const handleSectionClick = async (sectionId) => {
+    setShowAllSectionStudents(false);
     if (expandedSection === sectionId) {
       sectionReqIdRef.current += 1;
       setExpandedSection(null);
@@ -163,99 +177,104 @@ export default function Academics() {
     }
   };
 
+  const subjectMap = new Map();
+  timetable.forEach(entry => {
+    if (!subjectMap.has(entry.subject.id)) {
+      subjectMap.set(entry.subject.id, {
+        name: entry.subject.name,
+        teachers: new Set()
+      });
+    }
+    subjectMap.get(entry.subject.id).teachers.add(entry.teacher.user.name);
+  });
+  const subjectEntries = Array.from(subjectMap.entries());
+  const visibleSubjects = isSubjectsExpanded
+    ? subjectEntries
+    : subjectEntries.slice(0, SUBJECT_FOLD_COUNT);
+
+  const visibleClassesPool = classes.filter(cls => {
+    if (user?.role === 'TEACHER') {
+      return cls.sections?.some(sec => sec.teacherAssignments?.some(ta => ta.teacher?.user?.id === user?.id));
+    }
+    return true;
+  });
+  const visibleClasses = isClassesExpanded
+    ? visibleClassesPool
+    : visibleClassesPool.slice(0, CLASS_FOLD_COUNT);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center">
-          <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mr-4 shadow-sm border border-blue-200/50">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Academics</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Manage classes, sections, and subjects</p>
-          </div>
-        </div>
-        
-        {user?.role === 'ADMIN' && (
-          <button 
-            onClick={() => { setClassName(''); setShowClassModal(true); }}
-            className="flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-medium text-sm"
-          >
-            <Plus className="w-4 h-4 mr-2" /> Add Class
-          </button>
-        )}
-      </div>
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <PageHeader
+        title="Academics"
+        subtitle="Manage classes, sections, enrolled students, and assigned subjects."
+        actions={
+          user?.role === 'ADMIN' && (
+            <Button onClick={() => { setClassName(''); setShowClassModal(true); }}>
+              <Plus className="w-4 h-4" /> Add Class
+            </Button>
+          )
+        }
+      />
 
       {loading ? (
-        <div className="flex justify-center p-12">
-          <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-        </div>
+        <CardGridSkeleton count={6} />
       ) : user?.role === 'STUDENT' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {(() => {
-            if (timetable.length === 0) {
-              return (
-                <div className="col-span-full p-12 text-center text-gray-500 bg-white rounded-2xl border border-gray-100">
-                  No subjects or timetable assigned yet.
-                </div>
-              );
-            }
-            
-            // Extract unique subjects and their assigned teachers
-            const subjectMap = new Map();
-            timetable.forEach(entry => {
-              if (!subjectMap.has(entry.subject.id)) {
-                subjectMap.set(entry.subject.id, {
-                  name: entry.subject.name,
-                  teachers: new Set()
-                });
-              }
-              subjectMap.get(entry.subject.id).teachers.add(entry.teacher.user.name);
-            });
-
-            return Array.from(subjectMap.entries()).map(([id, subject]) => (
-              <div key={id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between hover:shadow-md transition-shadow">
-                <div>
-                  <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center mb-4">
-                    <BookOpen className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900">{subject.name}</h3>
-                </div>
-                <div className="mt-4 pt-4 border-t border-gray-50 flex items-start space-x-2">
-                  <Users className="w-4 h-4 text-gray-400 mt-0.5" />
+        timetable.length === 0 ? (
+          <EmptyState
+            icon={BookOpen}
+            title="No subjects assigned yet"
+            description="Your enrolled subjects and teachers will appear here once your timetable is published."
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {visibleSubjects.map(([id, subject]) => (
+                <div key={id} className="bg-surface rounded-2xl border border-hairline p-5 flex flex-col justify-between">
                   <div>
-                    <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Assigned Teachers</p>
-                    <p className="text-sm font-medium text-gray-700">{Array.from(subject.teachers).join(', ')}</p>
+                    <div className="w-10 h-10 bg-blue-50 border border-blue-200 text-blue-700 rounded-xl flex items-center justify-center mb-4">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-heading text-lg font-bold text-ink">{subject.name}</h3>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-hairline flex items-start space-x-2">
+                    <Users className="w-4 h-4 text-ink-muted mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-2xs text-ink-muted font-semibold uppercase tracking-wider mb-0.5">Assigned Teachers</p>
+                      <p className="text-sm font-medium text-ink-secondary">{Array.from(subject.teachers).join(', ')}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ));
-          })()}
-        </div>
+              ))}
+            </div>
+            <FoldToggle
+              isExpanded={isSubjectsExpanded}
+              onToggle={() => setIsSubjectsExpanded((prev) => !prev)}
+              totalCount={subjectEntries.length}
+              visibleCount={SUBJECT_FOLD_COUNT}
+              noun="subjects"
+            />
+          </div>
+        )
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
-          {classes.filter(cls => {
-            if (user?.role === 'TEACHER') {
-              return cls.sections?.some(sec => sec.teacherAssignments?.some(ta => ta.teacher?.user?.id === user?.id));
-            }
-            return true;
-          }).map(cls => (
-            <div key={cls.id} className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden group hover:shadow-lg transition-all">
-              <div className="p-5 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
+              {visibleClasses.map(cls => (
+            <div key={cls.id} className="bg-surface rounded-2xl border border-hairline overflow-hidden">
+              <div className="px-5 py-4 border-b border-hairline flex justify-between items-center bg-surface-subtle">
                 <div className="flex items-center space-x-2">
-                  <h3 className="text-lg font-bold text-gray-900">Class {cls.name}</h3>
+                  <h3 className="font-heading text-base font-bold text-ink">Class {cls.name}</h3>
                   {user?.role === 'ADMIN' && (
-                    <button onClick={() => { setClassName(cls.name); setShowEditClassModal(cls); }} className="text-blue-500 hover:text-blue-700 text-xs font-medium ml-2">Edit</button>
+                    <button onClick={() => { setClassName(cls.name); setShowEditClassModal(cls); }} className="text-blue-700 hover:text-blue-800 text-xs font-semibold ml-1 cursor-pointer bg-transparent border-0">Edit</button>
                   )}
                 </div>
-                <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">
+                <Badge tone="primary" className="tabular-nums">
                   {cls.sections?.length || 0} Sections
-                </span>
+                </Badge>
               </div>
               
-              <div className="p-5 space-y-3">
+              <div className="p-4 space-y-2.5">
                 {cls.sections?.length === 0 ? (
-                  <p className="text-sm text-gray-400 italic text-center py-4">No sections added yet.</p>
+                  <p className="text-sm text-ink-muted italic text-center py-4">No sections added yet.</p>
                 ) : (
                   cls.sections?.filter(sec => {
                     if (user?.role === 'TEACHER') {
@@ -263,26 +282,26 @@ export default function Academics() {
                     }
                     return true;
                   }).map(sec => (
-                    <div key={sec.id} className="flex flex-col rounded-xl border border-gray-100 hover:border-blue-200 transition-colors overflow-hidden">
+                    <div key={sec.id} className="flex flex-col rounded-xl border border-hairline hover:border-blue-300 transition-colors overflow-hidden">
                       <div 
-                        className={`flex items-center justify-between p-3 cursor-pointer ${expandedSection === sec.id ? 'bg-blue-50/30' : 'hover:bg-blue-50/30'}`}
+                        className={`flex items-center justify-between p-3 cursor-pointer ${expandedSection === sec.id ? 'bg-blue-50/50' : 'hover:bg-surface-subtle'}`}
                         onClick={() => handleSectionClick(sec.id)}
                       >
                         <div className="flex items-center">
-                          <div className="w-8 h-8 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-sm mr-3">
+                          <div className="w-8 h-8 rounded-lg bg-surface-muted border border-hairline text-ink font-heading font-bold text-xs flex items-center justify-center mr-3">
                             {sec.name}
                           </div>
-                          <span className="text-sm font-medium text-gray-700">Section {sec.name}</span>
+                          <span className="text-sm font-semibold text-ink">Section {sec.name}</span>
                         </div>
-                        <div className="flex items-center text-gray-400 text-xs font-medium space-x-3">
+                        <div className="flex items-center text-ink-muted text-xs font-semibold space-x-3 tabular-nums">
                           <span className="flex items-center"><Users className="w-3.5 h-3.5 mr-1" />{sec._count?.students || 0}</span>
                           {user?.role === 'ADMIN' && (
                             <div className="flex items-center space-x-1" onClick={(e) => e.stopPropagation()}>
-                              <button onClick={() => { setSectionName(sec.name); setShowEditSectionModal(sec); }} className="p-1 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors" title="Edit Section">
-                                <BookOpen className="w-4 h-4" />
+                              <button onClick={() => { setSectionName(sec.name); setShowEditSectionModal(sec); }} className="p-1 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors cursor-pointer" title="Edit Section">
+                                <BookOpen className="w-3.5 h-3.5" />
                               </button>
-                              <button onClick={() => handleDeleteClick(sec.id)} className="p-1 hover:text-red-500 hover:bg-red-50 rounded transition-colors" title="Delete Section">
-                                <Trash2 className="w-4 h-4" />
+                              <button onClick={() => handleDeleteClick(sec.id)} className="p-1 hover:text-red-700 hover:bg-red-50 rounded transition-colors cursor-pointer" title="Delete Section">
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           )}
@@ -290,26 +309,36 @@ export default function Academics() {
                       </div>
                       
                       {expandedSection === sec.id && (
-                        <div className="bg-gray-50/50 p-3 border-t border-gray-100">
+                        <div className="bg-surface-subtle p-3 border-t border-hairline">
                           {loadingStudents ? (
                             <div className="flex justify-center py-4">
                               <span className="w-5 h-5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
                             </div>
                           ) : sectionStudents.length === 0 ? (
-                            <p className="text-sm text-gray-500 italic text-center py-2">No students in this section.</p>
+                            <p className="text-xs text-ink-muted italic text-center py-2">No students in this section.</p>
                           ) : (
-                            <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1">
-                              {sectionStudents.map(student => (
-                                <div key={student.id} className="flex justify-between items-center bg-white p-2.5 rounded-lg border border-gray-100 shadow-sm hover:shadow transition-shadow">
-                                  <div className="flex items-center space-x-3">
-                                    <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">
+                            <div className="space-y-2">
+                              {(showAllSectionStudents
+                                ? sectionStudents
+                                : sectionStudents.slice(0, STUDENT_FOLD_COUNT)
+                              ).map(student => (
+                                <div key={student.id} className="flex justify-between items-center bg-surface p-2.5 rounded-xl border border-hairline">
+                                  <div className="flex items-center space-x-2.5">
+                                    <div className="w-7 h-7 rounded-full bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs font-bold">
                                       {student.user.name.charAt(0).toUpperCase()}
                                     </div>
-                                    <span className="text-sm font-medium text-gray-800">{student.user.name}</span>
+                                    <span className="text-sm font-medium text-ink">{student.user.name}</span>
                                   </div>
-                                  <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-md">{student.user.erpId}</span>
+                                  <span className="text-xs font-mono font-medium text-ink-muted bg-surface-subtle px-2 py-0.5 rounded-md border border-hairline">{student.user.erpId}</span>
                                 </div>
                               ))}
+                              <FoldToggle
+                                isExpanded={showAllSectionStudents}
+                                onToggle={() => setShowAllSectionStudents((prev) => !prev)}
+                                totalCount={sectionStudents.length}
+                                visibleCount={STUDENT_FOLD_COUNT}
+                                noun="students"
+                              />
                             </div>
                           )}
                         </div>
@@ -321,96 +350,102 @@ export default function Academics() {
                 {user?.role === 'ADMIN' && (
                   <button 
                     onClick={() => { setSectionName(''); setShowSectionModal(cls.id); }}
-                    className="w-full mt-2 py-2 flex items-center justify-center text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100/50"
+                    className="w-full mt-2 py-2 flex items-center justify-center text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-200 cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 mr-1" /> Add Section
+                    <Plus className="w-3.5 h-3.5 mr-1" /> Add Section
                   </button>
                 )}
               </div>
             </div>
           ))}
-          {classes.length === 0 && (
-            <div className="col-span-full p-12 text-center text-gray-500 bg-white rounded-2xl border border-gray-100 border-dashed">
-              No classes found. {user?.role === 'ADMIN' && 'Click "Add Class" to get started.'}
+          {visibleClassesPool.length === 0 && (
+            <div className="col-span-full">
+              <EmptyState
+                icon={BookOpen}
+                title="No classes found"
+                description={user?.role === 'ADMIN' ? 'Add your first class to start organizing sections and timetables.' : 'No classes are available yet.'}
+                action={user?.role === 'ADMIN' && (
+                  <Button onClick={() => { setClassName(''); setShowClassModal(true); }}>
+                    <Plus className="w-4 h-4" /> Add Class
+                  </Button>
+                )}
+              />
             </div>
           )}
-        </div>
+            </div>
+            <FoldToggle
+              isExpanded={isClassesExpanded}
+              onToggle={() => setIsClassesExpanded((prev) => !prev)}
+              totalCount={visibleClassesPool.length}
+              visibleCount={CLASS_FOLD_COUNT}
+              noun="classes"
+            />
+          </div>
       )}
 
       {/* ADD CLASS MODAL */}
-      {showClassModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-gray-900">Add New Class</h2>
-              <button onClick={() => { setShowClassModal(false); setClassName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleCreateClass} className="p-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Class Name</label>
-                <input required type="text" value={className} onChange={e => setClassName(e.target.value)} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. 10, 11, XII" />
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Create Class</button>
-            </form>
+      <ModalShell
+        isOpen={showClassModal}
+        onClose={() => { setShowClassModal(false); setClassName(''); }}
+        title="Add New Class"
+        size="sm"
+      >
+        <form onSubmit={handleCreateClass} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Class Name</label>
+            <input required type="text" value={className} onChange={e => setClassName(e.target.value)} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" placeholder="e.g. 10, 11, XII" />
           </div>
-        </div>
-      )}
+          <Button type="submit" className="w-full">Create Class</Button>
+        </form>
+      </ModalShell>
 
       {/* ADD SECTION MODAL */}
-      {showSectionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-gray-900">Add Section</h2>
-              <button onClick={() => { setShowSectionModal(null); setSectionName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleCreateSection} className="p-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Section Name</label>
-                <input required type="text" value={sectionName} onChange={e => setSectionName(e.target.value)} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. A, B, Science" />
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Create Section</button>
-            </form>
+      <ModalShell
+        isOpen={Boolean(showSectionModal)}
+        onClose={() => { setShowSectionModal(null); setSectionName(''); }}
+        title="Add Section"
+        size="sm"
+      >
+        <form onSubmit={handleCreateSection} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Section Name</label>
+            <input required type="text" value={sectionName} onChange={e => setSectionName(e.target.value)} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" placeholder="e.g. A, B, Science" />
           </div>
-        </div>
-      )}
+          <Button type="submit" className="w-full">Create Section</Button>
+        </form>
+      </ModalShell>
+
       {/* EDIT CLASS MODAL */}
-      {showEditClassModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-gray-900">Edit Class</h2>
-              <button onClick={() => { setShowEditClassModal(null); setClassName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleEditClass} className="p-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Class Name</label>
-                <input required type="text" value={className} onChange={e => setClassName(e.target.value)} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Save Changes</button>
-            </form>
+      <ModalShell
+        isOpen={Boolean(showEditClassModal)}
+        onClose={() => { setShowEditClassModal(null); setClassName(''); }}
+        title="Edit Class"
+        size="sm"
+      >
+        <form onSubmit={handleEditClass} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Class Name</label>
+            <input required type="text" value={className} onChange={e => setClassName(e.target.value)} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
           </div>
-        </div>
-      )}
+          <Button type="submit" className="w-full">Save Changes</Button>
+        </form>
+      </ModalShell>
 
       {/* EDIT SECTION MODAL */}
-      {showEditSectionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-gray-900">Edit Section</h2>
-              <button onClick={() => { setShowEditSectionModal(null); setSectionName(''); }} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5"/></button>
-            </div>
-            <form onSubmit={handleEditSection} className="p-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Section Name</label>
-                <input required type="text" value={sectionName} onChange={e => setSectionName(e.target.value)} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">Save Changes</button>
-            </form>
+      <ModalShell
+        isOpen={Boolean(showEditSectionModal)}
+        onClose={() => { setShowEditSectionModal(null); setSectionName(''); }}
+        title="Edit Section"
+        size="sm"
+      >
+        <form onSubmit={handleEditSection} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Section Name</label>
+            <input required type="text" value={sectionName} onChange={e => setSectionName(e.target.value)} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
           </div>
-        </div>
-      )}
+          <Button type="submit" className="w-full">Save Changes</Button>
+        </form>
+      </ModalShell>
 
       <ConfirmDialog
         isOpen={showDeleteConfirm}

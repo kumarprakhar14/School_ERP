@@ -37,17 +37,17 @@ export const getActivityIcon = (type) => {
       return <Bell className="w-4 h-4 text-purple-600" />;
     case 'FEE_PAID':
     case 'PAYMENT_RECEIVED':
-      return <DollarSign className="w-4 h-4 text-indigo-600" />;
+      return <DollarSign className="w-4 h-4 text-emerald-600" />;
     case 'PAYMENT_PENDING':
       return <Clock className="w-4 h-4 text-amber-600" />;
     case 'PAYMENT_REJECTED':
       return <XCircle className="w-4 h-4 text-red-600" />;
     case 'ATTENDANCE_SUBMITTED':
-      return <CalendarCheck className="w-4 h-4 text-sky-600" />;
+      return <CalendarCheck className="w-4 h-4 text-blue-600" />;
     case 'IMPORT_COMPLETED':
       return <Database className="w-4 h-4 text-amber-600" />;
     default:
-      return <Activity className="w-4 h-4 text-gray-500" />;
+      return <Activity className="w-4 h-4 text-ink-muted" />;
   }
 };
 
@@ -59,24 +59,24 @@ export const getActivityIcon = (type) => {
 export const getActivityBg = (type) => {
   switch (type) {
     case 'STUDENT_ADDED':
-      return 'bg-blue-50 border-blue-100';
+      return 'bg-blue-50 border-blue-200';
     case 'TEACHER_ADDED':
-      return 'bg-emerald-50 border-emerald-100';
+      return 'bg-emerald-50 border-emerald-200';
     case 'NOTICE_PUBLISHED':
-      return 'bg-purple-50 border-purple-100';
+      return 'bg-blue-50 border-blue-200';
     case 'FEE_PAID':
     case 'PAYMENT_RECEIVED':
-      return 'bg-indigo-50 border-indigo-100';
+      return 'bg-emerald-50 border-emerald-200';
     case 'PAYMENT_PENDING':
-      return 'bg-amber-50 border-amber-100';
+      return 'bg-amber-50 border-amber-200';
     case 'PAYMENT_REJECTED':
-      return 'bg-red-50 border-red-100';
+      return 'bg-red-50 border-red-200';
     case 'ATTENDANCE_SUBMITTED':
-      return 'bg-sky-50 border-sky-100';
+      return 'bg-sky-50 border-sky-200';
     case 'IMPORT_COMPLETED':
-      return 'bg-amber-50 border-amber-100';
+      return 'bg-amber-50 border-amber-200';
     default:
-      return 'bg-gray-50 border-gray-100';
+      return 'bg-surface-muted border-hairline';
   }
 };
 

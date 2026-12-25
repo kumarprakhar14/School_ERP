@@ -4,6 +4,10 @@ import academicCalendarApi from '../services/api/academicCalendar';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
 import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import EmptyState from '../components/ui/EmptyState';
 
 const getLocalTodayStr = () => {
   const d = new Date();
@@ -257,33 +261,32 @@ export default function Attendance() {
 
   if (user?.role === 'STUDENT') {
     return (
-      <div className="p-6 text-center text-gray-500">
-        Student Attendance View Coming Soon
+      <div className="max-w-3xl mx-auto">
+        <EmptyState
+          icon={Calendar}
+          title="Student Attendance View Coming Soon"
+          description="Your daily attendance summary is currently visible on your dashboard."
+        />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center">
-        <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mr-4 shadow-sm border border-emerald-200/50">
-          <Calendar className="w-5 h-5" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Daily Attendance</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Mark and view student attendance</p>
-        </div>
-      </div>
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <PageHeader
+        title="Daily Attendance"
+        subtitle="Select a class, section, and date to mark or finalize daily student attendance."
+      />
 
-      <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-end">
+      <div className="bg-surface p-5 rounded-2xl border border-hairline flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-end">
         {user?.role === 'ADMIN' ? (
           <>
             <div className="w-full sm:flex-1 sm:min-w-filter-md">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Class</label>
+              <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Class</label>
               <select 
                 value={selectedClassId} 
                 onChange={e => { setSelectedClassId(e.target.value); setSelectedSectionId(''); clearFetchedAttendance(); }}
-                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
               >
                 <option value="">Select Class</option>
                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -291,15 +294,15 @@ export default function Attendance() {
             </div>
             
             <div className="w-full sm:flex-1 sm:min-w-filter-md">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Section</label>
+              <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Section</label>
               <select 
                 value={selectedSectionId} 
                 onChange={e => { setSelectedSectionId(e.target.value); clearFetchedAttendance(); }}
                 disabled={!selectedClassId}
-                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white disabled:opacity-50"
+                className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none disabled:opacity-50"
               >
                 <option value="">Select Section</option>
-                {classes.find(c => c.id === selectedClassId)?.sections.map(s => (
+                {(classes.find(c => c.id === selectedClassId)?.sections || []).map(s => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
@@ -307,40 +310,42 @@ export default function Attendance() {
           </>
         ) : user?.role === 'TEACHER' ? (
           <div className="w-full sm:flex-1 sm:min-w-filter-lg">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Assigned Classes</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Assigned Classes</label>
             <select 
               value={selectedSectionId} 
               onChange={e => {
                 const sectionId = e.target.value;
                 setSelectedSectionId(sectionId);
                 clearFetchedAttendance();
-                // Auto set selectedClassId so handleFetchStudents works
-                const cls = classes.find(c => c.sections.some(s => s.id === sectionId));
+                const cls = classes.find(c => c.sections?.some(s => s.id === sectionId));
                 setSelectedClassId(cls ? cls.id : '');
               }}
-              className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+              className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
             >
               <option value="">Select Assigned Section...</option>
               {(() => {
-                // Fix timezone by adding T00:00:00 to avoid UTC midnight shifting day backwards
                 const dayName = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][new Date(date + 'T00:00:00').getDay()];
                 const todaysEntries = teacherTimetable.filter(t => t.dayOfWeek === dayName);
                 
                 const optionsMap = new Map();
                 
-                // Add directly assigned sections (Class Teacher)
                 classes.forEach(c => {
-                  c.sections.forEach(s => {
-                    if (s.teacherAssignments && s.teacherAssignments.some(ta => ta.teacher?.user?.id === user.id)) {
+                  (c.sections || []).forEach(s => {
+                    if (s.teacherAssignments && s.teacherAssignments.some(ta => ta.teacher?.user?.id === user?.id)) {
                       optionsMap.set(s.id, `${c.name} - Section ${s.name} (Class Teacher)`);
                     }
                   });
                 });
                 
-                // Add sections from today's timetable
                 todaysEntries.forEach(entry => {
                   if (!optionsMap.has(entry.sectionId)) {
-                    optionsMap.set(entry.sectionId, `${entry.section.class.name} - Section ${entry.section.name} (${entry.subject.name})`);
+                    const clsName = entry.class?.name || entry.section?.class?.name || 'Class';
+                    const secName = entry.section?.name || '';
+                    const subName = entry.subject?.name || '';
+                    const label = secName
+                      ? `${clsName} - Section ${secName}${subName ? ` (${subName})` : ''}`
+                      : `${clsName}${subName ? ` (${subName})` : ''}`;
+                    optionsMap.set(entry.sectionId, label);
                   }
                 });
                 
@@ -353,33 +358,35 @@ export default function Attendance() {
         ) : null}
 
         <div className="w-full sm:flex-1 sm:min-w-filter-md">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+          <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Date</label>
           <input 
             type="date" 
             max={getLocalTodayStr()}
             value={date} 
             onChange={e => { setDate(e.target.value); clearFetchedAttendance(); }}
-            className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+            className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
           />
         </div>
 
-        <button 
+        <Button
           onClick={handleFetchStudents}
-          disabled={!selectedClassId || loading || (classes.find(c => c.id === selectedClassId)?.sections?.length > 0 && !selectedSectionId)}
-          className="w-full sm:w-auto px-6 py-2.5 bg-gray-900 text-white rounded-xl font-medium hover:bg-gray-800 transition-colors disabled:opacity-50 flex items-center justify-center"
+          loading={loading}
+          disabled={!selectedClassId || (classes.find(c => c.id === selectedClassId)?.sections?.length > 0 && !selectedSectionId)}
+          className="w-full sm:w-auto"
         >
-          {loading ? 'Loading...' : <><Search className="w-4 h-4 mr-2"/> Fetch List</>}
-        </button>
+          {!loading && <Search className="w-4 h-4" />}
+          {loading ? 'Loading...' : 'Fetch List'}
+        </Button>
       </div>
 
       {isNonWorkingDay && (
         <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
           calendarStatus.status === 'VACATION'
-            ? 'bg-blue-50 border-blue-200 text-blue-800'
-            : 'bg-red-50 border-red-200 text-red-800'
+            ? 'bg-blue-50 border-blue-200 text-blue-900'
+            : 'bg-red-50 border-red-200 text-red-900'
         }`}>
           <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${
-            calendarStatus.status === 'VACATION' ? 'text-blue-600' : 'text-red-600'
+            calendarStatus.status === 'VACATION' ? 'text-blue-700' : 'text-red-700'
           }`} />
           <div className="text-sm">
             <p className="font-semibold">
@@ -394,106 +401,96 @@ export default function Attendance() {
       )}
 
       {students.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
-          <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50/50 gap-4">
-            <h3 className="font-bold text-gray-800">
-              Students ({students.length})
-              {isSaved && <span className="ml-3 text-xs font-bold text-white bg-blue-500 px-2 py-1 rounded">FINAL SAVED</span>}
-              {isLocked && !isSaved && <span className="ml-3 text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded border border-amber-200">LOCKED</span>}
-              {isNonWorkingDay && <span className={`ml-3 text-xs font-bold px-2 py-1 rounded border ${
-                calendarStatus.status === 'VACATION'
-                  ? 'text-blue-700 bg-blue-100 border-blue-200'
-                  : 'text-red-700 bg-red-100 border-red-200'
-              }`}>{calendarStatus.status}</span>}
-            </h3>
-            <div className="space-x-2">
-              <button disabled={isReadOnly} onClick={() => markAll('PRESENT')} className="px-3 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">Mark All Present</button>
-              <button disabled={isReadOnly} onClick={() => markAll('ABSENT')} className="px-3 py-1.5 text-xs font-medium bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">Mark All Absent</button>
+        <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
+          <div className="px-5 py-4 border-b border-hairline flex flex-col sm:flex-row justify-between items-start sm:items-center bg-surface-subtle gap-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="font-heading font-bold text-ink tabular-nums">
+                Students ({students.length})
+              </h3>
+              {isSaved && <Badge tone="primary">Final Saved</Badge>}
+              {isLocked && !isSaved && <Badge tone="warning">Locked</Badge>}
+              {isNonWorkingDay && (
+                <Badge tone={calendarStatus.status === 'VACATION' ? 'primary' : 'danger'}>
+                  {calendarStatus.status}
+                </Badge>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button disabled={isReadOnly} onClick={() => markAll('PRESENT')} className="px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50 cursor-pointer">Mark All Present</button>
+              <button disabled={isReadOnly} onClick={() => markAll('ABSENT')} className="px-3 py-1.5 text-xs font-semibold bg-red-50 text-red-800 border border-red-200 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer">Mark All Absent</button>
             </div>
           </div>
           
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-hairline/70">
             {students.map(s => (
-              <div key={s.userId} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-gray-50/30 transition-colors gap-3">
+              <div key={s.userId} className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-surface-subtle/60 transition-colors gap-3">
                 <div className="flex items-center">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 border border-gray-300 flex items-center justify-center font-bold text-gray-600 mr-4">
+                  <div className="w-9 h-9 rounded-full bg-surface-muted border border-hairline flex items-center justify-center font-heading font-bold text-sm text-ink-secondary mr-3.5 shrink-0">
                     {s.user?.name?.charAt(0) || 'S'}
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">{s.user?.name}</p>
-                    <p className="text-xs text-gray-500 font-mono mt-0.5">{s.user?.erpId}</p>
+                    <p className="font-semibold text-sm text-ink">{s.user?.name}</p>
+                    <p className="text-xs text-ink-muted font-mono mt-0.5">{s.user?.erpId}</p>
                   </div>
                 </div>
                 
-                <div className="flex bg-gray-100 p-1 rounded-xl">
+                <div className="inline-flex bg-surface-muted border border-hairline p-1 rounded-xl self-start sm:self-auto">
                   <button 
                     onClick={() => updateRecord(s.userId, 'PRESENT')}
                     disabled={isReadOnly}
-                    className={`flex items-center px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       attendanceRecords[s.userId] === 'PRESENT' 
-                        ? 'bg-white text-emerald-600 shadow-sm border border-emerald-100' 
-                        : 'text-gray-500 hover:text-gray-700'
+                        ? 'bg-surface text-emerald-700 shadow-surface' 
+                        : 'text-ink-muted hover:text-ink'
                     } disabled:opacity-60`}
                   >
-                    <CheckCircle2 className="w-4 h-4 mr-1.5" /> Present
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> Present
                   </button>
                   <button 
                     onClick={() => updateRecord(s.userId, 'ABSENT')}
                     disabled={isReadOnly}
-                    className={`flex items-center px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       attendanceRecords[s.userId] === 'ABSENT' 
-                        ? 'bg-white text-red-600 shadow-sm border border-red-100' 
-                        : 'text-gray-500 hover:text-gray-700'
+                        ? 'bg-surface text-red-700 shadow-surface' 
+                        : 'text-ink-muted hover:text-ink'
                     } disabled:opacity-60`}
                   >
-                    <XCircle className="w-4 h-4 mr-1.5" /> Absent
+                    <XCircle className="w-3.5 h-3.5 mr-1.5" /> Absent
                   </button>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="p-4 border-t border-gray-100 bg-gray-50/50 flex justify-end space-x-3">
+          <div className="px-5 py-4 border-t border-hairline bg-surface-subtle flex flex-wrap justify-end gap-2.5">
             {!isLocked && !isSaved && (
-              <button 
-                onClick={() => handleSave(false)}
-                disabled={saving || checkingCalendar || isReadOnly}
-                className="px-6 py-2.5 bg-gray-600 text-white rounded-xl font-medium hover:bg-gray-700 transition-colors disabled:opacity-70 shadow-sm"
-              >
-                {saving ? 'Saving...' : 'Save Temp'}
-              </button>
+              <Button variant="secondary" onClick={() => handleSave(false)} disabled={saving || checkingCalendar || isReadOnly}>
+                {saving ? 'Saving...' : 'Save Draft'}
+              </Button>
             )}
             {!isLocked && !isSaved && (
-              <button 
+              <Button
                 onClick={() => handleSave(true)}
                 disabled={saving || checkingCalendar || isReadOnly}
-                className="px-6 py-2.5 bg-amber-600 text-white rounded-xl font-medium hover:bg-amber-700 transition-colors shadow-sm shadow-amber-600/20 disabled:opacity-70"
+                className="bg-amber-600 hover:bg-amber-700"
               >
                 Lock Attendance
-              </button>
+              </Button>
             )}
             {isLocked && !isSaved && (
               <>
-                <button 
-                  onClick={() => handleStateUpdate('unlock', 'Attendance Unlocked!')}
-                  disabled={saving}
-                  className="px-6 py-2.5 bg-gray-600 text-white rounded-xl font-medium hover:bg-gray-700 transition-colors shadow-sm disabled:opacity-70"
-                >
+                <Button variant="secondary" onClick={() => handleStateUpdate('unlock', 'Attendance Unlocked!')} disabled={saving}>
                   Unlock
-                </button>
-                <button 
-                  onClick={() => handleStateUpdate('save', 'Attendance Finalized!')}
-                  disabled={saving || checkingCalendar || isNonWorkingDay}
-                  className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20 disabled:opacity-70"
-                >
+                </Button>
+                <Button onClick={() => handleStateUpdate('save', 'Attendance Finalized!')} disabled={saving || checkingCalendar || isNonWorkingDay}>
                   Final Save
-                </button>
+                </Button>
               </>
             )}
             {isSaved && (
-              <button disabled className="px-6 py-2.5 bg-gray-400 text-white rounded-xl font-medium cursor-not-allowed">
+              <Button variant="secondary" disabled>
                 Permanently Saved
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -3,6 +3,163 @@ import { FEATURES } from '../config/features.js';
 import { loadFeatureContext } from './featureContextLoader.js';
 import { isFeatureEnabled } from './userQuotaService.js';
 
+const MONTH_NAMES = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function buildAdminActivities({ rawUsers, rawNotices, rawPayments, rawAttendance }) {
+  const mergedActivities = [];
+
+  const userMinuteGroups = {};
+  rawUsers.forEach(u => {
+    const minStr = u.createdAt.toISOString().substring(0, 16);
+    if (!userMinuteGroups[minStr]) userMinuteGroups[minStr] = [];
+    userMinuteGroups[minStr].push(u);
+  });
+
+  Object.keys(userMinuteGroups).forEach(minStr => {
+    const usersInMin = userMinuteGroups[minStr];
+    const timestamp = new Date(minStr + ":00Z");
+
+    if (usersInMin.length >= 5) {
+      const roleCounts = { STUDENT: 0, TEACHER: 0 };
+      usersInMin.forEach(u => roleCounts[u.role]++);
+
+      let desc = `Bulk import completed successfully: `;
+      if (roleCounts.STUDENT > 0 && roleCounts.TEACHER > 0) {
+        desc += `${roleCounts.STUDENT} students and ${roleCounts.TEACHER} teachers imported`;
+      } else if (roleCounts.STUDENT > 0) {
+        desc += `${roleCounts.STUDENT} students imported`;
+      } else {
+        desc += `${roleCounts.TEACHER} teachers imported`;
+      }
+
+      mergedActivities.push({
+        id: `import-${minStr}`,
+        type: 'IMPORT_COMPLETED',
+        description: desc,
+        timestamp
+      });
+    } else {
+      usersInMin.forEach(u => {
+        mergedActivities.push({
+          id: `user-${u.erpId}`,
+          type: u.role === 'STUDENT' ? 'STUDENT_ADDED' : 'TEACHER_ADDED',
+          description: u.role === 'STUDENT'
+            ? `New student added: ${u.name} (${u.erpId})`
+            : `New teacher added: ${u.name} (${u.erpId})`,
+          timestamp: u.createdAt
+        });
+      });
+    }
+  });
+
+  rawNotices.forEach((n, idx) => {
+    const audience = n.targetRoles.length > 0 ? n.targetRoles.join(', ') : 'Everyone';
+    mergedActivities.push({
+      id: `notice-${n.id ?? idx}`,
+      type: 'NOTICE_PUBLISHED',
+      description: `Notice published for ${audience}: "${n.title}"`,
+      timestamp: n.createdAt
+    });
+  });
+
+  rawPayments.forEach((p, idx) => {
+    let desc = `Fee payment of ₹${(p.amount / 100).toLocaleString('en-IN')} received from student ${p.invoice?.student?.name} (${p.invoice?.student?.erpId}) for ${MONTH_NAMES[p.invoice?.month]} ${p.invoice?.year}`;
+    let activityType = 'FEE_PAID';
+
+    if (p.status === 'PENDING_VERIFICATION') {
+      desc = `Fee payment of ₹${(p.amount / 100).toLocaleString('en-IN')} verification pending from student ${p.invoice?.student?.name} (${p.invoice?.student?.erpId}) for ${MONTH_NAMES[p.invoice?.month]} ${p.invoice?.year}`;
+      activityType = 'PAYMENT_PENDING';
+    } else if (p.status === 'REJECTED') {
+      desc = `Fee payment of ₹${(p.amount / 100).toLocaleString('en-IN')} rejected from student ${p.invoice?.student?.name} (${p.invoice?.student?.erpId}) for ${MONTH_NAMES[p.invoice?.month]} ${p.invoice?.year}`;
+      activityType = 'PAYMENT_REJECTED';
+    }
+
+    mergedActivities.push({
+      id: `payment-${p.id ?? idx}`,
+      type: activityType,
+      description: desc,
+      timestamp: p.paidAt
+    });
+  });
+
+  const attendanceGroups = {};
+  rawAttendance.forEach(a => {
+    const className = a.section?.class?.name || 'Unknown';
+    const sectionName = a.section?.name || '';
+    const classSectionStr = sectionName ? `${className}-${sectionName}` : className;
+    const dateStr = a.date.toISOString().substring(0, 10);
+    const minStr = a.createdAt.toISOString().substring(0, 16);
+    const groupKey = `${classSectionStr}_${dateStr}_${minStr}`;
+
+    if (!attendanceGroups[groupKey]) {
+      attendanceGroups[groupKey] = {
+        classSection: classSectionStr,
+        date: a.date,
+        createdAt: a.createdAt,
+        count: 0
+      };
+    }
+    attendanceGroups[groupKey].count++;
+  });
+
+  Object.keys(attendanceGroups).forEach(key => {
+    const group = attendanceGroups[key];
+    const dateFormatted = new Date(group.date).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    mergedActivities.push({
+      id: `attendance-${key}`,
+      type: 'ATTENDANCE_SUBMITTED',
+      description: `Attendance submitted for Class ${group.classSection} on ${dateFormatted} (${group.count} students marked)`,
+      timestamp: group.createdAt
+    });
+  });
+
+  return mergedActivities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+}
+
+function buildAccountsActivities({ rawPayments, rawInvoices, rawFeeStructures }) {
+  const mergedActivities = [];
+
+  rawPayments.forEach((p, idx) => {
+    let desc = `Payment of ₹${(p.amount / 100).toLocaleString('en-IN')} received for invoice ${p.invoice?.invoiceNumber} (${p.invoice?.student?.name})`;
+    let activityType = 'PAYMENT_RECEIVED';
+
+    if (p.status === 'PENDING_VERIFICATION') {
+      desc = `Payment of ₹${(p.amount / 100).toLocaleString('en-IN')} verification pending for invoice ${p.invoice?.invoiceNumber} (${p.invoice?.student?.name})`;
+      activityType = 'PAYMENT_PENDING';
+    } else if (p.status === 'REJECTED') {
+      desc = `Payment of ₹${(p.amount / 100).toLocaleString('en-IN')} rejected for invoice ${p.invoice?.invoiceNumber} (${p.invoice?.student?.name})`;
+      activityType = 'PAYMENT_REJECTED';
+    }
+
+    mergedActivities.push({
+      id: `payment-${p.id ?? idx}`,
+      type: activityType,
+      description: desc,
+      timestamp: p.paidAt
+    });
+  });
+
+  rawInvoices.forEach((i, idx) => {
+    mergedActivities.push({
+      id: `invoice-${i.id ?? idx}`,
+      type: 'INVOICE_GENERATED',
+      description: `Invoice ${i.invoiceNumber} generated for ${i.student?.name}`,
+      timestamp: i.createdAt
+    });
+  });
+
+  rawFeeStructures.forEach((fs, idx) => {
+    mergedActivities.push({
+      id: `feestructure-${fs.id ?? idx}`,
+      type: 'FEE_STRUCTURE_CREATED',
+      description: `Fee structure "${fs.name}" was created`,
+      timestamp: fs.createdAt
+    });
+  });
+
+  return mergedActivities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+}
+
 class DashboardService {
   async getAdminDashboardStats(schoolId) {
     // 1. Fetch core counts and feature context
@@ -310,117 +467,12 @@ class DashboardService {
         : Promise.resolve([])
     ]);
 
-    const mergedActivities = [];
-
-    const userMinuteGroups = {};
-    rawUsers.forEach(u => {
-      const minStr = u.createdAt.toISOString().substring(0, 16);
-      if (!userMinuteGroups[minStr]) userMinuteGroups[minStr] = [];
-      userMinuteGroups[minStr].push(u);
-    });
-
-    Object.keys(userMinuteGroups).forEach(minStr => {
-      const usersInMin = userMinuteGroups[minStr];
-      const timestamp = new Date(minStr + ":00Z");
-      
-      if (usersInMin.length >= 5) {
-        const roleCounts = { STUDENT: 0, TEACHER: 0 };
-        usersInMin.forEach(u => roleCounts[u.role]++);
-        
-        let desc = `Bulk import completed successfully: `;
-        if (roleCounts.STUDENT > 0 && roleCounts.TEACHER > 0) {
-          desc += `${roleCounts.STUDENT} students and ${roleCounts.TEACHER} teachers imported`;
-        } else if (roleCounts.STUDENT > 0) {
-          desc += `${roleCounts.STUDENT} students imported`;
-        } else {
-          desc += `${roleCounts.TEACHER} teachers imported`;
-        }
-        
-        mergedActivities.push({
-          id: `import-${minStr}`,
-          type: 'IMPORT_COMPLETED',
-          description: desc,
-          timestamp
-        });
-      } else {
-        usersInMin.forEach(u => {
-          mergedActivities.push({
-            id: `user-${u.erpId}`,
-            type: u.role === 'STUDENT' ? 'STUDENT_ADDED' : 'TEACHER_ADDED',
-            description: u.role === 'STUDENT' 
-              ? `New student added: ${u.name} (${u.erpId})` 
-              : `New teacher added: ${u.name} (${u.erpId})`,
-            timestamp: u.createdAt
-          });
-        });
-      }
-    });
-
-    rawNotices.forEach((n, idx) => {
-      const audience = n.targetRoles.length > 0 ? n.targetRoles.join(', ') : 'Everyone';
-      mergedActivities.push({
-        id: `notice-${n.id ?? idx}`,
-        type: 'NOTICE_PUBLISHED',
-        description: `Notice published for ${audience}: "${n.title}"`,
-        timestamp: n.createdAt
-      });
-    });
-
-    const monthNames = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    rawPayments.forEach((p, idx) => {
-      let desc = `Fee payment of ₹${(p.amount / 100).toLocaleString('en-IN')} received from student ${p.invoice?.student?.name} (${p.invoice?.student?.erpId}) for ${monthNames[p.invoice?.month]} ${p.invoice?.year}`;
-      let activityType = 'FEE_PAID';
-
-      if (p.status === 'PENDING_VERIFICATION') {
-        desc = `Fee payment of ₹${(p.amount / 100).toLocaleString('en-IN')} verification pending from student ${p.invoice?.student?.name} (${p.invoice?.student?.erpId}) for ${monthNames[p.invoice?.month]} ${p.invoice?.year}`;
-        activityType = 'PAYMENT_PENDING';
-      } else if (p.status === 'REJECTED') {
-        desc = `Fee payment of ₹${(p.amount / 100).toLocaleString('en-IN')} rejected from student ${p.invoice?.student?.name} (${p.invoice?.student?.erpId}) for ${monthNames[p.invoice?.month]} ${p.invoice?.year}`;
-        activityType = 'PAYMENT_REJECTED';
-      }
-
-      mergedActivities.push({
-        id: `payment-${p.id ?? idx}`,
-        type: activityType,
-        description: desc,
-        timestamp: p.paidAt
-      });
-    });
-
-    const attendanceGroups = {};
-    rawAttendance.forEach(a => {
-      const className = a.section?.class?.name || 'Unknown';
-      const sectionName = a.section?.name || '';
-      const classSectionStr = sectionName ? `${className}-${sectionName}` : className;
-      const dateStr = a.date.toISOString().substring(0, 10);
-      const minStr = a.createdAt.toISOString().substring(0, 16);
-      const groupKey = `${classSectionStr}_${dateStr}_${minStr}`;
-      
-      if (!attendanceGroups[groupKey]) {
-        attendanceGroups[groupKey] = {
-          classSection: classSectionStr,
-          date: a.date,
-          createdAt: a.createdAt,
-          count: 0
-        };
-      }
-      attendanceGroups[groupKey].count++;
-    });
-
-    Object.keys(attendanceGroups).forEach(key => {
-      const group = attendanceGroups[key];
-      const dateFormatted = new Date(group.date).toLocaleDateString([], { month: 'short', day: 'numeric' });
-      mergedActivities.push({
-        id: `attendance-${key}`,
-        type: 'ATTENDANCE_SUBMITTED',
-        description: `Attendance submitted for Class ${group.classSection} on ${dateFormatted} (${group.count} students marked)`,
-        timestamp: group.createdAt
-      });
-    });
-
-    const sortedActivities = mergedActivities
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, 15);
+    const sortedActivities = buildAdminActivities({
+      rawUsers,
+      rawNotices,
+      rawPayments,
+      rawAttendance
+    }).slice(0, 15);
 
     return {
       isNewSchool: false,
@@ -646,46 +698,11 @@ class DashboardService {
       })
     ]);
 
-    const mergedActivities = [];
-    rawPayments.forEach((p, idx) => {
-      let desc = `Payment of ₹${(p.amount / 100).toLocaleString('en-IN')} received for invoice ${p.invoice?.invoiceNumber} (${p.invoice?.student?.name})`;
-      let activityType = 'PAYMENT_RECEIVED';
-
-      if (p.status === 'PENDING_VERIFICATION') {
-        desc = `Payment of ₹${(p.amount / 100).toLocaleString('en-IN')} verification pending for invoice ${p.invoice?.invoiceNumber} (${p.invoice?.student?.name})`;
-        activityType = 'PAYMENT_PENDING';
-      } else if (p.status === 'REJECTED') {
-        desc = `Payment of ₹${(p.amount / 100).toLocaleString('en-IN')} rejected for invoice ${p.invoice?.invoiceNumber} (${p.invoice?.student?.name})`;
-        activityType = 'PAYMENT_REJECTED';
-      }
-
-      mergedActivities.push({
-        id: `payment-${p.id ?? idx}`,
-        type: activityType,
-        description: desc,
-        timestamp: p.paidAt
-      });
-    });
-
-    rawInvoices.forEach((i, idx) => {
-      mergedActivities.push({
-        id: `invoice-${i.id ?? idx}`,
-        type: 'INVOICE_GENERATED',
-        description: `Invoice ${i.invoiceNumber} generated for ${i.student?.name}`,
-        timestamp: i.createdAt
-      });
-    });
-
-    rawFeeStructures.forEach((fs, idx) => {
-      mergedActivities.push({
-        id: `feestructure-${fs.id ?? idx}`,
-        type: 'FEE_STRUCTURE_CREATED',
-        description: `Fee structure "${fs.name}" was created`,
-        timestamp: fs.createdAt
-      });
-    });
-
-    const recentActivity = mergedActivities.sort((a, b) => b.timestamp - a.timestamp).slice(0, 15);
+    const recentActivity = buildAccountsActivities({
+      rawPayments,
+      rawInvoices,
+      rawFeeStructures
+    }).slice(0, 15);
 
     // 6. Notices
     const notices = await prisma.notice.findMany({
@@ -737,6 +754,95 @@ class DashboardService {
         overdueAmount: totalOverdue
       },
       collectionTrend
+    };
+  }
+
+  async getDashboardActivities(schoolId, role, { page = 1, limit = 15 } = {}) {
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 15));
+    const skip = (safePage - 1) * safeLimit;
+    const needed = skip + safeLimit;
+
+    const featureContext = await loadFeatureContext(schoolId);
+    const attendanceEnabled = isFeatureEnabled(featureContext, FEATURES.ATTENDANCE);
+    const feesEnabled = isFeatureEnabled(featureContext, FEATURES.FEES);
+    const noticesEnabled = isFeatureEnabled(featureContext, FEATURES.NOTICES);
+
+    let sortedActivities = [];
+
+    if (role === 'ADMIN') {
+      const entityTake = Math.min(500, needed + 30);
+      const attendanceTake = Math.min(1000, needed * 5 + 60);
+
+      const [rawUsers, rawNotices, rawPayments, rawAttendance] = await Promise.all([
+        prisma.user.findMany({
+          where: { schoolId, role: { in: ['STUDENT', 'TEACHER'] } },
+          select: { name: true, role: true, erpId: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: entityTake
+        }),
+        noticesEnabled
+          ? prisma.notice.findMany({
+              where: { schoolId, isArchived: false },
+              select: { id: true, title: true, targetRoles: true, createdAt: true },
+              orderBy: { createdAt: 'desc' },
+              take: entityTake
+            })
+          : Promise.resolve([]),
+        feesEnabled
+          ? prisma.payment.findMany({
+              where: { schoolId },
+              select: { id: true, status: true, amount: true, paidAt: true, invoice: { select: { month: true, year: true, student: { select: { name: true, erpId: true } } } } },
+              orderBy: { paidAt: 'desc' },
+              take: entityTake
+            })
+          : Promise.resolve([]),
+        attendanceEnabled
+          ? prisma.attendance.findMany({
+              where: { section: { class: { schoolId } } },
+              select: { createdAt: true, date: true, section: { select: { name: true, class: { select: { name: true } } } } },
+              orderBy: { createdAt: 'desc' },
+              take: attendanceTake
+            })
+          : Promise.resolve([])
+      ]);
+
+      sortedActivities = buildAdminActivities({ rawUsers, rawNotices, rawPayments, rawAttendance });
+    } else if (role === 'ACCOUNTS') {
+      if (!feesEnabled) {
+        return { data: [], pagination: { page: safePage, limit: safeLimit, total: 0, totalPages: 0 } };
+      }
+
+      const entityTake = Math.min(500, needed + 30);
+      const [rawPayments, rawInvoices, rawFeeStructures] = await Promise.all([
+        prisma.payment.findMany({
+          where: { schoolId },
+          select: { id: true, status: true, amount: true, paidAt: true, invoice: { select: { invoiceNumber: true, student: { select: { name: true } } } } },
+          orderBy: { paidAt: 'desc' },
+          take: entityTake
+        }),
+        prisma.feeInvoice.findMany({
+          where: { schoolId },
+          select: { id: true, invoiceNumber: true, createdAt: true, student: { select: { name: true } } },
+          orderBy: { createdAt: 'desc' },
+          take: entityTake
+        }),
+        prisma.feeStructure.findMany({
+          where: { schoolId },
+          select: { id: true, name: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: Math.min(100, needed + 10)
+        })
+      ]);
+
+      sortedActivities = buildAccountsActivities({ rawPayments, rawInvoices, rawFeeStructures });
+    }
+
+    const total = sortedActivities.length;
+    const totalPages = Math.ceil(total / safeLimit);
+    return {
+      data: sortedActivities.slice(skip, skip + safeLimit),
+      pagination: { page: safePage, limit: safeLimit, total, totalPages }
     };
   }
 }

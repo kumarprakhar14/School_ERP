@@ -217,3 +217,55 @@ test('getAccountsDashboardStats aggregates via SQL without loading all invoices 
     prisma.user.findUnique = origUserFindUnique;
   }
 });
+
+test('getDashboardActivities paginates merged admin activities cleanly', async () => {
+  const origUserFindMany = prisma.user.findMany;
+  const origNoticeFindMany = prisma.notice.findMany;
+  const origPayFindMany = prisma.payment.findMany;
+  const origAttFindMany = prisma.attendance.findMany;
+  const origSubFindFirst = prisma.schoolSubscription.findFirst;
+  const origOverrideFindMany = prisma.schoolFeatureOverride.findMany;
+  const origGlobalFindMany = prisma.globalFeatureFlag.findMany;
+  const origFeatureFindMany = prisma.feature.findMany;
+
+  prisma.schoolSubscription.findFirst = async () => ({
+    startsAt: new Date('2025-01-01T00:00:00Z'),
+    expiresAt: new Date('2099-01-01T00:00:00Z'),
+    status: 'ACTIVE',
+    plan: { name: 'Pro', features: [{ featureId: 'f-not', isEnabled: true }] },
+  });
+  prisma.schoolFeatureOverride.findMany = async () => [];
+  prisma.globalFeatureFlag.findMany = async () => [];
+  prisma.feature.findMany = async () => [{ id: 'f-not', key: 'notices', isCore: true, isActive: true }];
+
+  prisma.user.findMany = async () => [
+    { name: 'User 1', role: 'STUDENT', erpId: 'E1', createdAt: new Date('2026-01-05T10:00:00Z') },
+    { name: 'User 2', role: 'TEACHER', erpId: 'E2', createdAt: new Date('2026-01-04T10:00:00Z') },
+  ];
+  prisma.notice.findMany = async () => [
+    { id: 'n-1', title: 'Notice 1', targetRoles: [], createdAt: new Date('2026-01-06T10:00:00Z') },
+  ];
+  prisma.payment.findMany = async () => [];
+  prisma.attendance.findMany = async () => [];
+
+  try {
+    const page1 = await dashboardService.getDashboardActivities('sch-1', 'ADMIN', { page: 1, limit: 2 });
+    assert.equal(page1.data.length, 2);
+    assert.equal(page1.pagination.total, 3);
+    assert.equal(page1.pagination.totalPages, 2);
+    assert.equal(page1.data[0].id, 'notice-n-1');
+
+    const page2 = await dashboardService.getDashboardActivities('sch-1', 'ADMIN', { page: 2, limit: 2 });
+    assert.equal(page2.data.length, 1);
+    assert.equal(page2.data[0].id, 'user-E2');
+  } finally {
+    prisma.user.findMany = origUserFindMany;
+    prisma.notice.findMany = origNoticeFindMany;
+    prisma.payment.findMany = origPayFindMany;
+    prisma.attendance.findMany = origAttFindMany;
+    prisma.schoolSubscription.findFirst = origSubFindFirst;
+    prisma.schoolFeatureOverride.findMany = origOverrideFindMany;
+    prisma.globalFeatureFlag.findMany = origGlobalFindMany;
+    prisma.feature.findMany = origFeatureFindMany;
+  }
+});

@@ -6,6 +6,9 @@ import api from '../lib/api';
 import { toast } from 'sonner';
 import { User, Phone, AlertCircle, School, Shield, Briefcase, BookOpen, Layers, Edit2, Save, Trash2, Camera, Star } from 'lucide-react';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import { DashboardSkeleton } from '../components/ui/Skeleton';
 
 export default function Profile() {
   const { user, fetchProfile, logout } = useAuthStore();
@@ -52,11 +55,7 @@ export default function Profile() {
   }, [editingField]);
 
   if (!user) {
-    return (
-      <div className="flex justify-center p-12">
-        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const handleInputChange = (e) => {
@@ -142,10 +141,10 @@ export default function Profile() {
     const isEditing = editingField === fieldKey;
 
     return (
-      <div className={`flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100`}>
-        {icon && <div className="mr-3 text-gray-400">{icon}</div>}
-        <div className="flex-1">
-          <p className="text-xs text-gray-500 mb-1">{label}</p>
+      <div className="flex items-center text-ink bg-surface-subtle rounded-xl p-3.5 border border-hairline group transition-colors">
+        {icon && <div className="mr-3 text-ink-muted shrink-0">{icon}</div>}
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-ink-muted mb-0.5">{label}</p>
           {isEditing ? (
             <div className="flex items-center">
               <input
@@ -162,14 +161,14 @@ export default function Profile() {
                     setEditingField(null);
                   }
                 }}
-                className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-surface border border-blue-400 rounded-lg px-2.5 py-1 text-sm outline-none focus:ring-2 focus:ring-blue-100"
                 placeholder={`Enter ${label.toLowerCase()}`}
                 autoComplete="off"
               />
             </div>
           ) : (
-            <div className="font-medium flex items-center justify-between">
-              <span>
+            <div className="font-medium text-sm flex items-center justify-between gap-2">
+              <span className={fieldKey === 'erpId' ? 'font-mono' : ''}>
                 {fieldKey === 'password'
                   ? '••••••••'
                   : ((Object.prototype.hasOwnProperty.call(formData, fieldKey) ? formData[fieldKey] : value) || 'Not provided')}
@@ -177,10 +176,10 @@ export default function Profile() {
               {isEditable && isAdmin && (
                 <button 
                   onClick={() => setEditingField(fieldKey)}
-                  className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all"
+                  className="text-blue-700 hover:text-blue-800 p-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
                   title="Edit"
                 >
-                  <Edit2 className="w-4 h-4" />
+                  <Edit2 className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
@@ -191,172 +190,156 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300">
-      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
-        {/* Header Banner */}
-        <div className="h-32 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+    <div className="max-w-4xl mx-auto pb-8">
+      <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
+        {/* Header Accent */}
+        <div className="h-28 bg-blue-600 relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-black/5 to-black/20" />
+        </div>
         
-        <div className="px-8 pb-8 relative">
+        <div className="px-6 sm:px-8 pb-8 relative">
           {/* Profile Picture */}
-          <div className="absolute -top-16 left-8">
+          <div className="absolute -top-14 left-6 sm:left-8">
             <div className="relative group">
-              <div className="w-32 h-32 bg-white rounded-full p-2 shadow-lg">
+              <div className="w-28 h-28 bg-surface rounded-full p-1.5 border border-hairline">
                 <div 
-                  className={`w-full h-full bg-gradient-to-tr from-blue-100 to-indigo-100 rounded-full flex items-center justify-center text-blue-600 overflow-hidden ${previewPicUrl ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
+                  className={`w-full h-full bg-blue-50 rounded-full flex items-center justify-center text-blue-700 overflow-hidden ${previewPicUrl ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
                   onClick={() => previewPicUrl && setShowImageModal(true)}
                 >
                   {previewPicUrl ? (
                     <img src={previewPicUrl} alt="Profile" className="w-full h-full object-cover" />
                   ) : (
-                    <User className="w-12 h-12" />
+                    <User className="w-10 h-10" />
                   )}
                 </div>
               </div>
               
               {isAdmin && (
-                <label className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full shadow-lg cursor-pointer hover:bg-blue-700 transition-colors z-10 border-2 border-white">
-                  <Camera className="w-5 h-5" />
+                <label className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full cursor-pointer hover:bg-blue-700 transition-colors z-10 border-2 border-surface">
+                  <Camera className="w-4 h-4" />
                   <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={isSubmitting} />
                 </label>
               )}
             </div>
           </div>
 
-          <div className="flex sm:justify-end pt-20 sm:pt-4 pb-4 sm:pb-8">
+          <div className="flex sm:justify-end pt-16 sm:pt-4 pb-3 sm:pb-6">
             {!isAdmin ? (
-              <div className="inline-flex items-center px-3 py-2 bg-amber-50 text-amber-700 rounded-xl border border-amber-200 text-xs sm:text-sm font-medium">
-                <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0" />
+              <div className="inline-flex items-center px-3 py-2 bg-amber-50 text-amber-900 rounded-xl border border-amber-200 text-xs font-medium">
+                <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0 text-amber-700" />
                 <span>Please contact your school administrator to update your profile details.</span>
               </div>
             ) : (
               user.isPrimary && (
-                <div className="inline-flex items-center px-3 py-1.5 bg-gradient-to-r from-amber-100 to-yellow-100 text-yellow-800 rounded-full border border-yellow-200 shadow-sm text-xs font-semibold tracking-wide">
-                  <Star className="w-4 h-4 mr-1.5 text-yellow-600 fill-current" />
-                  PRIMARY ADMIN
-                </div>
+                <Badge tone="warning">
+                  <Star className="w-3.5 h-3.5 fill-current" /> Primary Admin
+                </Badge>
               )
             )}
           </div>
 
           {/* User Info */}
-          <div className="mt-2 sm:mt-4">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{user.name}</h1>
-            <p className="text-base sm:text-lg text-gray-500 font-medium capitalize mt-1">
+          <div className="mt-1">
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold text-ink">{user.name}</h1>
+            <p className="text-sm text-ink-muted font-medium capitalize mt-1">
               {user.role.replace('_', ' ')}
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Account Details</h3>
-                <div className="space-y-3">
-                  {renderField('ERP ID', 'erpId', user.erpId, <User className="w-5 h-5" />, false)}
-                  
-                  {user.schoolName && (
-                    <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                      <School className="w-5 h-5 mr-3 text-gray-400" />
-                      <div>
-                        <p className="text-xs text-gray-500 mb-1">School & Code</p>
-                        <p className="font-medium text-gray-800">{user.schoolName} ({user.schoolCode || 'N/A'})</p>
-                      </div>
+          <div className="mt-7 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Account Details</h3>
+              <div className="space-y-3">
+                {renderField('ERP ID', 'erpId', user.erpId, <User className="w-4.5 h-4.5" />, false)}
+                
+                {user.schoolName && (
+                  <div className="flex items-center text-ink bg-surface-subtle rounded-xl p-3.5 border border-hairline">
+                    <School className="w-4.5 h-4.5 mr-3 text-ink-muted shrink-0" />
+                    <div>
+                      <p className="text-xs text-ink-muted mb-0.5">School & Code</p>
+                      <p className="font-medium text-sm text-ink">{user.schoolName} ({user.schoolCode || 'N/A'})</p>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {renderField('Role', 'role', user.role.replace('_', ' '), <Shield className="w-5 h-5" />, false)}
-                </div>
+                {renderField('Role', 'role', user.role.replace('_', ' '), <Shield className="w-4.5 h-4.5" />, false)}
               </div>
             </div>
 
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Contact & Profile</h3>
-                <div className="space-y-3">
-                  {renderField('Name', 'name', user.name, <User className="w-5 h-5" />, true)}
-                  {renderField('Phone / Contact', 'contactDetails', user.contactDetails, <Phone className="w-5 h-5" />, true)}
-                  {isAdmin && renderField('Password', 'password', null, <Shield className="w-5 h-5" />, true, 'password')}
-                  
-                  {user.role === 'TEACHER' && (
-                    <>
-                      {renderField('Designation', 'designation', user.teacherProfile?.designation || 'Teacher', <Briefcase className="w-5 h-5" />, false)}
-                      
-                      <div className="flex items-start text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                        <Layers className="w-5 h-5 mr-3 text-gray-400 mt-1" />
-                        <div>
-                          <p className="text-xs text-gray-500 mb-1">Assigned Sections</p>
-                          <div className="font-medium">
-                            {user.teacherProfile?.teacherAssignments?.length > 0 ? (
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {user.teacherProfile.teacherAssignments.map(ta => (
-                                  <span key={ta.id || ta.section?.id} className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs">
-                                    {ta.section?.class?.name}-{ta.section?.name}
-                                  </span>
-                                ))}
-                              </div>
-                            ) : 'None'}
-                          </div>
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Contact & Profile</h3>
+              <div className="space-y-3">
+                {renderField('Name', 'name', user.name, <User className="w-4.5 h-4.5" />, true)}
+                {renderField('Phone / Contact', 'contactDetails', user.contactDetails, <Phone className="w-4.5 h-4.5" />, true)}
+                {isAdmin && renderField('Password', 'password', null, <Shield className="w-4.5 h-4.5" />, true, 'password')}
+                
+                {user.role === 'TEACHER' && (
+                  <>
+                    {renderField('Designation', 'designation', user.teacherProfile?.designation || 'Teacher', <Briefcase className="w-4.5 h-4.5" />, false)}
+                    
+                    <div className="flex items-start text-ink bg-surface-subtle rounded-xl p-3.5 border border-hairline">
+                      <Layers className="w-4.5 h-4.5 mr-3 text-ink-muted mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-xs text-ink-muted mb-1">Assigned Sections</p>
+                        <div className="font-medium">
+                          {user.teacherProfile?.teacherAssignments?.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {user.teacherProfile.teacherAssignments.map(ta => (
+                                <span key={ta.id || ta.section?.id} className="bg-surface border border-hairline text-ink-secondary px-2 py-0.5 rounded-md text-xs font-medium">
+                                  {ta.section?.class?.name}-{ta.section?.name}
+                                </span>
+                              ))}
+                            </div>
+                          ) : <span className="text-sm text-ink-muted">None</span>}
                         </div>
                       </div>
-                    </>
-                  )}
-
-                  {user.role === 'STUDENT' && (
-                    <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                      <BookOpen className="w-5 h-5 mr-3 text-gray-400" />
-                      <div>
-                        <p className="text-xs text-gray-500 mb-1">Class & Section</p>
-                        <p className="font-medium text-gray-800">
-                          {user.studentProfile?.section ? 
-                            `${user.studentProfile.section.class?.name || 'Unknown'} - ${user.studentProfile.section.name}` : 
-                            'Not assigned'}
-                        </p>
-                      </div>
                     </div>
-                  )}
+                  </>
+                )}
 
-                </div>
+                {user.role === 'STUDENT' && (
+                  <div className="flex items-center text-ink bg-surface-subtle rounded-xl p-3.5 border border-hairline">
+                    <BookOpen className="w-4.5 h-4.5 mr-3 text-ink-muted shrink-0" />
+                    <div>
+                      <p className="text-xs text-ink-muted mb-0.5">Class & Section</p>
+                      <p className="font-medium text-sm text-ink">
+                        {user.studentProfile?.section ? 
+                          `${user.studentProfile.section.class?.name || 'Unknown'} - ${user.studentProfile.section.name}` : 
+                          'Not assigned'}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
           
           {isAdmin && (
-            <div className="mt-12 flex justify-end items-center pt-6 border-t border-gray-100">
-              <button 
-                onClick={handleUpdate}
-                disabled={isSubmitting}
-                className="flex items-center px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-70"
-              >
-                {isSubmitting ? (
-                  <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span>
-                ) : (
-                  <Save className="w-4 h-4 mr-2" />
-                )}
+            <div className="mt-8 flex justify-end items-center pt-5 border-t border-hairline">
+              <Button onClick={handleUpdate} loading={isSubmitting} size="lg">
+                {!isSubmitting && <Save className="w-4 h-4" />}
                 Update Profile
-              </button>
+              </Button>
             </div>
           )}
           
           {isAdmin && !user.isPrimary && (
-            <div className="mt-8 pt-6 border-t border-red-100">
-              <h3 className="text-sm font-bold text-red-600 uppercase tracking-wider mb-4 flex items-center">
-                <AlertCircle className="w-4 h-4 mr-2" /> Danger Zone
+            <div className="mt-8 pt-6 border-t border-red-200">
+              <h3 className="text-xs font-bold text-red-700 uppercase tracking-wider mb-3 flex items-center">
+                <AlertCircle className="w-4 h-4 mr-1.5" /> Danger Zone
               </h3>
-              <div className="bg-red-50 rounded-2xl p-5 border border-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-red-50 rounded-2xl p-5 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h4 className="font-semibold text-red-900 text-sm">Delete Account</h4>
-                  <p className="text-xs text-red-700 mt-1">Permanently delete your admin account and all associated data. This action cannot be undone.</p>
+                  <p className="text-xs text-red-800/85 mt-1">Permanently delete your admin account and all associated data. This action cannot be undone.</p>
                 </div>
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="shrink-0 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm flex items-center justify-center"
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
+                <Button variant="danger" onClick={() => setShowDeleteConfirm(true)}>
+                  <Trash2 className="w-4 h-4" />
                   Delete Account
-                </button>
+                </Button>
               </div>
             </div>
           )}
-          
         </div>
       </div>
 
@@ -371,12 +354,12 @@ export default function Profile() {
       />
 
       {showImageModal && previewPicUrl && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
-          <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/50 backdrop-blur-[2px]" onClick={() => setShowImageModal(false)}>
+          <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in-95 duration-150">
             <img 
               src={previewPicUrl} 
               alt="Profile Preview" 
-              className="max-w-full max-h-image-modal rounded-xl shadow-2xl object-contain" 
+              className="max-w-full max-h-image-modal rounded-2xl shadow-popover object-contain" 
               onClick={(e) => e.stopPropagation()} 
             />
           </div>

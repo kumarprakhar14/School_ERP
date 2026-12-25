@@ -23,11 +23,11 @@ All styling in `frontend/` must follow the standardized token architecture:
 1. **Primary CSS Token Sheet (`src/styles/tokens.css`, imported by `src/index.css`):**
    - Uses `@theme static { ... }` + `:root { ... }` so every token is emitted into the CSS bundle and available both as Tailwind utilities and `var(--...)`.
    - **Dynamic School Theme:** `--color-blue-50..950` are derived via `color-mix(in srgb, var(--app-theme-color, #3b82f6) ..., white/black)`. `authStore.applyTheme(user)` updates `--app-theme-color` on `document.documentElement.style`.
-   - **Palettes:** `--color-white/black/transparent`, `--color-gray/slate/red/emerald/green/amber/yellow/cyan/sky/indigo/purple/pink-*`, brand (`--color-brand-school-navy`, `--color-brand-chakra-blue`, `--color-brand-wordmark-dark-left/right`, `--color-brand-upi`, `--color-brand-upi-hover`), login hero (`--color-auth-*`, `--gradient-auth-bg`, `--gradient-auth-cta`), and semantic tokens (`--color-bg-*`, `--color-text-*`, `--color-border-*`, `--color-primary*`, `--color-success*`, `--color-warning*`, `--color-danger*`, `--color-info*`).
-   - **Typography:** `--font-sans` (`Inter`), `--font-display` (`Montserrat`), `--font-mono`, scale `--text-2xs` (`0.625rem`) through `--text-4xl` (`2.25rem`) + `--text-display` (`3rem`), `--font-weight-*`, `--tracking-*` (`--tracking-brand: 0.12em`), `--leading-*`, `--text-watermark`.
+   - **Palettes:** `--color-white/black/transparent`, `--color-gray/slate/red/emerald/green/amber/yellow/cyan/sky/indigo/purple/pink-*`, Warm Campus surface/ink tokens (`--color-canvas`, `--color-rail`, `--color-surface`, `--color-surface-subtle`, `--color-surface-muted`, `--color-ink*`, `--color-hairline*`), brand (`--color-brand-school-navy`, `--color-brand-chakra-blue`, `--color-brand-wordmark-dark-left/right`, `--color-brand-upi`, `--color-brand-upi-hover`), login hero (`--color-auth-*`, `--gradient-auth-bg`, `--gradient-auth-cta`), and semantic tokens (`--color-bg-*`, `--color-text-*`, `--color-border-*`, `--color-primary*`, `--color-success*`, `--color-warning*`, `--color-danger*`, `--color-info*`).
+   - **Typography:** `--font-sans` (`Inter`), `--font-heading` (`Plus Jakarta Sans`), `--font-display` (`Montserrat`), `--font-mono` (`JetBrains Mono`), scale `--text-2xs` (`0.625rem`) through `--text-4xl` (`2.25rem`) + `--text-display` (`3rem`), `--font-weight-*`, `--tracking-*` (`--tracking-brand: 0.12em`), `--leading-*`, `--text-watermark`.
    - **Spacing (Margins, Padding, Gaps):** `--spacing: 0.25rem`, `--space-0`..`--space-24`, semantic `--padding-*` (`--padding-card`, `--padding-card-sm`, `--padding-modal`, `--padding-input-x/y`, `--padding-btn-x/y`, `--padding-badge-x/y`, `--padding-page-x/y`), `--margin-*` (`--margin-label`, `--margin-field`, `--margin-section`, `--margin-header`), and `--gap-*` (`--gap-xs`..`--gap-2xl`, `--gap-inline`, `--gap-stack`, `--gap-grid`).
-   - **Radii, Shadows & Layout:** `--radius-none`..`--radius-full` + semantic `--radius-control/card/card-lg/pill`, consolidated `--shadow-sm/md/lg/xl/card/card-hover/sidebar/modal/auth-card/auth-cta`, `--size-sidebar/navbar/input-h/container-auth/auth-card`, `--z-*` (`navbar`, `popover`, `modal`, `confirm`), and `@utility` helpers for layout constraints (`max-h-modal`, `max-w-id-cell`, `min-h-panel`, `auth-glow-*`, `auth-grid-overlay`, `auth-watermark-*`, etc.).
-2. **Non-CSS Mirror (`src/styles/pdfTokens.js`):** Exports `DEFAULT_THEME_COLOR`, `QR_COLORS`, `PDF_COLORS`, `PDF_FONTS`, `PDF_SPACING`, `PDF_RADII` for `@react-pdf/renderer` `StyleSheet` objects (which cannot evaluate CSS `var(--...)`) and non-CSS JS contexts (`qrcode`, color picker/theme defaults).
+   - **Radii, Shadows & Layout:** `--radius-none`..`--radius-full` + semantic `--radius-control/card/card-lg/pill`, consolidated `--shadow-sm/md/lg/xl/card/card-hover/surface/elevated/popover/sidebar/modal/auth-card/auth-cta`, `--size-sidebar/sidebar-collapsed/navbar/input-h/container-auth/auth-card`, `--z-*` (`navbar`, `popover`, `modal`, `confirm`), and `@utility` helpers for layout constraints (`max-h-modal`, `max-w-id-cell`, `min-h-panel`, `bg-campus-paper`, `tabular-nums`, `auth-glow-*`, `auth-grid-overlay`, `auth-watermark-*`, etc.).
+2. **Non-CSS Mirror (`src/styles/pdfTokens.js`):** Exports `DEFAULT_THEME_COLOR`, `THEME_COLOR_PRESETS`, `QR_COLORS`, `PDF_COLORS`, `PDF_FONTS`, `PDF_SPACING`, `PDF_RADII` for `@react-pdf/renderer` `StyleSheet` objects (which cannot evaluate CSS `var(--...)`) and non-CSS JS contexts (`qrcode`, color picker/theme defaults).
 3. **Strict Rule:** Do **not** invent raw hex colors, arbitrary `text-[10px]`/`shadow-[...]`/`rounded-[22px]` values, or ad-hoc spacing when writing or editing components/pages. Use Tailwind token utilities or CSS variables from `src/styles/tokens.css`. *(All components and pages consume `tokens.css` / `pdfTokens.js`; keep runtime-computed `style={{ width/height/top/left }}` inline styles only for dynamic data/coordinates.)*
 
 ---
@@ -51,20 +51,20 @@ All styling in `frontend/` must follow the standardized token architecture:
 
 ---
 
-## 4. Components (`src/components/` — 17 files)
+## 4. Components (`src/components/` — 26 files)
 
 - **Shell (`components/layout/`):**
   - `ProtectedRoute.jsx`
-  - `Layout.jsx`: Mobile drawer state, `#app-scroll-container` (scroll target for `ResponsiveTable` & `Notifications`), `<ErrorBoundary key={location.pathname}>`.
-  - `Sidebar.jsx`: Role nav items (`SUPER_ADMIN`, `ADMIN`, `TEACHER`, `ACCOUNTS`, `STUDENT`), school branding, `ReportBugModal`, `/user-guide/`.
-  - `Navbar.jsx`: Debounced `/search` (`>= 3` chars, `AbortController`, keyboard nav, role-filtered `routeMapper`), mount-only `/notifications?limit=5`, push status prompt, logout `ConfirmDialog`.
+  - `Layout.jsx`: Mobile drawer state, persisted desktop sidebar collapse state (`sc_sidebar_collapsed`), `#app-scroll-container` (scroll target for `ResponsiveTable` & `Notifications`), `<ErrorBoundary key={location.pathname}>`.
+  - `Sidebar.jsx`: Grouped role nav items (`SUPER_ADMIN`, `ADMIN`, `TEACHER`, `ACCOUNTS`, `STUDENT`), desktop collapsible icon rail, school branding, `ReportBugModal`, `/user-guide/`.
+  - `Navbar.jsx`: Debounced `/search` (`>= 3` chars, `AbortController`, `⌘K`/`Ctrl+K` shortcut, keyboard nav, role-filtered `routeMapper`), mount-only `/notifications?limit=5`, push status prompt, logout `ConfirmDialog`.
 - **Domain & UI:**
   - `UpiPaymentModal.jsx`: Fetches `/fees/upi/:id/uri`, validates `expectedAmountPaise` and `upi://pay?` (`pa` + `am`), renders `qrcode` + mobile deep-link, submits multipart UTR + screenshot.
   - `PaymentVerification.jsx`: Paginated `/fees/upi/pending` with client-side filtering over loaded pages + `ConfirmDialog` approve/reject.
   - `fees/InvoiceDocument.jsx` & `fees/PaymentReceiptDocument.jsx`: `@react-pdf/renderer` A4 PDFs (use `pdfTokens.js`!).
-  - `modals/ReportBugModal.jsx`: Portal modal, max 3 images *(no client-side 5MB byte check)*.
+  - `modals/ReportBugModal.jsx`: `ModalShell` portal modal, max 3 images *(no client-side 5MB byte check)*.
   - `PushNotification.jsx`: Progressive 7d/30d dismissal backoff in `localStorage`.
-  - `BetaNoticeBanner.jsx` (unused), `SeoHead.jsx`, `Wordmark.jsx`, `ui/ConfirmDialog.jsx`, `ui/EntityCombobox.jsx`, `ui/ErrorBoundary.jsx`, `ui/ResponsiveTable.jsx` (`InfiniteScroll` + sticky first column).
+  - `BetaNoticeBanner.jsx` (unused), `SeoHead.jsx`, `Wordmark.jsx`, `ui/ConfirmDialog.jsx`, `ui/EntityCombobox.jsx`, `ui/ErrorBoundary.jsx`, `ui/ResponsiveTable.jsx` (`InfiniteScroll` + sticky first column), `ui/PageHeader.jsx`, `ui/Card.jsx`, `ui/Button.jsx`, `ui/Badge.jsx`, `ui/SegmentedTabs.jsx`, `ui/Skeleton.jsx` (`DashboardSkeleton`, `TableSkeleton`, `CardGridSkeleton`), `ui/EmptyState.jsx`, `ui/FoldToggle.jsx`, `ui/ModalShell.jsx`.
 
 ---
 
@@ -72,9 +72,9 @@ All styling in `frontend/` must follow the standardized token architecture:
 
 - **Root (12):** `Login.jsx`, `NotFound.jsx`, `UserGuide.jsx`, `Notifications.jsx`, `Profile.jsx` (`ADMIN`-only edit, 2MB limit, non-primary delete), `Academics.jsx` (`STUDENT` derives subjects from `/timetable`; `TEACHER` filters `/classes`; `sectionReqIdRef` race guard), `Assignments.jsx` (`getSafeHref` XSS guard, cached submissions), `Attendance.jsx` (`STUDENT` shows `"Student Attendance View Coming Soon"`; non-working day guard; `beforeunload` guard), `TimeTable.jsx` (portal popover, collision badges, `409` handling), `Fees.jsx` (paise `/ 100`, `reqIdRef` guards, up to 20x100 invoice fetch, UPI modal, payment-aware delete warning), `InvoicePage.jsx`, `PaymentReceiptPage.jsx`.
 - **Admin (6):** `admin/AcademicCalendar.jsx` (UTC dates), `admin/AdminUserProfile.jsx`, `admin/BulkImport.jsx` (`400` CSV error string download), `admin/FeeImportWizard.jsx` (4-step pipeline), `admin/Settings.jsx` (themeColor, logo, UPI), `admin/UserManagement.jsx` (debounced search, `Load More`, primary admin transfer).
-- **Dashboard (6):** `dashboard/index.jsx` (always runs `/notices`, `/dashboard/stats`, `/academic-calendar/today` before delegating `ACCOUNTS`), `AdminDashboard.jsx` (`isNewSchool` onboarding vs KPIs + SVG chart + notice composer), `AccountsDashboard.jsx`, `GeneralDashboard.jsx`, `FallbackDashboard.jsx`, `utils.jsx`.
+- **Dashboard (6):** `dashboard/index.jsx` (always runs `/notices`, `/dashboard/stats`, `/academic-calendar/today` before delegating `ACCOUNTS`), `AdminDashboard.jsx` (`isNewSchool` onboarding vs KPIs + SVG chart + notice composer + folded lists & infinite-scroll `/dashboard/activities`), `AccountsDashboard.jsx` (fee KPIs + folded/infinite-scroll `/dashboard/activities`), `GeneralDashboard.jsx`, `FallbackDashboard.jsx`, `utils.jsx`.
 - **Reports (4):** `reports/ReportsDashboard.jsx` (`ADMIN`/`ACCOUNTS` guard), `ReportFilterBar.jsx`, `AttendanceReportTab.jsx`, `FeeReportTab.jsx` (**do NOT divide by 100** — backend `ReportDTOs` returns INR).
-- **Super Admin (14):** `SuperAdminDashboard.jsx`, `SchoolsManagement.jsx`, `SchoolDetail.jsx`, `SchoolSubscriptionTab.jsx`, `SchoolBillingTab.jsx`, `BillingManagement.jsx`, `BugReports.jsx`, `FeaturesRegistry.jsx`, `GlobalFeatureFlags.jsx`, `PlanFeatures.jsx`, `SubscriptionCatalog.jsx`, `SubscriptionPlans.jsx`, `SuperAdminManagement.jsx`, `SuperAdminProfile.jsx`. *(Note: `FeaturesRegistry`, `GlobalFeatureFlags`, `PlanFeatures`, `SubscriptionPlans`, and `SchoolSubscriptionTab` still use `window.confirm` for certain deletes/archives.)*
+- **Super Admin (14):** `SuperAdminDashboard.jsx`, `SchoolsManagement.jsx`, `SchoolDetail.jsx`, `SchoolSubscriptionTab.jsx`, `SchoolBillingTab.jsx`, `BillingManagement.jsx`, `BugReports.jsx`, `FeaturesRegistry.jsx`, `GlobalFeatureFlags.jsx`, `PlanFeatures.jsx`, `SubscriptionCatalog.jsx`, `SubscriptionPlans.jsx`, `SuperAdminManagement.jsx`, `SuperAdminProfile.jsx`.
 
 ---
 

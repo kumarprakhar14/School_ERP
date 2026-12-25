@@ -1,13 +1,19 @@
 import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import academicCalendarApi from '../../services/api/academicCalendar';
-import { Calendar, Plus, Edit2, Trash2, X, Info } from 'lucide-react';
+import { Plus, Edit2, Trash2, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import PageHeader from '../../components/ui/PageHeader';
+import Button from '../../components/ui/Button';
+import Badge from '../../components/ui/Badge';
+import ModalShell from '../../components/ui/ModalShell';
+import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function AcademicCalendar() {
+  const OVERRIDE_FOLD_COUNT = 8;
   const [overrides, setOverrides] = useState([]);
+  const [showAllOverrides, setShowAllOverrides] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filterMonth, setFilterMonth] = useState('');
 
@@ -151,15 +157,15 @@ export default function AcademicCalendar() {
   };
 
   const getStatusBadge = (status) => {
-    const colors = {
-      WORKING: 'bg-green-100 text-green-800 border-green-200',
-      HOLIDAY: 'bg-red-100 text-red-800 border-red-200',
-      VACATION: 'bg-blue-100 text-blue-800 border-blue-200'
+    const toneMap = {
+      WORKING: 'success',
+      HOLIDAY: 'danger',
+      VACATION: 'primary',
     };
     return (
-      <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${colors[status] || 'bg-gray-100 text-gray-800'}`}>
+      <Badge tone={toneMap[status] || 'neutral'} dot>
         {status}
-      </span>
+      </Badge>
     );
   };
 
@@ -174,11 +180,11 @@ export default function AcademicCalendar() {
   const columns = [
     { 
       header: 'Start Date', 
-      render: (row) => formatUtcDisplayDate(row.startDate, true) 
+      render: (row) => <span className="tabular-nums font-medium">{formatUtcDisplayDate(row.startDate, true)}</span>
     },
     { 
       header: 'End Date', 
-      render: (row) => formatUtcDisplayDate(row.endDate, true) 
+      render: (row) => <span className="tabular-nums font-medium">{formatUtcDisplayDate(row.endDate, true)}</span>
     },
     { 
       header: 'Status', 
@@ -186,22 +192,23 @@ export default function AcademicCalendar() {
     },
     { 
       header: 'Reason', 
-      render: (row) => row.reason || <span className="text-gray-400 italic">No reason provided</span> 
+      render: (row) => row.reason || <span className="text-ink-subtle italic">No reason provided</span> 
     },
     {
       header: 'Actions',
+      align: 'right',
       render: (row) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-1.5">
           <button 
             onClick={() => openEditModal(row)}
-            className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+            className="p-1.5 text-ink-muted hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
             title="Edit Override"
           >
             <Edit2 className="w-4 h-4" />
           </button>
           <button 
             onClick={() => handleDeleteClick(row)}
-            className="p-1 text-gray-400 hover:text-red-600 transition-colors"
+            className="p-1.5 text-ink-muted hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
             title="Delete Override"
           >
             <Trash2 className="w-4 h-4" />
@@ -213,71 +220,63 @@ export default function AcademicCalendar() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-blue-600" />
-            Academic Calendar
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">Manage school holidays, vacations, and special working days.</p>
-        </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <input 
-            type="month"
-            value={filterMonth}
-            onChange={(e) => setFilterMonth(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          />
-          <button 
-            onClick={openAddModal}
-            className="flex-1 sm:flex-none bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Add Override
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Academic Calendar"
+        subtitle="Manage school holidays, vacations, and special working days."
+        actions={
+          <>
+            <input 
+              type="month"
+              value={filterMonth}
+              onChange={(e) => setFilterMonth(e.target.value)}
+              className="px-3.5 py-2 bg-surface border border-hairline rounded-xl text-sm text-ink focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
+            />
+            <Button onClick={openAddModal}>
+              <Plus className="w-4 h-4" /> Add Override
+            </Button>
+          </>
+        }
+      />
 
       {/* Info Alert */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+      <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
+        <Info className="w-5 h-5 text-blue-700 mt-0.5 flex-shrink-0" />
         <div className="text-sm text-blue-900">
-          <p className="font-medium mb-1">How the calendar works</p>
-          <p className="opacity-90">By default, every Monday to Saturday is a <strong>Working Day</strong>, and every Sunday is a <strong>Holiday</strong>. You only need to add an override here if you want to change this default behavior (e.g., adding a special festival holiday, a summer vacation, or making a specific Sunday a working day).</p>
+          <p className="font-semibold mb-0.5">How the calendar works</p>
+          <p className="text-blue-800/90 leading-relaxed">By default, every Monday to Saturday is a <strong>Working Day</strong>, and every Sunday is a <strong>Holiday</strong>. Add an override here to mark a special festival holiday, vacation, or Sunday working day.</p>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+      <div>
         <ResponsiveTable 
           columns={columns}
-          data={overrides}
+          data={showAllOverrides ? overrides : overrides.slice(0, OVERRIDE_FOLD_COUNT)}
           loading={loading}
           emptyMessage="No calendar overrides found."
           keyExtractor={(row) => row.id}
           renderMobileCard={(row) => (
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-              <div className="flex justify-between items-start">
+            <div className="bg-surface p-4 rounded-2xl border border-hairline space-y-3">
+              <div className="flex justify-between items-start gap-2">
                 <div>
-                  <div className="text-sm font-semibold text-gray-900">
+                  <div className="text-sm font-semibold text-ink tabular-nums">
                     {formatUtcDisplayDate(row.startDate, false)} 
                     {row.startDate !== row.endDate && ` - ${formatUtcDisplayDate(row.endDate, false)}`}
                   </div>
-                  <div className="text-xs text-gray-500 mt-0.5">{row.reason || 'No reason provided'}</div>
+                  <div className="text-xs text-ink-muted mt-0.5">{row.reason || 'No reason provided'}</div>
                 </div>
                 {getStatusBadge(row.status)}
               </div>
-              <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+              <div className="flex justify-end gap-3 pt-2 border-t border-hairline">
                 <button 
                   onClick={(e) => { e.stopPropagation(); openEditModal(row); }}
-                  className="text-sm font-medium text-blue-600 hover:text-blue-800"
+                  className="text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
                 >
                   Edit
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); handleDeleteClick(row); }}
-                  className="text-sm font-medium text-red-600 hover:text-red-800"
+                  className="text-xs font-semibold text-red-700 hover:text-red-800 cursor-pointer"
                 >
                   Delete
                 </button>
@@ -285,108 +284,90 @@ export default function AcademicCalendar() {
             </div>
           )}
         />
+        <FoldToggle
+          isExpanded={showAllOverrides}
+          onToggle={() => setShowAllOverrides((prev) => !prev)}
+          totalCount={overrides.length}
+          visibleCount={OVERRIDE_FOLD_COUNT}
+          noun="overrides"
+        />
       </div>
 
       {/* Add/Edit Modal */}
-      {showModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => !isSubmitting && setShowModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h2 className="text-lg font-semibold text-gray-900">
-                {editMode ? 'Edit Override' : 'Add Override'}
-              </h2>
-              <button 
-                onClick={() => setShowModal(false)}
-                disabled={isSubmitting}
-                className="text-gray-400 hover:text-gray-600 disabled:opacity-50"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleFormSubmit} className="p-4 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Status Type</label>
-                <select
-                  value={formData.status}
-                  onChange={(e) => setFormData({...formData, status: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  required
-                >
-                  <option value="WORKING">Working Day</option>
-                  <option value="HOLIDAY">Holiday</option>
-                  <option value="VACATION">Vacation</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-                  <input
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) => setFormData({...formData, startDate: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    required
-                    min={editMode ? undefined : (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.status === 'VACATION' ? formData.endDate : formData.startDate}
-                    onChange={(e) => setFormData({...formData, endDate: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
-                    required
-                    disabled={formData.status !== 'VACATION'}
-                    min={formData.startDate}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Reason / Occasion {['HOLIDAY', 'VACATION'].includes(formData.status) && <span className="text-red-500">*</span>}
-                </label>
-                <input
-                  type="text"
-                  value={formData.reason}
-                  onChange={(e) => setFormData({...formData, reason: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder={formData.status === 'WORKING' ? 'Optional reason...' : 'e.g., Summer Vacation, Diwali'}
-                  required={['HOLIDAY', 'VACATION'].includes(formData.status)}
-                />
-              </div>
-
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  disabled={isSubmitting}
-                  className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 px-4 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {isSubmitting ? (
-                    <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    'Save Override'
-                  )}
-                </button>
-              </div>
-            </form>
+      <ModalShell
+        isOpen={showModal}
+        onClose={() => !isSubmitting && setShowModal(false)}
+        title={editMode ? 'Edit Override' : 'Add Override'}
+        size="sm"
+        disableClose={isSubmitting}
+      >
+        <form onSubmit={handleFormSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">Status Type</label>
+            <select
+              value={formData.status}
+              onChange={(e) => setFormData({...formData, status: e.target.value})}
+              className="w-full px-3.5 py-2.5 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
+              required
+            >
+              <option value="WORKING">Working Day</option>
+              <option value="HOLIDAY">Holiday</option>
+              <option value="VACATION">Vacation</option>
+            </select>
           </div>
-        </div>
-      , document.body)}
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">Start Date</label>
+              <input
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => setFormData({...formData, startDate: e.target.value})}
+                className="w-full px-3.5 py-2.5 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
+                required
+                min={editMode ? undefined : (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">
+                End Date
+              </label>
+              <input
+                type="date"
+                value={formData.status === 'VACATION' ? formData.endDate : formData.startDate}
+                onChange={(e) => setFormData({...formData, endDate: e.target.value})}
+                className="w-full px-3.5 py-2.5 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none disabled:opacity-60"
+                required
+                disabled={formData.status !== 'VACATION'}
+                min={formData.startDate}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">
+              Reason / Occasion {['HOLIDAY', 'VACATION'].includes(formData.status) && <span className="text-red-500">*</span>}
+            </label>
+            <input
+              type="text"
+              value={formData.reason}
+              onChange={(e) => setFormData({...formData, reason: e.target.value})}
+              className="w-full px-3.5 py-2.5 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
+              placeholder={formData.status === 'WORKING' ? 'Optional reason...' : 'e.g., Summer Vacation, Diwali'}
+              required={['HOLIDAY', 'VACATION'].includes(formData.status)}
+            />
+          </div>
+
+          <div className="pt-3 border-t border-hairline flex justify-end gap-2.5">
+            <Button variant="secondary" onClick={() => setShowModal(false)} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              Save Override
+            </Button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* Delete Confirmation */}
       <ConfirmDialog 

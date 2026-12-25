@@ -3,6 +3,8 @@ import { Calendar, Users, Building, ChevronDown, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
 
+import Button from '../../../components/ui/Button';
+
 export default function ReportFilterBar({ onFilterChange, isLoading }) {
   const [preset, setPreset] = useState('This Month');
   const [startDate, setStartDate] = useState('');
@@ -45,40 +47,40 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
   };
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl border border-gray-200/60 rounded-2xl p-4 shadow-sm mb-6 flex flex-wrap gap-4 items-end">
+    <div className="bg-surface border border-hairline rounded-2xl p-4 mb-6 flex flex-wrap gap-4 items-end">
       <div className="flex-1 min-w-filter-md">
-        <label className="block text-xs font-medium text-gray-500 mb-1">Date Range</label>
+        <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Date Range</label>
         <div className="relative">
           <select
             value={preset}
             onChange={(e) => setPreset(e.target.value)}
-            className="w-full appearance-none pl-10 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+            className="w-full appearance-none pl-10 pr-8 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
           >
             {presets.map(p => <option key={p} value={p}>{p}</option>)}
           </select>
-          <Calendar className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
+          <Calendar className="absolute left-3 top-2.5 w-4 h-4 text-ink-muted" />
+          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-ink-muted pointer-events-none" />
         </div>
       </div>
 
       {preset === 'Custom Range' && (
         <>
           <div className="flex-1 min-w-filter-sm">
-            <label className="block text-xs font-medium text-gray-500 mb-1">Start Date</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Start Date</label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+              className="w-full px-3 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
             />
           </div>
           <div className="flex-1 min-w-filter-sm">
-            <label className="block text-xs font-medium text-gray-500 mb-1">End Date</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1.5">End Date</label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+              className="w-full px-3 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
             />
           </div>
         </>
@@ -86,49 +88,45 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
 
       {/* Class & Section filtering via Dropdowns */}
       <div className="flex-1 min-w-filter-sm">
-        <label className="block text-xs font-medium text-gray-500 mb-1">Class (Optional)</label>
+        <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Class (Optional)</label>
         <div className="relative">
           <select
             value={classId}
             onChange={(e) => {
               setClassId(e.target.value);
-              setSectionId(''); // Reset section when class changes
+              setSectionId('');
             }}
-            className="w-full appearance-none pl-10 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+            className="w-full appearance-none pl-10 pr-8 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
           >
             <option value="">All Classes</option>
             {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <Building className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
+          <Building className="absolute left-3 top-2.5 w-4 h-4 text-ink-muted" />
+          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-ink-muted pointer-events-none" />
         </div>
       </div>
       
       <div className="flex-1 min-w-filter-sm">
-        <label className="block text-xs font-medium text-gray-500 mb-1">Section (Optional)</label>
+        <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Section (Optional)</label>
         <div className="relative">
           <select
             value={sectionId}
             onChange={(e) => setSectionId(e.target.value)}
             disabled={!classId || sections.length === 0}
-            className="w-full appearance-none pl-10 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:opacity-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="w-full appearance-none pl-10 pr-8 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <option value="">All Sections</option>
             {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <Users className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
+          <Users className="absolute left-3 top-2.5 w-4 h-4 text-ink-muted" />
+          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-ink-muted pointer-events-none" />
         </div>
       </div>
 
-      <button
-        onClick={handleApply}
-        disabled={isLoading}
-        className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-sm shadow-blue-500/20"
-      >
-        <Filter className="w-4 h-4" />
+      <Button onClick={handleApply} loading={isLoading}>
+        {!isLoading && <Filter className="w-4 h-4" />}
         {isLoading ? 'Applying...' : 'Apply Filters'}
-      </button>
+      </Button>
     </div>
   );
 }

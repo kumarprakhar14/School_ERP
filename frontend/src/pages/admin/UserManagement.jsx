@@ -2,11 +2,14 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
-import { UserPlus, Users as UsersIcon, User, X, Star, Search } from 'lucide-react';
+import { UserPlus, User, X, Star, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import PageHeader from '../../components/ui/PageHeader';
+import Button from '../../components/ui/Button';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export default function UserManagement() {
   const { user: currentUser } = useAuthStore();
@@ -184,43 +187,35 @@ export default function UserManagement() {
   };
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div className="flex items-center">
-          <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mr-4 shadow-sm border border-indigo-200/50">
-            <UsersIcon className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">User Management</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Manage teachers, students, and staff</p>
-          </div>
-        </div>
-        <button 
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all font-medium text-sm focus:ring-4 focus:ring-blue-200"
-        >
-          <UserPlus className="w-4 h-4 mr-2" /> Add User
-        </button>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="User Management"
+        subtitle="Manage teachers, students, accounts staff, and administrators."
+        actions={
+          <Button onClick={() => setShowAddModal(true)}>
+            <UserPlus className="w-4 h-4" /> Add User
+          </Button>
+        }
+      />
 
-      <div className="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex flex-col xl:flex-row gap-3 bg-gray-50/50 justify-between items-start xl:items-center">
+      <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
+        <div className="p-4 border-b border-hairline flex flex-col xl:flex-row gap-3 bg-surface-subtle justify-between items-start xl:items-center">
           <div className="relative w-full xl:w-72 shrink-0">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input 
               type="text" 
               placeholder="Search user or ERP ID..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none shadow-sm"
+              className="w-full pl-9 pr-4 py-2 bg-surface border border-hairline rounded-xl text-sm text-ink placeholder:text-ink-subtle focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
             />
           </div>
           <div className="flex flex-wrap gap-2">
             {[
-              { val: 'ADMIN', label: 'ADMIN', active: 'bg-purple-100 text-purple-700 border-purple-200' },
-              { val: 'TEACHER', label: 'TEACHER', active: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-              { val: 'STUDENT', label: 'STUDENT', active: 'bg-blue-100 text-blue-700 border-blue-200' },
-              { val: 'ACCOUNTS', label: 'ACCOUNTS', active: 'bg-amber-100 text-amber-700 border-amber-200' }
+              { val: 'ADMIN', label: 'ADMIN', active: 'bg-purple-50 text-purple-800 border-purple-200' },
+              { val: 'TEACHER', label: 'TEACHER', active: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+              { val: 'STUDENT', label: 'STUDENT', active: 'bg-blue-50 text-blue-800 border-blue-200' },
+              { val: 'ACCOUNTS', label: 'ACCOUNTS', active: 'bg-amber-50 text-amber-800 border-amber-200' }
             ].map(opt => (
               <button
                 key={opt.val}
@@ -228,10 +223,10 @@ export default function UserManagement() {
                   setFilter(filter === opt.val ? '' : opt.val);
                   setPage(1);
                 }}
-                className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
+                className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                   filter === opt.val 
-                    ? opt.active + ' shadow-sm' 
-                    : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50 hover:text-gray-700'
+                    ? opt.active
+                    : 'bg-surface text-ink-muted border-hairline hover:bg-surface-muted hover:text-ink'
                 }`}
               >
                 {opt.label}
@@ -241,8 +236,8 @@ export default function UserManagement() {
         </div>
         
         {loading && page === 1 ? (
-           <div className="flex justify-center p-12">
-            <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
+          <div className="p-4">
+            <TableSkeleton rows={6} columns={5} />
           </div>
         ) : (
           <ResponsiveTable

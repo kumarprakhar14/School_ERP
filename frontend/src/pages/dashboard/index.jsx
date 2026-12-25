@@ -9,6 +9,7 @@ import GeneralDashboard from './GeneralDashboard';
 import AccountsDashboard from './AccountsDashboard';
 import FallbackDashboard from './FallbackDashboard';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { DashboardSkeleton } from '../../components/ui/Skeleton';
 import academicCalendarApi from '../../services/api/academicCalendar';
 
 export default function Dashboard() {
@@ -132,11 +133,7 @@ export default function Dashboard() {
   // MASTER ROOT RENDER
   // -----------------------------------------------------------------------------
   if (loading) {
-    return (
-      <div className="min-h-panel-lg flex items-center justify-center bg-transparent">
-        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   // Accounts role has its own self-contained dashboard with independent data fetching

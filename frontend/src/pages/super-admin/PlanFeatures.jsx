@@ -4,14 +4,19 @@ import { ArrowLeft, Plus, Trash2, Edit2, Loader2, ShieldAlert, X } from 'lucide-
 import { planService, featureService, planFeatureService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function PlanFeatures() {
+  const PLAN_FEATURE_FOLD_COUNT = 8;
   const { planId } = useParams();
   const [plan, setPlan] = useState(null);
   const [planFeatures, setPlanFeatures] = useState([]);
+  const [isPlanFeaturesExpanded, setIsPlanFeaturesExpanded] = useState(false);
   const [allFeatures, setAllFeatures] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
   
   const [formData, setFormData] = useState({
     featureId: '',
@@ -98,14 +103,20 @@ export default function PlanFeatures() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Remove this feature from the plan?')) return;
+  const handleDelete = (id) => {
+    setDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
     try {
-      await planFeatureService.deletePlanFeature(id);
+      await planFeatureService.deletePlanFeature(deleteId);
       toast.success('Feature removed from plan');
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to remove feature');
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -158,7 +169,7 @@ export default function PlanFeatures() {
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <ResponsiveTable
-          data={planFeatures}
+          data={isPlanFeaturesExpanded ? planFeatures : planFeatures.slice(0, PLAN_FEATURE_FOLD_COUNT)}
           keyExtractor={(pf) => pf.id}
           emptyMessage="No features mapped to this plan yet."
           columns={[
@@ -228,6 +239,14 @@ export default function PlanFeatures() {
             }
           ]}
         />
+        <FoldToggle
+          isExpanded={isPlanFeaturesExpanded}
+          onToggle={() => setIsPlanFeaturesExpanded((prev) => !prev)}
+          totalCount={planFeatures.length}
+          visibleCount={PLAN_FEATURE_FOLD_COUNT}
+          noun="plan features"
+          className="pb-4 px-4 mt-0"
+        />
       </div>
 
       {isModalOpen && (
@@ -283,6 +302,15 @@ export default function PlanFeatures() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteId)}
+        title="Remove Feature"
+        message="Remove this feature from the plan?"
+        confirmText="Remove"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

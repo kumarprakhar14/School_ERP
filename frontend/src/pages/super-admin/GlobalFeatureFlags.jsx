@@ -3,13 +3,18 @@ import { ShieldAlert, AlertTriangle, X, Search, CheckCircle2, XCircle, Power, Lo
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function GlobalFeatureFlags() {
+  const FLAG_FOLD_COUNT = 8;
   const [flags, setFlags] = useState([]);
+  const [isFlagsExpanded, setIsFlagsExpanded] = useState(false);
   const [features, setFeatures] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
+  const [archiveFlagId, setArchiveFlagId] = useState(null);
 
   const [formData, setFormData] = useState({
     featureId: '',
@@ -50,14 +55,20 @@ export default function GlobalFeatureFlags() {
     }
   };
 
-  const handleArchive = async (id) => {
-    if (!window.confirm('Are you sure you want to archive this global flag? The system will revert to plan-level evaluation.')) return;
+  const handleArchive = (id) => {
+    setArchiveFlagId(id);
+  };
+
+  const confirmArchive = async () => {
+    if (!archiveFlagId) return;
     try {
-      await api.put(`/subscriptions/global-flags/${id}/archive`);
+      await api.put(`/subscriptions/global-flags/${archiveFlagId}/archive`);
       toast.success('Global flag archived');
       fetchData();
     } catch {
       toast.error('Failed to archive flag');
+    } finally {
+      setArchiveFlagId(null);
     }
   };
 
@@ -100,7 +111,7 @@ export default function GlobalFeatureFlags() {
         
         <div className="overflow-x-auto">
           <ResponsiveTable
-            data={filteredFlags}
+            data={isFlagsExpanded ? filteredFlags : filteredFlags.slice(0, FLAG_FOLD_COUNT)}
             keyExtractor={(f) => f.id}
             emptyMessage="No global feature flags found."
             emptyIcon={ShieldAlert}
@@ -154,6 +165,14 @@ export default function GlobalFeatureFlags() {
                 )
               }
             ]}
+          />
+          <FoldToggle
+            isExpanded={isFlagsExpanded}
+            onToggle={() => setIsFlagsExpanded((prev) => !prev)}
+            totalCount={filteredFlags.length}
+            visibleCount={FLAG_FOLD_COUNT}
+            noun="flags"
+            className="pb-4 px-4 mt-0"
           />
         </div>
       </div>
@@ -234,6 +253,15 @@ export default function GlobalFeatureFlags() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(archiveFlagId)}
+        title="Archive Global Flag"
+        message="Are you sure you want to archive this global flag? The system will revert to plan-level evaluation."
+        confirmText="Archive Flag"
+        onConfirm={confirmArchive}
+        onCancel={() => setArchiveFlagId(null)}
+      />
 
     </div>
   );

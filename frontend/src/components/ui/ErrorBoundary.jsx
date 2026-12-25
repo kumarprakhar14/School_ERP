@@ -28,26 +28,26 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-empty flex items-center justify-center p-6 bg-gray-50 rounded-2xl border border-red-100">
-          <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm text-center">
-            <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-8 h-8" />
+        <div className="min-h-empty flex items-center justify-center p-6 bg-canvas rounded-2xl border border-red-200">
+          <div className="max-w-md w-full bg-surface p-8 rounded-2xl border border-hairline text-center">
+            <div className="w-14 h-14 bg-red-50 text-red-600 border border-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="w-7 h-7" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
-            <p className="text-gray-500 text-sm mb-6">
+            <h2 className="font-heading text-xl font-bold text-ink mb-2">Something went wrong</h2>
+            <p className="text-ink-muted text-sm mb-6 leading-relaxed">
               An unexpected error occurred while rendering this view. Please reload the page or report this issue if it persists.
             </p>
             
             {import.meta.env.DEV && this.state.error && (
-              <div className="text-left bg-gray-50 p-4 rounded-xl border border-gray-200 overflow-auto mb-6 max-h-48">
+              <div className="text-left bg-surface-subtle p-4 rounded-xl border border-hairline overflow-auto mb-6 max-h-48">
                 <p className="text-xs font-mono text-red-600 font-bold mb-2">{this.state.error.toString()}</p>
-                <p className="text-xs font-mono text-gray-500 whitespace-pre-wrap">{this.state.errorInfo?.componentStack}</p>
+                <p className="text-xs font-mono text-ink-muted whitespace-pre-wrap">{this.state.errorInfo?.componentStack}</p>
               </div>
             )}
 
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-xl transition-colors"
+              className="inline-flex items-center px-4 py-2 bg-ink hover:bg-ink-secondary text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Reload Page

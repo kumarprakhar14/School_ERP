@@ -8,6 +8,15 @@
 
 export const DEFAULT_THEME_COLOR = '#3b82f6';
 
+export const THEME_COLOR_PRESETS = [
+  { name: 'Cobalt', value: '#3b82f6' },
+  { name: 'Navy', value: '#1d4ed8' },
+  { name: 'Teal', value: '#0f766e' },
+  { name: 'Emerald', value: '#059669' },
+  { name: 'Amber', value: '#b45309' },
+  { name: 'Crimson', value: '#be123c' },
+];
+
 export const QR_COLORS = {
   dark: '#000000',
   light: '#ffffff',

@@ -31,4 +31,19 @@ const getAccountsDashboardStats = async (req, res, next) => {
   }
 };
 
-export { getDashboardStats, getAccountsDashboardStats };
+const getDashboardActivities = async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const role = req.user.role;
+    const query = req.validatedQuery || req.query;
+    const result = await dashboardService.getDashboardActivities(schoolId, role, {
+      page: query.page,
+      limit: query.limit
+    });
+    return res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { getDashboardStats, getAccountsDashboardStats, getDashboardActivities };

@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react';
 import api from '../../lib/api';
 import { Building2, Calendar, Users } from 'lucide-react';
+import PageHeader from '../../components/ui/PageHeader';
+import Badge from '../../components/ui/Badge';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
+import EmptyState from '../../components/ui/EmptyState';
+import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function SuperAdminDashboard() {
+  const SCHOOL_FOLD_COUNT = 6;
   const [schools, setSchools] = useState([]);
+  const [isSchoolsExpanded, setIsSchoolsExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchSchools = async () => {
@@ -21,66 +28,90 @@ export default function SuperAdminDashboard() {
     fetchSchools();
   }, []);
 
-
-
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Super Admin Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Overview of all tenant schools and their subscriptions</p>
-        </div>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Super Admin Dashboard"
+        subtitle="Overview of all tenant schools, active subscriptions, and enrollment counts."
+      />
 
       {loading ? (
-        <div className="flex justify-center p-12">
-          <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-        </div>
+        <CardGridSkeleton count={6} />
+      ) : schools.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="No schools onboarded yet"
+          description="Add a tenant school from the Schools page to start managing subscriptions."
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {schools.map(school => (
-            <div key={school.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-card hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-bl-full -z-0 opacity-50 group-hover:opacity-100 transition-all duration-500"></div>
-              
-              <div className="relative z-10">
-                <div className="flex justify-between items-start mb-4 relative">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 flex items-center justify-center border border-blue-100/50 shadow-sm">
-                    <Building2 className="w-6 h-6" />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {(isSchoolsExpanded ? schools : schools.slice(0, SCHOOL_FOLD_COUNT)).map(school => {
+            const isExpired = new Date(school.validUntil) < new Date();
+            const statusTone = school.isArchived
+              ? 'neutral'
+              : isExpired || school.status === 'INACTIVE'
+                ? 'danger'
+                : 'success';
+            const statusLabel = school.isArchived
+              ? 'Archived'
+              : isExpired
+                ? 'Expired'
+                : school.status === 'INACTIVE'
+                  ? 'Inactive'
+                  : 'Active';
+
+            return (
+              <div
+                key={school.id}
+                className="bg-surface rounded-2xl p-6 border border-hairline hover:border-hairline-strong transition-colors flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex justify-between items-start gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200 shrink-0">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                    <Badge tone={statusTone} dot>{statusLabel}</Badge>
                   </div>
-                </div>
-                
-                <h3 className="font-bold text-lg text-gray-900 mb-1 flex flex-wrap items-center gap-x-2 gap-y-1"><span>{school.name}</span><span className="text-sm font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded whitespace-nowrap">Code: {school.code}</span></h3>
-                <p className="text-sm text-gray-500 mb-4 line-clamp-1">{school.settings?.description || 'No description provided.'}</p>
-                
-                <div className="flex items-center text-sm text-gray-500 mb-5 bg-gray-50/80 p-2.5 rounded-lg">
-                  <Calendar className="w-4 h-4 mr-2 text-gray-400" />
-                  <span className="font-medium text-gray-700">Valid till: {new Date(school.validUntil).toLocaleDateString()}</span>
+
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                    <h3 className="font-heading font-bold text-lg text-ink leading-snug">{school.name}</h3>
+                    <span className="text-xs font-mono font-semibold text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      {school.code}
+                    </span>
+                  </div>
+                  <p className="text-sm text-ink-muted mb-4 line-clamp-2 leading-relaxed">
+                    {school.settings?.description || 'No description provided.'}
+                  </p>
                 </div>
 
-                <div className="pt-4 border-t border-gray-100/80 flex items-center justify-between text-sm">
-                  <div className="flex items-center text-gray-600 font-medium">
-                    <Users className="w-4 h-4 mr-1.5 text-blue-500" />
-                    <span>{school._count?.users || 0} Users</span>
+                <div className="space-y-3">
+                  <div className="flex items-center text-xs text-ink-secondary bg-surface-subtle px-3 py-2 rounded-xl border border-hairline tabular-nums">
+                    <Calendar className="w-3.5 h-3.5 mr-2 text-ink-muted shrink-0" />
+                    <span className="font-medium">Valid till: {new Date(school.validUntil).toLocaleDateString()}</span>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm ${
-                    new Date(school.validUntil) > new Date() 
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                      : 'bg-red-50 text-red-700 border border-red-100'
-                  }`}>
-                    {school.isArchived ? (
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wider">Archived</span>
-                    ) : new Date(school.validUntil) < new Date() ? (
-                      <span className='px-2.5 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-100'>Expired</span>
-                    ) : school.status === 'INACTIVE' ? (
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-600 border border-red-100 uppercase tracking-wider">Inactive</span>
-                    ) : (
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</span>
-                    )}
-                  </span>
+
+                  <div className="pt-3 border-t border-hairline flex items-center justify-between text-xs tabular-nums">
+                    <div className="flex items-center text-ink-secondary font-semibold">
+                      <Users className="w-4 h-4 mr-1.5 text-blue-600" />
+                      <span>{school._count?.users || 0} Users</span>
+                    </div>
+                    <span className="text-ink-muted font-mono">
+                      {school.plan?.name || 'Standard'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+          </div>
+          <FoldToggle
+            isExpanded={isSchoolsExpanded}
+            onToggle={() => setIsSchoolsExpanded((prev) => !prev)}
+            totalCount={schools.length}
+            visibleCount={SCHOOL_FOLD_COUNT}
+            noun="schools"
+          />
         </div>
       )}
     </div>

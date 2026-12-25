@@ -3,9 +3,12 @@ import { createPortal } from 'react-dom';
 import { Building2, Bug, Clock, CheckCircle2, AlertCircle, RefreshCcw, Search, Image as ImageIcon } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
+import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function BugReports() {
+  const BUG_FOLD_COUNT = 6;
   const [bugs, setBugs] = useState([]);
+  const [isBugsExpanded, setIsBugsExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
@@ -118,8 +121,9 @@ export default function BugReports() {
             <p className="text-sm">Either there are no reports, or none match your search.</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
-            {filteredBugs.map((bug) => (
+          <>
+            <div className="divide-y divide-gray-100">
+              {(isBugsExpanded ? filteredBugs : filteredBugs.slice(0, BUG_FOLD_COUNT)).map((bug) => (
               <div key={bug.id} className="p-6 hover:bg-gray-50/50 transition-colors">
                 <div className="flex flex-col lg:flex-row gap-6">
                   <div className="flex-1">
@@ -190,7 +194,16 @@ export default function BugReports() {
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+            <FoldToggle
+              isExpanded={isBugsExpanded}
+              onToggle={() => setIsBugsExpanded((prev) => !prev)}
+              totalCount={filteredBugs.length}
+              visibleCount={BUG_FOLD_COUNT}
+              noun="bug reports"
+              className="pb-4 px-6 mt-0"
+            />
+          </>
         )}
       </div>
 

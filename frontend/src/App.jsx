@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import { DashboardSkeleton } from './components/ui/Skeleton';
 import SeoHead from './components/SeoHead';
 import useAuthStore from './store/authStore';
 import { getSafeRedirectPath } from './lib/sanitizeRedirect';
@@ -44,16 +45,12 @@ const InvoicePage = lazy(() => import('./pages/InvoicePage'));
 const PaymentReceiptPage = lazy(() => import('./pages/PaymentReceiptPage'));
 
 const PageLoader = (
-  <div className="min-h-screen flex items-center justify-center bg-gray-50">
-    <span className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
+  <div className="min-h-screen flex items-center justify-center bg-canvas">
+    <span className="w-9 h-9 border-3 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
   </div>
 );
 
-const ContentLoader = (
-  <div className="flex items-center justify-center min-h-panel">
-    <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-  </div>
-);
+const ContentLoader = <DashboardSkeleton />;
 
 function DashboardRouter() {
   const user = useAuthStore(state => state.user);
@@ -114,13 +111,13 @@ export function ClientOnlyToaster() {
       position="top-center"
       toastOptions={{
         classNames: {
-          toast: 'border shadow-lg rounded-xl flex gap-2 items-center w-full',
+          toast: 'border shadow-elevated rounded-xl flex gap-2 items-center w-full bg-surface border-hairline text-ink',
           title: 'font-medium text-sm',
           description: 'text-sm opacity-90',
-          error: 'bg-red-50 border-red-200 text-red-800',
-          success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-          warning: 'bg-amber-50 border-amber-200 text-amber-800',
-          info: 'bg-blue-50 border-blue-200 text-blue-800',
+          error: 'bg-red-50 border-red-200 text-red-900',
+          success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+          warning: 'bg-amber-50 border-amber-200 text-amber-900',
+          info: 'bg-blue-50 border-blue-200 text-blue-900',
         },
       }}
     />

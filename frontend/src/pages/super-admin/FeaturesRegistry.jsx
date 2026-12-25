@@ -3,13 +3,18 @@ import { Plus, Edit2, Trash2, Loader2, Shield, X, Filter } from 'lucide-react';
 import { featureService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function FeaturesRegistry() {
+  const FEATURE_FOLD_COUNT = 8;
   const [features, setFeatures] = useState([]);
+  const [isFeaturesExpanded, setIsFeaturesExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFeature, setEditingFeature] = useState(null);
   const [filterCategory, setFilterCategory] = useState('All');
+  const [deleteId, setDeleteId] = useState(null);
 
   const [formData, setFormData] = useState({
     key: '',
@@ -55,14 +60,20 @@ export default function FeaturesRegistry() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this feature?')) return;
+  const handleDelete = (id) => {
+    setDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
     try {
-      await featureService.deleteFeature(id);
+      await featureService.deleteFeature(deleteId);
       toast.success('Feature deleted');
       fetchFeatures();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to delete feature');
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -122,7 +133,7 @@ export default function FeaturesRegistry() {
       ) : (
         <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
           <ResponsiveTable
-            data={filteredFeatures}
+            data={isFeaturesExpanded ? filteredFeatures : filteredFeatures.slice(0, FEATURE_FOLD_COUNT)}
             keyExtractor={(f) => f.id}
             emptyMessage="No features found in this category."
             emptyIcon={Shield}
@@ -184,6 +195,14 @@ export default function FeaturesRegistry() {
                 )
               }
             ]}
+          />
+          <FoldToggle
+            isExpanded={isFeaturesExpanded}
+            onToggle={() => setIsFeaturesExpanded((prev) => !prev)}
+            totalCount={filteredFeatures.length}
+            visibleCount={FEATURE_FOLD_COUNT}
+            noun="features"
+            className="pb-4 px-4 mt-0"
           />
         </div>
       )}
@@ -261,6 +280,15 @@ export default function FeaturesRegistry() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteId)}
+        title="Delete Feature"
+        message="Are you sure you want to delete this feature? This action cannot be undone."
+        confirmText="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }
