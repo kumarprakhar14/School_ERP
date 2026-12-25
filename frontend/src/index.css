@@ -1,24 +1,15 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --color-blue-50: color-mix(in srgb, var(--app-theme-color, #3b82f6) 10%, white);
-  --color-blue-100: color-mix(in srgb, var(--app-theme-color, #3b82f6) 20%, white);
-  --color-blue-200: color-mix(in srgb, var(--app-theme-color, #3b82f6) 40%, white);
-  --color-blue-300: color-mix(in srgb, var(--app-theme-color, #3b82f6) 60%, white);
-  --color-blue-400: color-mix(in srgb, var(--app-theme-color, #3b82f6) 80%, white);
-  --color-blue-500: var(--app-theme-color, #3b82f6);
-  --color-blue-600: color-mix(in srgb, var(--app-theme-color, #3b82f6) 85%, black);
-  --color-blue-700: color-mix(in srgb, var(--app-theme-color, #3b82f6) 70%, black);
-  --color-blue-800: color-mix(in srgb, var(--app-theme-color, #3b82f6) 50%, black);
-  --color-blue-900: color-mix(in srgb, var(--app-theme-color, #3b82f6) 30%, black);
-  --color-blue-950: color-mix(in srgb, var(--app-theme-color, #3b82f6) 15%, black);
-}
-
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900 antialiased;
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
@@ -33,7 +24,7 @@
   body {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    background: white !important;
+    background: var(--color-white) !important;
   }
 }
 
@@ -42,9 +33,9 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(-45deg);
-  font-size: 8rem;
-  font-weight: 800;
-  color: rgba(0, 0, 0, 0.05);
+  font-size: var(--text-watermark);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-watermark);
   pointer-events: none;
   z-index: 0;
   white-space: nowrap;
