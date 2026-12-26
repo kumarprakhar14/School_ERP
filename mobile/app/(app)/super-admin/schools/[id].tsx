@@ -45,7 +45,7 @@ import { DatePickerField } from '@/components/ui/DatePickerField';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 type TabKey = 'overview' | 'subscription' | 'billing';
 
@@ -332,7 +332,7 @@ export default function SchoolDetailScreen() {
         />
 
         {activeTab === 'overview' ? (
-          <View style={{ gap: theme.spacing[4] }}>
+          <View style={{ gap: theme.spacing[6] }}>
             {/* School Overview */}
             <Card>
               <View style={styles.overviewHeader}>
@@ -689,9 +689,7 @@ export default function SchoolDetailScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[9],
-    gap: spacing[3.5],
+    ...screenLayout.scrollContent,
   },
   center: {
     flex: 1,

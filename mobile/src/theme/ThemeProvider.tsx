@@ -11,6 +11,7 @@ import {
   layout,
   overlays,
   radii,
+  screenLayout,
   semanticColors,
   semanticSpacing,
   shadows,
@@ -32,6 +33,7 @@ export interface ThemeContextValue {
   radii: typeof radii;
   typography: typeof typography;
   layout: typeof layout;
+  screenLayout: typeof screenLayout;
   shadows: typeof shadows;
   setThemeColor: (hexColor?: string | null) => void;
   resetThemeColor: () => void;
@@ -52,6 +54,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   radii,
   typography,
   layout,
+  screenLayout,
   shadows,
   setThemeColor: () => {},
   resetThemeColor: () => {},
@@ -99,6 +102,7 @@ export function ThemeProvider({
       radii,
       typography,
       layout,
+      screenLayout,
       shadows,
       setThemeColor,
       resetThemeColor,

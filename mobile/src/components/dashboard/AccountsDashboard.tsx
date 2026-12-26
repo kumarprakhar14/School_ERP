@@ -36,7 +36,7 @@ import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, semanticColors, spacing } from '@/theme/tokens';
+import { radii, screenLayout, semanticColors, spacing } from '@/theme/tokens';
 import { CollectionTrendChart } from './Charts';
 import { FallbackDashboard } from './FallbackDashboard';
 import { CalendarStatusPill } from './NoticeCards';
@@ -129,7 +129,7 @@ export function AccountsDashboard() {
       }
     >
       {/* 1. Welcome Banner */}
-      <Card>
+      <Card padding={6}>
         <Text variant="h2">
           {getGreeting(new Date(), 17)}, {user?.name || 'Accounts Officer'}
         </Text>
@@ -574,8 +574,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[16],
   },
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   bannerMeta: {
     marginTop: spacing[3],
@@ -589,10 +588,12 @@ const styles = StyleSheet.create({
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing[2.5],
+    gap: spacing[4],
   },
   kpiCard: {
-    width: '48.5%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 130,
     justifyContent: 'space-between',
   },
   kpiIconBox: {

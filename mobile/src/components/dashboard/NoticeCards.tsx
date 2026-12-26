@@ -418,8 +418,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: spacing[3],
-    marginBottom: spacing[3.5],
+    paddingBottom: spacing[4],
+    marginBottom: spacing[4],
     borderBottomWidth: 1,
   },
   emptyNotices: {
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[6],
   },
   noticeCard: {
-    padding: spacing[3.5],
+    padding: spacing[4.5],
     borderWidth: 1,
   },
   noticeTopRow: {

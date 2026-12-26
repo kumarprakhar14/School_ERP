@@ -68,7 +68,7 @@ export function Modal({
                 styles.header,
                 {
                   borderBottomColor: theme.semantic.borderSubtle,
-                  paddingHorizontal: theme.spacing[5],
+                  paddingHorizontal: theme.spacing[6],
                   paddingVertical: theme.spacing[4],
                 },
               ]}
@@ -94,13 +94,13 @@ export function Modal({
 
           {scrollable ? (
             <ScrollView
-              contentContainerStyle={{ padding: theme.spacing[5] }}
+              contentContainerStyle={{ padding: theme.spacing[6] }}
               keyboardShouldPersistTaps="handled"
             >
               {children}
             </ScrollView>
           ) : (
-            <View style={{ padding: theme.spacing[5] }}>{children}</View>
+            <View style={{ padding: theme.spacing[6] }}>{children}</View>
           )}
         </View>
       </KeyboardAvoidingView>

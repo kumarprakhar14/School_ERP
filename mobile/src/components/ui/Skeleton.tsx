@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 export interface SkeletonProps {
   width?: DimensionValue;
@@ -61,7 +61,7 @@ export function DashboardSkeleton() {
   const theme = useTheme();
 
   return (
-    <View style={{ gap: theme.spacing[4] }}>
+    <View style={screenLayout.scrollContent}>
       <View
         style={[
           styles.card,
@@ -169,7 +169,7 @@ export function CardGridSkeleton({ count = 4 }: { count?: number }) {
   const theme = useTheme();
 
   return (
-    <View style={{ gap: theme.spacing[3.5] }}>
+    <View style={{ gap: theme.spacing[4] }}>
       {Array.from({ length: count }).map((_, i) => (
         <View
           key={i}
@@ -216,10 +216,12 @@ const styles = StyleSheet.create({
   kpiRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing[2.5],
+    gap: spacing[4],
   },
   kpiCard: {
-    width: '48.3%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 130,
     borderWidth: 1,
   },
   tableWrap: {

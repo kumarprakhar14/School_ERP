@@ -51,7 +51,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, semanticColors, spacing } from '@/theme/tokens';
+import { radii, screenLayout, semanticColors, spacing } from '@/theme/tokens';
 
 type FeesTab = 'summary' | 'history' | 'verification';
 type TxType = 'INVOICE' | 'PAYMENT';
@@ -1212,8 +1212,7 @@ export default function FeesScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

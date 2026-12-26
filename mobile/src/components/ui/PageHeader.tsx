@@ -94,14 +94,14 @@ export function PageHeader({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: spacing[1],
+    marginBottom: spacing[0],
   },
   topRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: spacing[3],
+    gap: spacing[4],
   },
   leftCol: {
     flex: 1,
@@ -117,12 +117,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing[2.5],
+    gap: spacing[3],
   },
   actionsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing[2],
+    gap: spacing[2.5],
   },
 });

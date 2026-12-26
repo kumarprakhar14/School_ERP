@@ -253,7 +253,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
   const selectedOverrideFeature = features.find((f) => f.id === overrideFeatureId);
 
   return (
-    <View style={{ gap: theme.spacing[4] }}>
+    <View style={{ gap: theme.spacing[6] }}>
       {/* Subscription Overview */}
       <Card>
         <View style={styles.sectionHeader}>

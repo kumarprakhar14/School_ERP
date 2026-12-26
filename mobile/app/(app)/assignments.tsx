@@ -28,7 +28,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 const ASSIGNMENT_FOLD_COUNT = 6;
 const SUBMISSION_FOLD_COUNT = 5;
@@ -596,8 +596,7 @@ export default function AssignmentsScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

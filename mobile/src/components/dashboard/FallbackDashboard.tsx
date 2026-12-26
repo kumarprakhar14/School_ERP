@@ -67,13 +67,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: spacing[4],
     paddingVertical: spacing[10],
   },
   card: {
     width: '100%',
     maxWidth: 420,
     alignItems: 'center',
-    paddingVertical: spacing[7],
+    paddingVertical: spacing[8],
     paddingHorizontal: spacing[6],
   },
   iconCircle: {

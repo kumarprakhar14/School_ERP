@@ -21,7 +21,7 @@ import {
 import { Activity, Calendar, FileText, ListTodo } from 'lucide-react-native';
 import { Badge, Card, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 import { CalendarStatusPill, NoticeBoardCard, NoticeComposerCard } from './NoticeCards';
 
 export interface GeneralDashboardProps {
@@ -97,7 +97,7 @@ export function GeneralDashboard({
         }
       >
         {/* Welcome Banner */}
-        <Card>
+        <Card padding={6}>
           <Text variant="h2">
             {getGreeting()}, {user.name}
           </Text>
@@ -262,8 +262,7 @@ export function GeneralDashboard({
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   heroDateMeta: {
     marginTop: spacing[3],
@@ -285,8 +284,8 @@ const styles = StyleSheet.create({
   },
   shortcutRow: {
     flexDirection: 'row',
-    gap: spacing[3],
-    marginTop: spacing[3.5],
+    gap: spacing[4],
+    marginTop: spacing[4],
   },
   shortcutTile: {
     flex: 1,

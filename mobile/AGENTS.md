@@ -17,7 +17,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
   - Path aliases: `"@/*": ["./src/*"]` and `"@schoolchakra/shared": ["../packages/shared/src/index.ts"]`.
   - TypeScript strict mode (`strict: true`, `noUncheckedIndexedAccess: true`).
 - **Android Build & Native Config (`app.json`, `eas.json`, `plugins/withUpiQueries.js`):**
-  - Package `com.schoolchakra.app` (`versionCode: 2`), URI scheme `schoolchakra`, `softwareKeyboardLayoutMode: "resize"`, blocks `android.permission.RECORD_AUDIO`.
+  - Package `com.schoolchakra.app` (`versionCode: 3`), URI scheme `schoolchakra`, `softwareKeyboardLayoutMode: "resize"`, blocks `android.permission.RECORD_AUDIO`.
   - `expo-image-picker` configured for photos only (`cameraPermission: false`, `microphonePermission: false`).
   - `expo-build-properties`: `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `useLegacyPackaging: true`, `buildArchs: ["armeabi-v7a", "arm64-v8a"]`.
   - **`plugins/withUpiQueries.js`:** Expo config plugin adding `<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent></queries>` to `AndroidManifest.xml` for Android 11+ UPI app discovery (`Linking.canOpenURL`/`openURL`).
@@ -27,7 +27,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
 
 ## 2. Design Tokens & Dynamic School Theming (`src/theme/`)
 
-- **`src/theme/tokens.ts`:** Re-exports `colors`, `warmColors`, `semanticColors`, `themeColorPresets`, `pdfTokens`, `spacing`, `semanticSpacing`, `radii`, `typography`, and `layout` directly from `@schoolchakra/shared` (`packages/shared/src/theme/tokens.ts`), and adds RN `overlays`, `fontFaces`, and `shadows` (`none`, `sm`, `md`, `surface`, `elevated`, `popover`, `card`, `modal`, `inputFocus`, `authCard`, `authCta`).
+- **`src/theme/tokens.ts`:** Re-exports `colors`, `warmColors`, `semanticColors`, `themeColorPresets`, `pdfTokens`, `spacing`, `semanticSpacing`, `radii`, `typography`, and `layout` directly from `@schoolchakra/shared` (`packages/shared/src/theme/tokens.ts`), and adds `screenLayout` (`scrollContent` / `contentPadding` matching web `Layout.jsx` `px-4 py-5` + `pb-8` + `space-y-6`), RN `overlays`, `fontFaces`, and `shadows` (`none`, `sm`, `md`, `surface`, `elevated`, `popover`, `card`, `modal`, `inputFocus`, `authCard`, `authCta`).
 - **`src/theme/ThemeProvider.tsx`:** Uses `computeSchoolThemeVars` (`@schoolchakra/shared`) to derive `blue[50..950]` and `schoolTheme` (`primary`, `isDarkPrimary`, `contrastText`) dynamically from the signed-in school's `themeColor` (synced in `app/_layout.tsx`).
 - **Strict Rule:** Always read colors, spacing, radii, typography, and shadows via `useTheme()` (`theme.colors`, `theme.blue`, `theme.spacing`, `theme.radii`, `theme.typography`, `theme.shadows`) or primitive components (`Box`, `Text`, `Button`, `Card`, etc.). Never invent raw hex colors or arbitrary spacing.
 

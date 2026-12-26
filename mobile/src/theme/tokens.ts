@@ -22,6 +22,20 @@ export const radii = sharedRadii;
 export const typography = sharedTypography;
 export const layout = sharedLayout;
 
+export const screenLayout = {
+  scrollContent: {
+    paddingHorizontal: sharedSpacing[4],
+    paddingTop: sharedSpacing[5],
+    paddingBottom: sharedSpacing[8],
+    gap: sharedSpacing[6],
+  },
+  contentPadding: {
+    paddingHorizontal: sharedSpacing[4],
+    paddingTop: sharedSpacing[5],
+    paddingBottom: sharedSpacing[8],
+  },
+} as const;
+
 export const overlays = {
   backdrop: 'rgba(17, 24, 39, 0.5)',
   backdropDark: 'rgba(17, 24, 39, 0.85)',
@@ -156,6 +170,7 @@ export const tokens = {
   typography,
   fontFaces,
   layout,
+  screenLayout,
   overlays,
   shadows,
 } as const;

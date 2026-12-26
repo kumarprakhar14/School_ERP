@@ -27,7 +27,7 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 const ROLE_FILTERS: { val: Role; label: string }[] = [
   { val: 'ADMIN', label: 'ADMIN' },
@@ -653,8 +653,7 @@ export default function UserManagementScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

@@ -43,7 +43,7 @@ import {
 import { Badge, Button, Card, Text } from '@/components/primitives';
 import { FoldToggle } from '@/components/ui/FoldToggle';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing, typography } from '@/theme/tokens';
+import { radii, screenLayout, spacing, typography } from '@/theme/tokens';
 import { AttendanceTrendChart } from './Charts';
 import { CalendarStatusPill, NoticeBoardCard, NoticeComposerCard } from './NoticeCards';
 
@@ -161,7 +161,7 @@ export function AdminDashboard({
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.blue[600]]} />
         }
       >
-        <Card>
+        <Card padding={6}>
           <Badge label="Setup Mode" variant="brand" />
           <Text variant="h2" style={{ marginTop: theme.spacing[2.5] }}>
             {getGreeting()}, School Admin!
@@ -339,7 +339,7 @@ export function AdminDashboard({
         }
       >
         {/* SECTION 1: Welcome Banner */}
-        <Card>
+        <Card padding={6}>
           <View style={styles.bannerTop}>
             <View style={{ flex: 1 }}>
               <Text variant="h2">
@@ -844,8 +844,7 @@ export function AdminDashboard({
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   bannerTop: {
     flexDirection: 'row',
@@ -860,10 +859,12 @@ const styles = StyleSheet.create({
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing[2.5],
+    gap: spacing[4],
   },
   kpiCard: {
-    width: '48.5%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 130,
     justifyContent: 'space-between',
   },
   kpiLabel: {
@@ -876,16 +877,16 @@ const styles = StyleSheet.create({
     marginTop: spacing[2],
   },
   cardHeaderRow: {
-    paddingBottom: spacing[2.5],
-    marginBottom: spacing[3.5],
+    paddingBottom: spacing[4],
+    marginBottom: spacing[4],
     borderBottomWidth: 1,
   },
   boardRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: spacing[2.5],
-    marginBottom: spacing[3],
+    paddingBottom: spacing[4],
+    marginBottom: spacing[4],
     borderBottomWidth: 1,
   },
   rowCenter: {
