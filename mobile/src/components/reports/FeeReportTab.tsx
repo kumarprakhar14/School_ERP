@@ -113,10 +113,10 @@ export function FeeReportTab({
   ];
 
   return (
-    <View style={{ gap: theme.spacing[4] }}>
+    <View style={{ gap: theme.spacing[6] }}>
       {/* Summary KPIs */}
       <View style={styles.kpiGrid}>
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Expected</Text>
             <Banknote size={17} color={theme.blue[500]} />
@@ -126,7 +126,7 @@ export function FeeReportTab({
           </Text>
         </Card>
 
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Collected</Text>
             <TrendingUp size={17} color={theme.colors.emerald[500]} />
@@ -136,7 +136,7 @@ export function FeeReportTab({
           </Text>
         </Card>
 
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Outstanding</Text>
             <TrendingDown size={17} color={theme.colors.red[500]} />
@@ -146,7 +146,7 @@ export function FeeReportTab({
           </Text>
         </Card>
 
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Rate</Text>
             <TrendingUp size={16} color={theme.colors.indigo[600]} />
@@ -182,7 +182,7 @@ export function FeeReportTab({
           </View>
         </View>
 
-        <View style={{ padding: theme.spacing[4], gap: theme.spacing[3.5] }}>
+        <View style={{ padding: theme.spacing[6], gap: theme.spacing[4] }}>
           {sortedMethods.length === 0 ? (
             <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               No payment data available.
@@ -285,10 +285,12 @@ const styles = StyleSheet.create({
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing[2.5],
+    gap: spacing[4],
   },
   kpiCard: {
-    width: '48.5%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 130,
     justifyContent: 'space-between',
   },
   kpiTop: {
@@ -310,8 +312,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[6],
+    paddingVertical: spacing[4],
     borderBottomWidth: 1,
   },
   rowCenter: {

@@ -235,7 +235,7 @@ export default function LoginScreen() {
                 <Text
                   align="center"
                   style={{
-                    marginTop: theme.spacing[2],
+                    marginTop: theme.spacing[1.5],
                     fontSize: theme.typography.sizes.heroLabel,
                     color: theme.overlays.authSubtitle,
                   }}
@@ -246,6 +246,7 @@ export default function LoginScreen() {
             </View>
 
             {/* Elevated White Sign-in Card */}
+            <View style={styles.cardSection}>
             <View
               style={[
                 styles.authCard,
@@ -280,7 +281,7 @@ export default function LoginScreen() {
                 </Text>
               </View>
 
-              <View style={{ marginTop: theme.spacing[4.5], gap: theme.spacing[3.5] }}>
+              <View style={{ marginTop: theme.spacing[4], gap: theme.spacing[3] }}>
                 {error ? (
                   <View
                     style={[
@@ -288,7 +289,7 @@ export default function LoginScreen() {
                       {
                         backgroundColor: theme.colors.red[50],
                         borderColor: theme.colors.red[200],
-                        borderRadius: theme.radii.lg,
+                        borderRadius: theme.radii.md,
                       },
                     ]}
                   >
@@ -314,6 +315,13 @@ export default function LoginScreen() {
                     returnKeyType="next"
                     onSubmitEditing={() => passwordRef.current?.focus()}
                     warning={fieldWarnings.erpId}
+                    style={{ paddingVertical: theme.spacing[1.5] }}
+                    inputWrapperStyle={{
+                      minHeight: layout.inputHeight,
+                      height: layout.inputHeight,
+                      borderRadius: theme.radii.md,
+                      ...(fieldWarnings.erpId ? null : { borderColor: theme.colors.slate[300] }),
+                    }}
                   />
                 </View>
 
@@ -333,10 +341,17 @@ export default function LoginScreen() {
                     returnKeyType="done"
                     onSubmitEditing={handleLogin}
                     warning={fieldWarnings.password}
+                    style={{ paddingVertical: theme.spacing[1.5] }}
+                    inputWrapperStyle={{
+                      minHeight: layout.inputHeight,
+                      height: layout.inputHeight,
+                      borderRadius: theme.radii.md,
+                      ...(fieldWarnings.password ? null : { borderColor: theme.colors.slate[300] }),
+                    }}
                   />
                 </View>
 
-                <View style={{ paddingTop: theme.spacing[0.5], gap: theme.spacing[3] }}>
+                <View style={{ paddingTop: theme.spacing[0.5], gap: theme.spacing[2.5] }}>
                   <Button
                     title="Sign in"
                     variant="gradient"
@@ -346,7 +361,7 @@ export default function LoginScreen() {
                     loading={isLoading}
                     onPress={handleLogin}
                     leftIcon={<LogIn size={16} color={theme.colors.white} />}
-                    style={theme.shadows.authCta}
+                    style={{ borderRadius: theme.radii.md, ...theme.shadows.authCta }}
                   />
 
                   <Pressable
@@ -373,6 +388,7 @@ export default function LoginScreen() {
                 </View>
               </View>
             </View>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -392,16 +408,22 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing[5],
     paddingTop: spacing[4],
-    paddingBottom: spacing[6],
+    paddingBottom: spacing[5],
   },
   heroSection: {
     width: '100%',
     alignItems: 'center',
-    marginBottom: spacing[6],
+    marginBottom: spacing[3],
+  },
+  cardSection: {
+    width: '100%',
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: spacing[2],
   },
   brandLockup: {
     flexDirection: 'row',
@@ -440,6 +462,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing[1.5],
-    paddingVertical: spacing[1],
+    paddingTop: spacing[0.5],
   },
 });

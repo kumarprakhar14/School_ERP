@@ -333,7 +333,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   bodyContent: {
-    padding: spacing[4.5],
+    padding: spacing[6],
+    paddingTop: spacing[8],
     paddingBottom: spacing[10],
     maxWidth: 720,
     width: '100%',

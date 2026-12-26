@@ -33,7 +33,7 @@ import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlays, radii, spacing } from '@/theme/tokens';
+import { overlays, radii, screenLayout, spacing } from '@/theme/tokens';
 
 interface RawTeacherProfile {
   designation?: string;
@@ -676,15 +676,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[16],
   },
   scrollContent: {
-    paddingBottom: spacing[7],
+    ...screenLayout.scrollContent,
   },
   bannerGradient: {
     height: 108,
     width: '100%',
   },
   body: {
-    paddingHorizontal: spacing[4.5],
-    paddingBottom: spacing[6],
+    paddingHorizontal: spacing[6],
+    paddingBottom: spacing[8],
   },
   avatarRow: {
     marginTop: -spacing[12],

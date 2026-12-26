@@ -37,7 +37,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlays, radii, spacing } from '@/theme/tokens';
+import { overlays, radii, screenLayout, spacing } from '@/theme/tokens';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
@@ -436,8 +436,7 @@ export default function SuperAdminProfileScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[9],
+    ...screenLayout.contentPadding,
   },
   center: {
     flex: 1,
@@ -448,7 +447,7 @@ const styles = StyleSheet.create({
     height: 92,
   },
   cardBody: {
-    padding: spacing[4.5],
+    padding: spacing[6],
     paddingTop: spacing[0],
   },
   avatarRow: {

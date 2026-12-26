@@ -20,7 +20,7 @@ import { apis } from '@/lib/api';
 import { buildInvoiceHtml } from '@/lib/feeDocuments';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 const MONTH_NAMES = [
   'January',
@@ -114,17 +114,19 @@ export default function InvoiceDetailScreen() {
 
   if (error || !data) {
     return (
-      <Card style={styles.errorCard}>
-        <Text variant="bodySmall" color={theme.colors.red[600]} align="center">
-          {error || 'Invoice not found'}
-        </Text>
-        <Button
-          title="Back to Fees"
-          variant="secondary"
-          onPress={() => router.replace('/fees')}
-          style={{ marginTop: theme.spacing[3.5] }}
-        />
-      </Card>
+      <View style={screenLayout.contentPadding}>
+        <Card style={styles.errorCard}>
+          <Text variant="bodySmall" color={theme.colors.red[600]} align="center">
+            {error || 'Invoice not found'}
+          </Text>
+          <Button
+            title="Back to Fees"
+            variant="secondary"
+            onPress={() => router.replace('/fees')}
+            style={{ marginTop: theme.spacing[3.5] }}
+          />
+        </Card>
+      </View>
     );
   }
 
@@ -254,8 +256,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[7],
   },
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   toolbar: {
     flexDirection: 'row',

@@ -30,7 +30,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 interface SectionStudentRow {
   id: string;
@@ -632,8 +632,7 @@ export default function AttendanceScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   studentCard: {
     alignItems: 'center',

@@ -22,6 +22,7 @@ export interface InputProps extends TextInputProps {
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   containerStyle?: ViewStyle;
+  inputWrapperStyle?: ViewStyle;
   isPassword?: boolean;
   inputRef?: React.Ref<TextInputInstance>;
 }
@@ -35,6 +36,7 @@ export function Input({
   leftIcon,
   rightIcon,
   containerStyle,
+  inputWrapperStyle,
   isPassword = false,
   inputRef,
   secureTextEntry,
@@ -88,6 +90,7 @@ export function Input({
             ...theme.shadows.inputFocus,
           },
           theme.shadows.surface,
+          inputWrapperStyle,
         ]}
       >
         {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}

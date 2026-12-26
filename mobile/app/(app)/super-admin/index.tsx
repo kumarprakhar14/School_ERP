@@ -11,7 +11,7 @@ import { CardGridSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 const SCHOOL_FOLD_COUNT = 6;
 
@@ -176,9 +176,7 @@ export default function SuperAdminDashboardScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[8],
-    gap: spacing[3.5],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

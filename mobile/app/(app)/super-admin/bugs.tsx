@@ -22,7 +22,7 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlays, radii, spacing } from '@/theme/tokens';
+import { overlays, radii, screenLayout, spacing } from '@/theme/tokens';
 
 const BUG_FOLD_COUNT = 6;
 const FILTERS: ('ALL' | BugStatus)[] = ['ALL', 'OPEN', 'IN_PROGRESS', 'CLOSED'];
@@ -291,9 +291,7 @@ export default function BugReportsScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[8],
-    gap: spacing[3],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

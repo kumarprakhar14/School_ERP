@@ -23,7 +23,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlays, radii, spacing } from '@/theme/tokens';
+import { overlays, radii, screenLayout, spacing } from '@/theme/tokens';
 
 interface SchoolSettingsResponseShape {
   name?: string;
@@ -286,8 +286,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[16],
   },
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

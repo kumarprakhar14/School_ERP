@@ -25,7 +25,7 @@ import { apis } from '@/lib/api';
 import { authStore, useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 export default function SuperAdminManagementScreen() {
   const theme = useTheme();
@@ -394,9 +394,7 @@ export default function SuperAdminManagementScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[8],
-    gap: spacing[3.5],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

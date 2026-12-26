@@ -27,7 +27,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
 
 ## 2. Design Tokens & Dynamic School Theming (`src/theme/`)
 
-- **`src/theme/tokens.ts`:** Re-exports `colors`, `warmColors`, `semanticColors`, `themeColorPresets`, `pdfTokens`, `spacing`, `semanticSpacing`, `radii`, `typography`, and `layout` directly from `@schoolchakra/shared` (`packages/shared/src/theme/tokens.ts`), and adds RN `overlays`, `fontFaces`, and `shadows` (`none`, `sm`, `md`, `surface`, `elevated`, `popover`, `card`, `modal`, `inputFocus`, `authCard`, `authCta`).
+- **`src/theme/tokens.ts`:** Re-exports `colors`, `warmColors`, `semanticColors`, `themeColorPresets`, `pdfTokens`, `spacing`, `semanticSpacing`, `radii`, `typography`, and `layout` directly from `@schoolchakra/shared` (`packages/shared/src/theme/tokens.ts`), and adds `screenLayout` (`scrollContent` / `contentPadding` matching web `Layout.jsx` `px-4 py-5` + `pb-8` + `space-y-6`), RN `overlays`, `fontFaces`, and `shadows` (`none`, `sm`, `md`, `surface`, `elevated`, `popover`, `card`, `modal`, `inputFocus`, `authCard`, `authCta`).
 - **`src/theme/ThemeProvider.tsx`:** Uses `computeSchoolThemeVars` (`@schoolchakra/shared`) to derive `blue[50..950]` and `schoolTheme` (`primary`, `isDarkPrimary`, `contrastText`) dynamically from the signed-in school's `themeColor` (synced in `app/_layout.tsx`).
 - **Strict Rule:** Always read colors, spacing, radii, typography, and shadows via `useTheme()` (`theme.colors`, `theme.blue`, `theme.spacing`, `theme.radii`, `theme.typography`, `theme.shadows`) or primitive components (`Box`, `Text`, `Button`, `Card`, etc.). Never invent raw hex colors or arbitrary spacing.
 

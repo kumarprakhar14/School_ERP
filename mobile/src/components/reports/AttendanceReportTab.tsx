@@ -100,10 +100,10 @@ export function AttendanceReportTab({
   const pct = summary.attendancePercentage ?? 0;
 
   return (
-    <View style={{ gap: theme.spacing[4] }}>
+    <View style={{ gap: theme.spacing[6] }}>
       {/* KPI Cards */}
       <View style={styles.kpiGrid}>
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Working Days</Text>
             <View style={[styles.kpiIcon, { backgroundColor: theme.blue[50] }]}>
@@ -113,7 +113,7 @@ export function AttendanceReportTab({
           <Text variant="h2" style={{ marginTop: theme.spacing[1.5] }}>{summary.workingDays ?? 0}</Text>
         </Card>
 
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Total Present</Text>
             <View style={[styles.kpiIcon, { backgroundColor: theme.colors.emerald[50] }]}>
@@ -123,7 +123,7 @@ export function AttendanceReportTab({
           <Text variant="h2" style={{ marginTop: theme.spacing[1.5] }}>{summary.presentCount ?? 0}</Text>
         </Card>
 
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Total Absent</Text>
             <View style={[styles.kpiIcon, { backgroundColor: theme.colors.red[50] }]}>
@@ -133,7 +133,7 @@ export function AttendanceReportTab({
           <Text variant="h2" style={{ marginTop: theme.spacing[1.5] }}>{summary.absentCount ?? 0}</Text>
         </Card>
 
-        <Card padding={4} style={styles.kpiCard}>
+        <Card padding={5} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
             <Text variant="caption" color={theme.semantic.textMuted}>Avg. Rate</Text>
             <Target size={16} color={theme.colors.indigo[600]} />
@@ -283,10 +283,12 @@ const styles = StyleSheet.create({
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing[2.5],
+    gap: spacing[4],
   },
   kpiCard: {
-    width: '48.5%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 130,
     justifyContent: 'space-between',
   },
   kpiTop: {
@@ -315,8 +317,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[6],
+    paddingVertical: spacing[4],
     borderBottomWidth: 1,
   },
   rowCenter: {

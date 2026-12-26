@@ -29,7 +29,7 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 const FLAG_FOLD_COUNT = 8;
 
@@ -337,9 +337,7 @@ export default function GlobalFeatureFlagsScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[8],
-    gap: spacing[3.5],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

@@ -152,7 +152,7 @@ export function SchoolBillingTab({ schoolId }: { schoolId: string }) {
   );
 
   return (
-    <View style={{ gap: theme.spacing[3.5] }}>
+    <View style={{ gap: theme.spacing[6] }}>
       <Card>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>

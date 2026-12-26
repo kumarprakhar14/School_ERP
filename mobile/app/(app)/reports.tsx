@@ -11,7 +11,7 @@ import { SegmentedTabs, type SegmentedTabItem } from '@/components/ui/SegmentedT
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, screenLayout, spacing } from '@/theme/tokens';
 
 export default function ReportsScreen() {
   const theme = useTheme();
@@ -29,17 +29,19 @@ export default function ReportsScreen() {
 
   if (!user || (user.role !== 'ADMIN' && user.role !== 'ACCOUNTS')) {
     return (
-      <Card style={styles.deniedCard}>
-        <View style={[styles.deniedCircle, { backgroundColor: theme.colors.red[50] }]}>
-          <AlertTriangle size={28} color={theme.colors.red[500]} />
-        </View>
-        <Text variant="h3" align="center" style={{ marginTop: theme.spacing[3] }}>
-          Access Denied
-        </Text>
-        <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[1.5] }}>
-          You do not have permission to view reports.
-        </Text>
-      </Card>
+      <View style={screenLayout.contentPadding}>
+        <Card style={styles.deniedCard}>
+          <View style={[styles.deniedCircle, { backgroundColor: theme.colors.red[50] }]}>
+            <AlertTriangle size={28} color={theme.colors.red[500]} />
+          </View>
+          <Text variant="h3" align="center" style={{ marginTop: theme.spacing[3] }}>
+            Access Denied
+          </Text>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[1.5] }}>
+            You do not have permission to view reports.
+          </Text>
+        </Card>
+      </View>
     );
   }
 
@@ -82,8 +84,7 @@ export default function ReportsScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   deniedCard: {
     alignItems: 'center',

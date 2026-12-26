@@ -14,7 +14,7 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { screenLayout, spacing } from '@/theme/tokens';
 
 function orderStatusVariant(status: string): 'success' | 'danger' | 'brand' | 'neutral' {
   switch (status) {
@@ -183,9 +183,7 @@ export default function BillingManagementScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing[4],
-    paddingBottom: spacing[8],
-    gap: spacing[3.5],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',

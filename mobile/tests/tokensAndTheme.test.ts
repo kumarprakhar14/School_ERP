@@ -34,6 +34,12 @@ describe('mobile design tokens and navigation config', () => {
     expect(tokens.radii.lg).toBe(12);
     expect(tokens.radii.xl).toBe(16);
     expect(tokens.typography.sizes.sm).toBe(14);
+    expect(tokens.screenLayout.scrollContent).toEqual({
+      paddingHorizontal: 16,
+      paddingTop: 20,
+      paddingBottom: 32,
+      gap: 24,
+    });
   });
 
   it('keeps frontend/src/styles/tokens.css aligned with shared designTokens', () => {

@@ -17,7 +17,7 @@ import { apis } from '@/lib/api';
 import { shareCsvText } from '@/lib/csvFiles';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, semanticColors, spacing } from '@/theme/tokens';
+import { radii, screenLayout, semanticColors, spacing } from '@/theme/tokens';
 
 type ImportTab = 'students' | 'teachers' | 'fees';
 
@@ -305,8 +305,7 @@ export default function BulkImportScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing[7],
-    gap: spacing[4],
+    ...screenLayout.scrollContent,
   },
   headerRow: {
     flexDirection: 'row',
