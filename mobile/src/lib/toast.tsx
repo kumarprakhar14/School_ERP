@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react-native';
 import { Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 
 export type ToastType = 'info' | 'success' | 'error';
 
@@ -96,7 +97,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {toast ? (
         <View
           pointerEvents="box-none"
-          style={[styles.overlay, { top: Math.max(insets.top + 8, 16) }]}
+          style={[styles.overlay, { top: Math.max(insets.top + spacing[2], spacing[4]) }]}
         >
           <Animated.View
             style={[
@@ -138,8 +139,8 @@ export function useToast() {
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
-    left: 16,
-    right: 16,
+    left: spacing[4],
+    right: spacing[4],
     zIndex: 999,
     alignItems: 'center',
   },

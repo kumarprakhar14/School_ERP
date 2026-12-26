@@ -23,10 +23,16 @@ import {
   Modal,
   Text,
 } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const SUBJECT_FOLD_COUNT = 6;
+const CLASS_FOLD_COUNT = 6;
+const STUDENT_FOLD_COUNT = 8;
 
 interface SectionStudentRow {
   id: string;
@@ -55,6 +61,9 @@ export default function AcademicsScreen() {
   const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
   const [sectionStudents, setSectionStudents] = useState<SectionStudentRow[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [isSubjectsExpanded, setIsSubjectsExpanded] = useState(false);
+  const [isClassesExpanded, setIsClassesExpanded] = useState(false);
+  const [showAllSectionStudents, setShowAllSectionStudents] = useState(false);
 
   // Modals
   const [showAddClass, setShowAddClass] = useState(false);
@@ -156,6 +165,7 @@ export default function AcademicsScreen() {
       return;
     }
     setExpandedSectionId(sectionId);
+    setShowAllSectionStudents(false);
     setLoadingStudents(true);
     try {
       const res = await apis.classes.getSectionStudents(sectionId);
@@ -284,7 +294,7 @@ export default function AcademicsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="h2">Academics</Text>
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 Manage classes, sections, and subjects
               </Text>
             </View>
@@ -311,44 +321,65 @@ export default function AcademicsScreen() {
         ) : user.role === 'STUDENT' ? (
           studentSubjects.length === 0 ? (
             <Card style={styles.emptyCard}>
-              <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+              <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
                 No subjects or timetable assigned yet.
               </Text>
             </Card>
           ) : (
-            <View style={{ gap: 12 }}>
-              {studentSubjects.map((subject) => (
-                <Card key={subject.id}>
-                  <View style={[styles.subjectIcon, { backgroundColor: theme.blue[50] }]}>
-                    <BookOpen size={22} color={theme.blue[600]} />
-                  </View>
-                  <Text variant="h3" style={{ marginTop: 12 }}>
-                    {subject.name}
-                  </Text>
-                  <View style={[styles.subjectFooter, { borderTopColor: theme.colors.gray[100] }]}>
-                    <Users size={15} color={theme.colors.gray[400]} style={{ marginTop: 2 }} />
-                    <View style={{ flex: 1, marginLeft: 8 }}>
-                      <Text variant="caption" weight="bold" color={theme.colors.gray[400]} style={{ fontSize: 10 }}>
-                        ASSIGNED TEACHERS
-                      </Text>
-                      <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]} style={{ marginTop: 2 }}>
-                        {subject.teachers.length > 0 ? subject.teachers.join(', ') : 'TBA'}
-                      </Text>
+            <View>
+              <View style={{ gap: theme.spacing[3] }}>
+                {(isSubjectsExpanded
+                  ? studentSubjects
+                  : studentSubjects.slice(0, SUBJECT_FOLD_COUNT)
+                ).map((subject) => (
+                  <Card key={subject.id}>
+                    <View style={[styles.subjectIcon, { backgroundColor: theme.blue[50] }]}>
+                      <BookOpen size={22} color={theme.blue[600]} />
                     </View>
-                  </View>
-                </Card>
-              ))}
+                    <Text variant="h3" style={{ marginTop: theme.spacing[3] }}>
+                      {subject.name}
+                    </Text>
+                    <View style={[styles.subjectFooter, { borderTopColor: theme.semantic.borderSubtle }]}>
+                      <Users size={15} color={theme.semantic.textSubtle} style={{ marginTop: theme.spacing[0.5] }} />
+                      <View style={{ flex: 1, marginLeft: theme.spacing[2] }}>
+                        <Text
+                          variant="caption"
+                          weight="bold"
+                          color={theme.semantic.textSubtle}
+                          style={{ fontSize: theme.typography.sizes['2xs'] }}
+                        >
+                          ASSIGNED TEACHERS
+                        </Text>
+                        <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[0.5] }}>
+                          {subject.teachers.length > 0 ? subject.teachers.join(', ') : 'TBA'}
+                        </Text>
+                      </View>
+                    </View>
+                  </Card>
+                ))}
+              </View>
+              <FoldToggle
+                isExpanded={isSubjectsExpanded}
+                onToggle={() => setIsSubjectsExpanded((prev) => !prev)}
+                totalCount={studentSubjects.length}
+                visibleCount={SUBJECT_FOLD_COUNT}
+                noun="subjects"
+              />
             </View>
           )
         ) : visibleClasses.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               No classes found. {isAdmin ? 'Tap "Add Class" to get started.' : ''}
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 14 }}>
-            {visibleClasses.map((cls) => {
+          <View>
+            <View style={{ gap: theme.spacing[3.5] }}>
+              {(isClassesExpanded
+                ? visibleClasses
+                : visibleClasses.slice(0, CLASS_FOLD_COUNT)
+              ).map((cls) => {
               const sections = cls.sections ?? [];
               return (
                 <Card key={cls.id} padding={0} style={{ overflow: 'hidden' }}>
@@ -356,8 +387,8 @@ export default function AcademicsScreen() {
                     style={[
                       styles.classHeader,
                       {
-                        backgroundColor: theme.colors.gray[50],
-                        borderBottomColor: theme.colors.gray[100],
+                        backgroundColor: theme.semantic.surfaceSubtle,
+                        borderBottomColor: theme.semantic.borderSubtle,
                       },
                     ]}
                   >
@@ -370,7 +401,7 @@ export default function AcademicsScreen() {
                             setEditingClass(cls);
                           }}
                           hitSlop={8}
-                          style={{ marginLeft: 10 }}
+                          style={{ marginLeft: theme.spacing[2.5] }}
                         >
                           <Text variant="caption" weight="bold" color={theme.blue[600]}>
                             Edit
@@ -387,7 +418,7 @@ export default function AcademicsScreen() {
 
                   <View style={styles.sectionsBody}>
                     {sections.length === 0 ? (
-                      <Text variant="caption" color={theme.colors.gray[400]} align="center" style={{ paddingVertical: 12 }}>
+                      <Text variant="caption" color={theme.semantic.textSubtle} align="center" style={{ paddingVertical: theme.spacing[3] }}>
                         No sections added yet.
                       </Text>
                     ) : (
@@ -399,7 +430,7 @@ export default function AcademicsScreen() {
                             style={[
                               styles.sectionBox,
                               {
-                                borderColor: isExpanded ? theme.blue[200] : theme.colors.gray[100],
+                                borderColor: isExpanded ? theme.blue[200] : theme.semantic.border,
                                 borderRadius: theme.radii.lg,
                               },
                             ]}
@@ -415,22 +446,22 @@ export default function AcademicsScreen() {
                                 <View
                                   style={[
                                     styles.sectionBadge,
-                                    { backgroundColor: theme.colors.gray[100] },
+                                    { backgroundColor: theme.semantic.surfaceMuted },
                                   ]}
                                 >
-                                  <Text variant="bodySmall" weight="bold" color={theme.colors.gray[700]}>
+                                  <Text variant="bodySmall" weight="bold" color={theme.semantic.textSecondary}>
                                     {sec.name}
                                   </Text>
                                 </View>
-                                <Text variant="bodySmall" weight="semibold" style={{ marginLeft: 10 }}>
+                                <Text variant="bodySmall" weight="semibold" style={{ marginLeft: theme.spacing[2.5] }}>
                                   Section {sec.name}
                                 </Text>
                               </View>
 
-                              <View style={[styles.rowCenter, { gap: 10 }]}>
+                              <View style={[styles.rowCenter, { gap: theme.spacing[2.5] }]}>
                                 <View style={styles.rowCenter}>
-                                  <Users size={13} color={theme.colors.gray[400]} />
-                                  <Text variant="caption" color={theme.colors.gray[500]} style={{ marginLeft: 4 }}>
+                                  <Users size={13} color={theme.semantic.textSubtle} />
+                                  <Text variant="caption" color={theme.semantic.textMuted} style={{ marginLeft: theme.spacing[1] }}>
                                     {sec._count?.students ?? 0}
                                   </Text>
                                 </View>
@@ -443,14 +474,14 @@ export default function AcademicsScreen() {
                                         setEditingSection(sec);
                                       }}
                                       hitSlop={8}
-                                      style={{ padding: 4 }}
+                                      style={{ padding: theme.spacing[1] }}
                                     >
                                       <Edit3 size={15} color={theme.blue[600]} />
                                     </Pressable>
                                     <Pressable
                                       onPress={() => setDeleteSectionId(sec.id)}
                                       hitSlop={8}
-                                      style={{ padding: 4, marginLeft: 4 }}
+                                      style={{ padding: theme.spacing[1], marginLeft: theme.spacing[1] }}
                                     >
                                       <Trash2 size={15} color={theme.colors.red[600]} />
                                     </Pressable>
@@ -458,9 +489,9 @@ export default function AcademicsScreen() {
                                 ) : null}
 
                                 {isExpanded ? (
-                                  <ChevronDown size={16} color={theme.colors.gray[400]} />
+                                  <ChevronDown size={16} color={theme.semantic.textSubtle} />
                                 ) : (
-                                  <ChevronRight size={16} color={theme.colors.gray[400]} />
+                                  <ChevronRight size={16} color={theme.semantic.textSubtle} />
                                 )}
                               </View>
                             </Pressable>
@@ -470,8 +501,8 @@ export default function AcademicsScreen() {
                                 style={[
                                   styles.studentsDrawer,
                                   {
-                                    backgroundColor: theme.colors.gray[50],
-                                    borderTopColor: theme.colors.gray[100],
+                                    backgroundColor: theme.semantic.surfaceSubtle,
+                                    borderTopColor: theme.semantic.borderSubtle,
                                   },
                                 ]}
                               >
@@ -479,38 +510,50 @@ export default function AcademicsScreen() {
                                   <ActivityIndicator
                                     size="small"
                                     color={theme.blue[600]}
-                                    style={{ marginVertical: 12 }}
+                                    style={{ marginVertical: theme.spacing[3] }}
                                   />
                                 ) : sectionStudents.length === 0 ? (
-                                  <Text variant="caption" color={theme.colors.gray[500]} align="center" style={{ paddingVertical: 8 }}>
+                                  <Text variant="caption" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[2] }}>
                                     No students in this section.
                                   </Text>
                                 ) : (
-                                  <View style={{ gap: 8 }}>
-                                    {sectionStudents.map((stu) => (
-                                      <View
-                                        key={stu.id}
-                                        style={[
-                                          styles.studentRow,
-                                          {
-                                            backgroundColor: theme.colors.white,
-                                            borderColor: theme.colors.gray[100],
-                                          },
-                                        ]}
-                                      >
-                                        <View style={[styles.rowCenter, { flex: 1 }]}>
-                                          <View style={[styles.avatar, { backgroundColor: theme.blue[100] }]}>
-                                            <Text variant="caption" weight="bold" color={theme.blue[600]}>
-                                              {stu.user?.name?.charAt(0)?.toUpperCase() || 'S'}
+                                  <View>
+                                    <View style={{ gap: theme.spacing[2] }}>
+                                      {(showAllSectionStudents
+                                        ? sectionStudents
+                                        : sectionStudents.slice(0, STUDENT_FOLD_COUNT)
+                                      ).map((stu) => (
+                                        <View
+                                          key={stu.id}
+                                          style={[
+                                            styles.studentRow,
+                                            {
+                                              backgroundColor: theme.semantic.surface,
+                                              borderColor: theme.semantic.border,
+                                            },
+                                          ]}
+                                        >
+                                          <View style={[styles.rowCenter, { flex: 1 }]}>
+                                            <View style={[styles.avatar, { backgroundColor: theme.blue[100] }]}>
+                                              <Text variant="caption" weight="bold" color={theme.blue[600]}>
+                                                {stu.user?.name?.charAt(0)?.toUpperCase() || 'S'}
+                                              </Text>
+                                            </View>
+                                            <Text variant="bodySmall" weight="medium" style={{ marginLeft: theme.spacing[2.5] }}>
+                                              {stu.user?.name || 'Student'}
                                             </Text>
                                           </View>
-                                          <Text variant="bodySmall" weight="medium" style={{ marginLeft: 10 }}>
-                                            {stu.user?.name || 'Student'}
-                                          </Text>
+                                          <Badge label={stu.user?.erpId || '—'} variant="neutral" />
                                         </View>
-                                        <Badge label={stu.user?.erpId || '—'} variant="neutral" />
-                                      </View>
-                                    ))}
+                                      ))}
+                                    </View>
+                                    <FoldToggle
+                                      isExpanded={showAllSectionStudents}
+                                      onToggle={() => setShowAllSectionStudents((prev) => !prev)}
+                                      totalCount={sectionStudents.length}
+                                      visibleCount={STUDENT_FOLD_COUNT}
+                                      noun="students"
+                                    />
                                   </View>
                                 )}
                               </View>
@@ -537,13 +580,21 @@ export default function AcademicsScreen() {
                 </Card>
               );
             })}
+            </View>
+            <FoldToggle
+              isExpanded={isClassesExpanded}
+              onToggle={() => setIsClassesExpanded((prev) => !prev)}
+              totalCount={visibleClasses.length}
+              visibleCount={CLASS_FOLD_COUNT}
+              noun="classes"
+            />
           </View>
         )}
       </ScrollView>
 
       {/* Add Class Modal */}
       <Modal visible={showAddClass} onClose={() => setShowAddClass(false)} title="Add New Class">
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Input
             label="Class Name"
             placeholder="e.g. 10, 11, XII"
@@ -566,7 +617,7 @@ export default function AcademicsScreen() {
         onClose={() => setAddSectionForClassId(null)}
         title="Add Section"
       >
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Input
             label="Section Name"
             placeholder="e.g. A, B, Science"
@@ -589,7 +640,7 @@ export default function AcademicsScreen() {
         onClose={() => setEditingClass(null)}
         title="Edit Class"
       >
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Input
             label="Class Name"
             value={classNameInput}
@@ -611,7 +662,7 @@ export default function AcademicsScreen() {
         onClose={() => setEditingSection(null)}
         title="Edit Section"
       >
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Input
             label="Section Name"
             value={sectionNameInput}
@@ -644,56 +695,56 @@ export default function AcademicsScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   subjectIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: spacing[11],
+    height: spacing[11],
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   subjectFooter: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginTop: 14,
-    paddingTop: 12,
+    marginTop: spacing[3.5],
+    paddingTop: spacing[3],
     borderTopWidth: 1,
   },
   classHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
+    padding: spacing[4],
     borderBottomWidth: 1,
   },
   rowCenter: {
@@ -701,8 +752,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionsBody: {
-    padding: 14,
-    gap: 10,
+    padding: spacing[3.5],
+    gap: spacing[2.5],
   },
   sectionBox: {
     borderWidth: 1,
@@ -712,31 +763,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 12,
+    padding: spacing[3],
   },
   sectionBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: spacing[7],
+    height: spacing[7],
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   studentsDrawer: {
-    padding: 12,
+    padding: spacing[3],
     borderTopWidth: 1,
   },
   studentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 10,
-    borderRadius: 10,
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: spacing[7],
+    height: spacing[7],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -4,9 +4,13 @@ import { router } from 'expo-router';
 import { formatDateIST, toISTDateString, type SchoolItem } from '@schoolchakra/shared';
 import { Building2, Calendar, Users } from 'lucide-react-native';
 import { Badge, Button, Card, Text } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const SCHOOL_FOLD_COUNT = 6;
 
 function resolveSchoolStatus(school: SchoolItem): {
   label: string;
@@ -27,6 +31,7 @@ export default function SuperAdminDashboardScreen() {
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [isSchoolsExpanded, setIsSchoolsExpanded] = useState(false);
 
   const loadSchools = useCallback(async () => {
     try {
@@ -74,7 +79,7 @@ export default function SuperAdminDashboardScreen() {
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text variant="h2">Super Admin Dashboard</Text>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
             Overview of all tenant schools and their subscriptions
           </Text>
         </View>
@@ -91,71 +96,80 @@ export default function SuperAdminDashboardScreen() {
           <ActivityIndicator size="large" color={theme.blue[600]} />
         </View>
       ) : schools.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-          <Building2 size={34} color={theme.colors.gray[300]} />
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+        <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+          <Building2 size={34} color={theme.semantic.textSubtle} />
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             No schools registered yet.
           </Text>
         </Card>
       ) : (
-        <View style={{ gap: 12 }}>
-          {schools.map((school) => {
-            const status = resolveSchoolStatus(school);
-            return (
-              <Pressable
-                key={school.id}
-                onPress={() => router.push(`/super-admin/schools/${school.id}` as never)}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${school.name}`}
-              >
-                <Card>
-                  <View style={styles.topRow}>
-                    <View
-                      style={[
-                        styles.iconWrap,
-                        { backgroundColor: theme.blue[50], borderColor: theme.blue[100] },
-                      ]}
-                    >
-                      <Building2 size={22} color={theme.blue[600]} />
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <View style={styles.titleLine}>
-                        <Text variant="h4" style={{ flexShrink: 1 }}>
-                          {school.name}
-                        </Text>
-                        <Badge label={`Code: ${school.code}`} variant="brand" />
-                      </View>
-                      <Text
-                        variant="caption"
-                        color={theme.colors.gray[500]}
-                        numberOfLines={1}
-                        style={{ marginTop: 4 }}
+        <View>
+          <View style={{ gap: theme.spacing[3] }}>
+            {(isSchoolsExpanded ? schools : schools.slice(0, SCHOOL_FOLD_COUNT)).map((school) => {
+              const status = resolveSchoolStatus(school);
+              return (
+                <Pressable
+                  key={school.id}
+                  onPress={() => router.push(`/super-admin/schools/${school.id}` as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${school.name}`}
+                >
+                  <Card>
+                    <View style={styles.topRow}>
+                      <View
+                        style={[
+                          styles.iconWrap,
+                          { backgroundColor: theme.blue[50], borderColor: theme.blue[100] },
+                        ]}
                       >
-                        {school.settings?.description || 'No description provided.'}
+                        <Building2 size={22} color={theme.blue[600]} />
+                      </View>
+                      <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                        <View style={styles.titleLine}>
+                          <Text variant="h4" style={{ flexShrink: 1 }}>
+                            {school.name}
+                          </Text>
+                          <Badge label={`Code: ${school.code}`} variant="brand" />
+                        </View>
+                        <Text
+                          variant="caption"
+                          color={theme.semantic.textMuted}
+                          numberOfLines={1}
+                          style={{ marginTop: theme.spacing[1] }}
+                        >
+                          {school.settings?.description || 'No description provided.'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.validRow, { backgroundColor: theme.semantic.surfaceSubtle }]}>
+                      <Calendar size={15} color={theme.semantic.textSubtle} />
+                      <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary}>
+                        Valid till: {formatDateIST(school.validUntil)}
                       </Text>
                     </View>
-                  </View>
 
-                  <View style={[styles.validRow, { backgroundColor: theme.colors.gray[50] }]}>
-                    <Calendar size={15} color={theme.colors.gray[400]} />
-                    <Text variant="caption" weight="semibold" color={theme.colors.gray[700]}>
-                      Valid till: {formatDateIST(school.validUntil)}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.footerRow, { borderTopColor: theme.colors.gray[100] }]}>
-                    <View style={styles.usersWrap}>
-                      <Users size={15} color={theme.blue[500]} />
-                      <Text variant="bodySmall" weight="semibold" color={theme.colors.gray[700]}>
-                        {school._count?.users ?? 0} Users
-                      </Text>
+                    <View style={[styles.footerRow, { borderTopColor: theme.semantic.borderSubtle }]}>
+                      <View style={styles.usersWrap}>
+                        <Users size={15} color={theme.blue[500]} />
+                        <Text variant="bodySmall" weight="semibold" color={theme.semantic.textSecondary}>
+                          {school._count?.users ?? 0} Users
+                        </Text>
+                      </View>
+                      <Badge label={status.label} variant={status.variant} />
                     </View>
-                    <Badge label={status.label} variant={status.variant} />
-                  </View>
-                </Card>
-              </Pressable>
-            );
-          })}
+                  </Card>
+                </Pressable>
+              );
+            })}
+          </View>
+          <FoldToggle
+            isExpanded={isSchoolsExpanded}
+            onToggle={() => setIsSchoolsExpanded((prev) => !prev)}
+            totalCount={schools.length}
+            visibleCount={SCHOOL_FOLD_COUNT}
+            noun="schools"
+          />
         </View>
       )}
     </ScrollView>
@@ -164,18 +178,18 @@ export default function SuperAdminDashboardScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: spacing[3],
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   topRow: {
@@ -185,7 +199,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 46,
     height: 46,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -194,27 +208,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   validRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    marginTop: 12,
+    gap: spacing[2],
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
+    marginTop: spacing[3],
   },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 12,
-    marginTop: 12,
+    paddingTop: spacing[3],
+    marginTop: spacing[3],
   },
   usersWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing[1.5],
   },
 });

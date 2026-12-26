@@ -20,6 +20,7 @@ import { extractMarkdownToc, MarkdownView } from '@/components/ui/MarkdownView';
 import { GUIDE_MODULES, type GuideModuleMeta } from '@/content/guides';
 import { useAuthStore } from '@/lib/auth';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 const MODULE_ICONS: Record<GuideModuleMeta['id'], typeof BookOpen> = {
   home: BookOpen,
@@ -91,11 +92,12 @@ export default function UserGuideScreen() {
     }
   };
 
-  const bg = isDarkMode ? '#111827' : theme.colors.white;
-  const headerBg = isDarkMode ? '#111827' : theme.colors.white;
-  const borderCol = isDarkMode ? '#1f2937' : theme.colors.gray[200];
-  const textPrimary = isDarkMode ? '#f9fafb' : theme.colors.gray[900];
-  const iconCol = isDarkMode ? '#d1d5db' : theme.colors.gray[600];
+  const bg = isDarkMode ? theme.colors.gray[900] : theme.semantic.surface;
+  const headerBg = isDarkMode ? theme.colors.gray[900] : theme.semantic.surface;
+  const borderCol = isDarkMode ? theme.colors.gray[800] : theme.semantic.border;
+  const textPrimary = isDarkMode ? theme.colors.gray[50] : theme.semantic.textPrimary;
+  const iconCol = isDarkMode ? theme.colors.gray[300] : theme.semantic.textSecondary;
+  const chipBg = isDarkMode ? theme.colors.gray[800] : theme.semantic.surfaceMuted;
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: bg }]}>
@@ -109,7 +111,7 @@ export default function UserGuideScreen() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            style={[styles.iconBtn, { backgroundColor: isDarkMode ? '#1f2937' : theme.colors.gray[100] }]}
+            style={[styles.iconBtn, { backgroundColor: chipBg }]}
           >
             <ArrowLeft size={18} color={iconCol} />
           </Pressable>
@@ -117,7 +119,7 @@ export default function UserGuideScreen() {
             <Text variant="h4" color={textPrimary}>
               User Guide
             </Text>
-            <Text variant="caption" color={isDarkMode ? '#9ca3af' : theme.colors.gray[500]}>
+            <Text variant="caption" color={isDarkMode ? theme.colors.gray[400] : theme.semantic.textMuted}>
               {activeModule.title}
             </Text>
           </View>
@@ -133,7 +135,7 @@ export default function UserGuideScreen() {
               style={[
                 styles.actionPill,
                 {
-                  backgroundColor: isDarkMode ? '#1f2937' : theme.colors.gray[100],
+                  backgroundColor: chipBg,
                   borderColor: borderCol,
                 },
               ]}
@@ -150,15 +152,27 @@ export default function UserGuideScreen() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Toggle dark mode"
-            style={[styles.iconBtn, { backgroundColor: isDarkMode ? '#1f2937' : theme.colors.gray[100] }]}
+            style={[styles.iconBtn, { backgroundColor: chipBg }]}
           >
-            {isDarkMode ? <Sun size={18} color="#fbbf24" /> : <Moon size={18} color={iconCol} />}
+            {isDarkMode ? (
+              <Sun size={18} color={theme.colors.amber[400]} />
+            ) : (
+              <Moon size={18} color={iconCol} />
+            )}
           </Pressable>
         </View>
       </View>
 
       {/* Module Selector Bar */}
-      <View style={[styles.moduleStrip, { borderBottomColor: borderCol, backgroundColor: isDarkMode ? '#0f172a' : theme.colors.gray[50] }]}>
+      <View
+        style={[
+          styles.moduleStrip,
+          {
+            borderBottomColor: borderCol,
+            backgroundColor: isDarkMode ? theme.colors.slate[900] : theme.semantic.background,
+          },
+        ]}
+      >
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moduleRow}>
           {GUIDE_MODULES.map((mod) => {
             const Icon = MODULE_ICONS[mod.id];
@@ -174,14 +188,12 @@ export default function UserGuideScreen() {
                   {
                     backgroundColor: selected
                       ? isDarkMode
-                        ? '#1e3a8a'
+                        ? theme.blue[900]
                         : theme.blue[50]
                       : isDarkMode
-                        ? '#1f2937'
-                        : theme.colors.white,
-                    borderColor: selected
-                      ? theme.blue[500]
-                      : borderCol,
+                        ? theme.colors.gray[800]
+                        : theme.semantic.surface,
+                    borderColor: selected ? theme.blue[500] : borderCol,
                   },
                 ]}
               >
@@ -190,7 +202,7 @@ export default function UserGuideScreen() {
                   color={
                     selected
                       ? isDarkMode
-                        ? '#93c5fd'
+                        ? theme.blue[300]
                         : theme.blue[700]
                       : iconCol
                   }
@@ -201,7 +213,7 @@ export default function UserGuideScreen() {
                   color={
                     selected
                       ? isDarkMode
-                        ? '#93c5fd'
+                        ? theme.blue[300]
                         : theme.blue[700]
                       : textPrimary
                   }
@@ -236,7 +248,7 @@ export default function UserGuideScreen() {
         title="On This Page"
         maxWidth={400}
       >
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: theme.spacing[1.5] }}>
           {tocHeadings.map((item, idx) => (
             <Pressable
               key={`${item.id}-${idx}`}
@@ -244,16 +256,16 @@ export default function UserGuideScreen() {
               style={[
                 styles.tocRow,
                 {
-                  paddingLeft: item.level === 3 ? 20 : 10,
-                  borderColor: theme.colors.gray[100],
-                  backgroundColor: theme.colors.gray[50],
+                  paddingLeft: item.level === 3 ? theme.spacing[5] : theme.spacing[2.5],
+                  borderColor: theme.semantic.border,
+                  backgroundColor: theme.semantic.surfaceSubtle,
                 },
               ]}
             >
               <Text
                 variant={item.level === 2 ? 'bodySmall' : 'caption'}
                 weight={item.level === 2 ? 'semibold' : 'regular'}
-                color={theme.colors.gray[800]}
+                color={theme.semantic.textPrimary}
               >
                 {item.text}
               </Text>
@@ -273,64 +285,64 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2.5],
     borderBottomWidth: 1,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: spacing[9],
+    height: spacing[9],
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
+    gap: spacing[1.5],
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   moduleStrip: {
     borderBottomWidth: 1,
-    paddingVertical: 10,
+    paddingVertical: spacing[2.5],
   },
   moduleRow: {
-    paddingHorizontal: 14,
-    gap: 8,
+    paddingHorizontal: spacing[3.5],
+    gap: spacing[2],
   },
   moduleChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
+    gap: spacing[1.5],
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   bodyContent: {
-    padding: 18,
-    paddingBottom: 40,
+    padding: spacing[4.5],
+    paddingBottom: spacing[10],
     maxWidth: 720,
     width: '100%',
     alignSelf: 'center',
   },
   tocRow: {
-    paddingVertical: 9,
-    paddingRight: 10,
-    borderRadius: 8,
+    paddingVertical: spacing[2],
+    paddingRight: spacing[2.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
 });

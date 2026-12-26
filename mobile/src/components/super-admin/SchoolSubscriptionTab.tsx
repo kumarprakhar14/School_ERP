@@ -32,9 +32,14 @@ import {
   Text,
 } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const HISTORY_FOLD_COUNT = 5;
+const OVERRIDE_FOLD_COUNT = 5;
 
 export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
   const theme = useTheme();
@@ -67,6 +72,8 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+  const [isOverridesExpanded, setIsOverridesExpanded] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -246,7 +253,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
   const selectedOverrideFeature = features.find((f) => f.id === overrideFeatureId);
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: theme.spacing[4] }}>
       {/* Subscription Overview */}
       <Card>
         <View style={styles.sectionHeader}>
@@ -263,8 +270,8 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
         </View>
 
         {activeSub ? (
-          <View style={{ marginTop: 14, gap: 10 }}>
-            <Text variant="caption" color={theme.colors.gray[500]} weight="semibold">
+          <View style={{ marginTop: theme.spacing[3.5], gap: theme.spacing[2.5] }}>
+            <Text variant="caption" color={theme.semantic.textMuted} weight="semibold">
               CURRENT PLAN
             </Text>
             <View style={styles.titleRow}>
@@ -276,15 +283,15 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
             </View>
             <View style={styles.datesRow}>
               <View style={styles.dateItem}>
-                <Calendar size={14} color={theme.colors.gray[400]} />
-                <Text variant="caption" color={theme.colors.gray[600]}>
+                <Calendar size={14} color={theme.semantic.textSubtle} />
+                <Text variant="caption" color={theme.semantic.textSecondary}>
                   Started: {formatDateIST(activeSub.startsAt)}
                 </Text>
               </View>
               {activeSub.expiresAt ? (
                 <View style={styles.dateItem}>
-                  <Clock size={14} color={theme.colors.gray[400]} />
-                  <Text variant="caption" color={theme.colors.gray[600]}>
+                  <Clock size={14} color={theme.semantic.textSubtle} />
+                  <Text variant="caption" color={theme.semantic.textSecondary}>
                     Expires: {formatDateIST(activeSub.expiresAt)}
                   </Text>
                 </View>
@@ -337,7 +344,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
             </View>
           </View>
         ) : (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 14 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[3.5] }}>
             No active subscription found.
           </Text>
         )}
@@ -350,36 +357,51 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
           <Text variant="h4">Subscription History</Text>
         </View>
         {history.length === 0 ? (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 12 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[3] }}>
             No history recorded.
           </Text>
         ) : (
-          <View style={{ marginTop: 14, gap: 12 }}>
-            {history.map((sub) => (
-              <View
-                key={sub.id}
-                style={[styles.historyRow, { borderColor: theme.colors.gray[100], backgroundColor: theme.colors.gray[50] }]}
-              >
-                <View style={styles.sectionHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="label">{sub.plan.name}</Text>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
-                      {sub.status}
-                      {sub.activatedBy?.name ? ` · by ${sub.activatedBy.name}` : ''}
+          <View>
+            <View style={{ marginTop: theme.spacing[3.5], gap: theme.spacing[3] }}>
+              {(isHistoryExpanded ? history : history.slice(0, HISTORY_FOLD_COUNT)).map((sub) => (
+                <View
+                  key={sub.id}
+                  style={[
+                    styles.historyRow,
+                    {
+                      borderColor: theme.semantic.borderSubtle,
+                      backgroundColor: theme.semantic.surfaceSubtle,
+                    },
+                  ]}
+                >
+                  <View style={styles.sectionHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="label">{sub.plan.name}</Text>
+                      <Text variant="caption" color={theme.semantic.textMuted}>
+                        {sub.status}
+                        {sub.activatedBy?.name ? ` · by ${sub.activatedBy.name}` : ''}
+                      </Text>
+                    </View>
+                    <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary}>
+                      {formatDateIST(sub.startsAt)} -{' '}
+                      {sub.expiresAt ? formatDateIST(sub.expiresAt) : 'Ongoing'}
                     </Text>
                   </View>
-                  <Text variant="caption" weight="semibold" color={theme.colors.gray[600]}>
-                    {formatDateIST(sub.startsAt)} -{' '}
-                    {sub.expiresAt ? formatDateIST(sub.expiresAt) : 'Ongoing'}
-                  </Text>
+                  {sub.notes ? (
+                    <Text variant="caption" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[1.5] }}>
+                      {sub.notes}
+                    </Text>
+                  ) : null}
                 </View>
-                {sub.notes ? (
-                  <Text variant="caption" color={theme.colors.gray[600]} style={{ marginTop: 6 }}>
-                    {sub.notes}
-                  </Text>
-                ) : null}
-              </View>
-            ))}
+              ))}
+            </View>
+            <FoldToggle
+              isExpanded={isHistoryExpanded}
+              onToggle={() => setIsHistoryExpanded((prev) => !prev)}
+              totalCount={history.length}
+              visibleCount={HISTORY_FOLD_COUNT}
+              noun="records"
+            />
           </View>
         )}
       </Card>
@@ -395,56 +417,68 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
             title="Add Override"
             size="sm"
             variant="secondary"
-            leftIcon={<Plus size={14} color={theme.colors.gray[700]} />}
+            leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
             onPress={() => setShowOverrideModal(true)}
           />
         </View>
 
         {overrides.length === 0 ? (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 12 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[3] }}>
             No specific overrides configured.
           </Text>
         ) : (
-          <View style={{ marginTop: 12, gap: 10 }}>
-            {overrides.map((o) => (
-              <View
-                key={o.id}
-                style={[
-                  styles.overrideRow,
-                  {
-                    borderColor: theme.colors.gray[100],
-                    opacity: o.isActive ? 1 : 0.6,
-                  },
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <View style={styles.titleRow}>
-                    <Text variant="label">{o.feature.name}</Text>
-                    <Badge
-                      label={o.isEnabled ? 'Enabled' : 'Disabled'}
-                      variant={o.isEnabled ? 'success' : 'danger'}
-                    />
-                    {!o.isActive ? <Badge label="Archived" variant="neutral" /> : null}
-                  </View>
-                  <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
-                    {o.reason || 'No reason provided'}
-                  </Text>
-                  {o.limitValue !== null && o.limitValue !== undefined ? (
-                    <Text variant="caption" weight="bold" color={theme.colors.indigo[600]}>
-                      Custom Limit: {o.limitValue}
+          <View>
+            <View style={{ marginTop: theme.spacing[3], gap: theme.spacing[2.5] }}>
+              {(isOverridesExpanded
+                ? overrides
+                : overrides.slice(0, OVERRIDE_FOLD_COUNT)
+              ).map((o) => (
+                <View
+                  key={o.id}
+                  style={[
+                    styles.overrideRow,
+                    {
+                      borderColor: theme.semantic.borderSubtle,
+                      opacity: o.isActive ? 1 : 0.6,
+                    },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.titleRow}>
+                      <Text variant="label">{o.feature.name}</Text>
+                      <Badge
+                        label={o.isEnabled ? 'Enabled' : 'Disabled'}
+                        variant={o.isEnabled ? 'success' : 'danger'}
+                      />
+                      {!o.isActive ? <Badge label="Archived" variant="neutral" /> : null}
+                    </View>
+                    <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
+                      {o.reason || 'No reason provided'}
                     </Text>
+                    {o.limitValue !== null && o.limitValue !== undefined ? (
+                      <Text variant="caption" weight="bold" color={theme.colors.indigo[600]}>
+                        Custom Limit: {o.limitValue}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {o.isActive ? (
+                    <Button
+                      title="Archive"
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setArchiveTargetId(o.id)}
+                    />
                   ) : null}
                 </View>
-                {o.isActive ? (
-                  <Button
-                    title="Archive"
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => setArchiveTargetId(o.id)}
-                  />
-                ) : null}
-              </View>
-            ))}
+              ))}
+            </View>
+            <FoldToggle
+              isExpanded={isOverridesExpanded}
+              onToggle={() => setIsOverridesExpanded((prev) => !prev)}
+              totalCount={overrides.length}
+              visibleCount={OVERRIDE_FOLD_COUNT}
+              noun="overrides"
+            />
           </View>
         )}
       </Card>
@@ -456,10 +490,14 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
             <Search size={18} color={theme.colors.indigo[600]} />
             <Text variant="h4">Evaluation Diagnostics</Text>
           </View>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4, marginBottom: 12 }}>
+          <Text
+            variant="caption"
+            color={theme.semantic.textMuted}
+            style={{ marginTop: theme.spacing[1], marginBottom: theme.spacing[3] }}
+          >
             Real-time evaluation tree for all system features.
           </Text>
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: theme.spacing[2.5] }}>
             {Object.entries(diagnostics.evaluations).map(([key, evalObj]) => (
               <View
                 key={key}
@@ -468,10 +506,10 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
                   {
                     borderColor: evalObj.enabled
                       ? theme.colors.emerald[200]
-                      : theme.colors.gray[200],
+                      : theme.semantic.border,
                     backgroundColor: evalObj.enabled
                       ? theme.colors.emerald[50]
-                      : theme.colors.gray[50],
+                      : theme.semantic.surfaceSubtle,
                   },
                 ]}
               >
@@ -482,7 +520,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
                     variant={evalObj.enabled ? 'success' : 'neutral'}
                   />
                 </View>
-                <Text variant="caption" color={theme.colors.gray[600]} style={{ marginTop: 4 }}>
+                <Text variant="caption" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[1] }}>
                   Source: {evalObj.source} · Code: {evalObj.code}
                 </Text>
                 {evalObj.limit ? (
@@ -491,7 +529,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
                   </Text>
                 ) : null}
                 {evalObj.message ? (
-                  <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+                  <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
                     {evalObj.message}
                   </Text>
                 ) : null}
@@ -508,7 +546,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
         title="Assign Plan"
         maxWidth={440}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Select
             label="Select Plan"
             placeholder="-- Select Plan --"
@@ -547,16 +585,16 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
                   styles.modeChip,
                   {
                     backgroundColor:
-                      activationMode === mode ? theme.blue[50] : theme.colors.gray[50],
+                      activationMode === mode ? theme.blue[50] : theme.semantic.surfaceSubtle,
                     borderColor:
-                      activationMode === mode ? theme.blue[500] : theme.colors.gray[200],
+                      activationMode === mode ? theme.blue[500] : theme.semantic.border,
                   },
                 ]}
               >
                 <Text
                   variant="bodySmall"
                   weight="semibold"
-                  color={activationMode === mode ? theme.blue[700] : theme.colors.gray[600]}
+                  color={activationMode === mode ? theme.blue[700] : theme.semantic.textSecondary}
                 >
                   {mode}
                 </Text>
@@ -601,7 +639,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
         title="Add Feature Override"
         maxWidth={440}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Select
             label="Feature"
             placeholder="-- Select Feature --"
@@ -614,7 +652,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
           />
 
           {selectedOverrideFeature && diagnostics?.evaluations?.[selectedOverrideFeature.key] ? (
-            <Text variant="caption" color={theme.colors.gray[600]}>
+            <Text variant="caption" color={theme.semantic.textSecondary}>
               Current Inherited Value:{' '}
               {diagnostics.evaluations[selectedOverrideFeature.key]?.enabled
                 ? 'Enabled'
@@ -627,8 +665,8 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
             style={[
               styles.toggleBox,
               {
-                borderColor: overrideEnabled ? theme.blue[300] : theme.colors.gray[200],
-                backgroundColor: overrideEnabled ? theme.blue[50] : theme.colors.gray[50],
+                borderColor: overrideEnabled ? theme.blue[300] : theme.semantic.border,
+                backgroundColor: overrideEnabled ? theme.blue[50] : theme.semantic.surfaceSubtle,
               },
             ]}
           >
@@ -681,7 +719,7 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
         title={actionModal.title}
         maxWidth={400}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="Reason / Notes"
             required
@@ -724,64 +762,64 @@ export function SchoolSubscriptionTab({ schoolId }: { schoolId: string }) {
 
 const styles = StyleSheet.create({
   center: {
-    paddingVertical: 40,
+    paddingVertical: spacing[10],
     alignItems: 'center',
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
     flexWrap: 'wrap',
   },
   datesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
+    gap: spacing[3.5],
   },
   dateItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing[1.5],
   },
   actionChipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 6,
+    gap: spacing[2],
+    marginTop: spacing[1.5],
   },
   historyRow: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: radii.lg,
+    padding: spacing[3],
   },
   overrideRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: radii.lg,
+    padding: spacing[3],
   },
   diagCard: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: radii.lg,
+    padding: spacing[3],
   },
   modeRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   modeChip: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: spacing[2.5],
+    borderRadius: radii.md,
     borderWidth: 1,
     alignItems: 'center',
   },
@@ -789,13 +827,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

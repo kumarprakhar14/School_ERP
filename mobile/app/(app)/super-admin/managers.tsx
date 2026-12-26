@@ -23,6 +23,7 @@ import { apis } from '@/lib/api';
 import { authStore, useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export default function SuperAdminManagementScreen() {
   const theme = useTheme();
@@ -203,7 +204,7 @@ export default function SuperAdminManagementScreen() {
               <ShieldAlert size={20} color={theme.colors.indigo[600]} />
               <Text variant="h2">Super Administrators</Text>
             </View>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Manage global system administrators and root access
             </Text>
           </View>
@@ -220,14 +221,14 @@ export default function SuperAdminManagementScreen() {
             <ActivityIndicator size="large" color={theme.blue[600]} />
           </View>
         ) : admins.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <ShieldAlert size={34} color={theme.colors.gray[300]} />
-            <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <ShieldAlert size={34} color={theme.semantic.textSubtle} />
+            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
               No administrators found.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: theme.spacing[2.5] }}>
             {admins.map((admin) => {
               const isMe = admin.id === currentUser?.id;
               const amIPrimary = Boolean(currentUser?.isPrimary);
@@ -261,7 +262,7 @@ export default function SuperAdminManagementScreen() {
                         <Text variant="h4">
                           {admin.name} {isMe ? '(You)' : ''}
                         </Text>
-                        <Text variant="caption" color={theme.colors.gray[500]}>
+                        <Text variant="caption" color={theme.semantic.textMuted}>
                           {admin.erpId}
                         </Text>
                       </View>
@@ -279,7 +280,7 @@ export default function SuperAdminManagementScreen() {
                     ) : null}
                   </View>
 
-                  <View style={[styles.metaRow, { borderTopColor: theme.colors.gray[100] }]}>
+                  <View style={[styles.metaRow, { borderTopColor: theme.semantic.borderSubtle }]}>
                     <View style={styles.titleRow}>
                       {admin.isPrimary ? (
                         <View
@@ -299,7 +300,7 @@ export default function SuperAdminManagementScreen() {
                       ) : (
                         <Badge label="Regular" variant="neutral" />
                       )}
-                      <Text variant="caption" color={theme.colors.gray[600]}>
+                      <Text variant="caption" color={theme.semantic.textSecondary}>
                         {typeof admin.contactDetails === 'string' && admin.contactDetails
                           ? admin.contactDetails
                           : 'No contact'}
@@ -337,7 +338,7 @@ export default function SuperAdminManagementScreen() {
         title="Add Super Admin"
         maxWidth={400}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input label="Full Name" required value={name} onChangeText={setName} />
           <Input
             label="Contact Details (Optional)"
@@ -399,62 +400,62 @@ export default function SuperAdminManagementScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   avatarAndName: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   avatarCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   trashBtn: {
-    padding: 8,
-    borderRadius: 8,
+    padding: spacing[2],
+    borderRadius: radii.md,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 10,
-    marginTop: 10,
+    paddingTop: spacing[2.5],
+    marginTop: spacing[2.5],
   },
   primaryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    gap: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radii.full,
     borderWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

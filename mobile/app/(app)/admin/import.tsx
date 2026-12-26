@@ -15,6 +15,7 @@ import { apis } from '@/lib/api';
 import { shareCsvText } from '@/lib/csvFiles';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, semanticColors, spacing } from '@/theme/tokens';
 
 type ImportTab = 'students' | 'teachers' | 'fees';
 
@@ -149,14 +150,14 @@ export default function BulkImportScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <Text variant="h2">Bulk Data Import</Text>
-          <Text variant="caption" color={theme.colors.gray[500]}>
+          <Text variant="caption" color={theme.semantic.textMuted}>
             Onboard Excel (.xlsx) or CSV files following exact templates
           </Text>
         </View>
       </View>
 
       {/* Tabs */}
-      <View style={[styles.tabsWrap, { backgroundColor: theme.colors.gray[100] }]}>
+      <View style={[styles.tabsWrap, { backgroundColor: theme.semantic.surfaceMuted }]}>
         {TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -172,7 +173,7 @@ export default function BulkImportScreen() {
               <Text
                 variant="caption"
                 weight="bold"
-                color={active ? theme.blue[700] : theme.colors.gray[500]}
+                color={active ? theme.blue[700] : theme.semantic.textMuted}
               >
                 {tab.label}
               </Text>
@@ -188,7 +189,7 @@ export default function BulkImportScreen() {
           <View style={styles.sectionHeader}>
             <View style={{ flex: 1 }}>
               <Text variant="h3">Import {activeMeta.label}</Text>
-              <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+              <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
                 {activeMeta.desc}
               </Text>
             </View>
@@ -206,27 +207,27 @@ export default function BulkImportScreen() {
             style={[
               styles.dropzone,
               {
-                borderColor: file ? theme.blue[400] : theme.colors.gray[200],
-                backgroundColor: file ? theme.blue[50] : theme.colors.gray[50],
+                borderColor: file ? theme.blue[400] : theme.semantic.border,
+                backgroundColor: file ? theme.blue[50] : theme.semantic.surfaceSubtle,
               },
             ]}
           >
             <View
               style={[
                 styles.dropIcon,
-                { backgroundColor: file ? theme.blue[100] : theme.colors.gray[100] },
+                { backgroundColor: file ? theme.blue[100] : theme.semantic.surfaceMuted },
               ]}
             >
               {file ? (
                 <FileSpreadsheet size={28} color={theme.blue[600]} />
               ) : (
-                <Upload size={28} color={theme.colors.gray[400]} />
+                <Upload size={28} color={theme.semantic.textSubtle} />
               )}
             </View>
-            <Text variant="body" weight="bold" align="center" style={{ marginTop: 10 }}>
+            <Text variant="body" weight="bold" align="center" style={{ marginTop: theme.spacing[2.5] }}>
               {file ? file.name : 'Tap to select file'}
             </Text>
-            <Text variant="caption" color={theme.colors.gray[500]} align="center" style={{ marginTop: 3 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[0.5] }}>
               {file
                 ? `${file.size ? `${(file.size / 1024).toFixed(1)} KB • ` : ''}Ready to upload`
                 : 'Supports single .xlsx, .xls, or .csv upload'}
@@ -239,7 +240,7 @@ export default function BulkImportScreen() {
             disabled={!file || isUploading}
             leftIcon={<Upload size={16} color={theme.colors.white} />}
             onPress={handleUpload}
-            style={{ marginTop: 14 }}
+            style={{ marginTop: theme.spacing[3.5] }}
             fullWidth
           />
 
@@ -267,7 +268,7 @@ export default function BulkImportScreen() {
                   variant="bodySmall"
                   weight="bold"
                   color={result.success ? theme.colors.emerald[700] : theme.colors.red[700]}
-                  style={{ marginLeft: 8, flex: 1 }}
+                  style={{ marginLeft: theme.spacing[2], flex: 1 }}
                 >
                   {result.success
                     ? 'Import Successful'
@@ -276,7 +277,7 @@ export default function BulkImportScreen() {
               </View>
 
               {result.success ? (
-                <View style={{ marginTop: 10, gap: 10 }}>
+                <View style={{ marginTop: theme.spacing[2.5], gap: theme.spacing[2.5] }}>
                   <Text variant="caption" color={theme.colors.emerald[700]}>
                     {result.message}. All records were saved safely.
                   </Text>
@@ -300,7 +301,7 @@ export default function BulkImportScreen() {
                   </View>
                 </View>
               ) : (
-                <View style={{ marginTop: 10, gap: 10 }}>
+                <View style={{ marginTop: theme.spacing[2.5], gap: theme.spacing[2.5] }}>
                   <Text variant="caption" color={theme.colors.red[700]}>
                     The entire import transaction was rolled back to prevent partial data
                     corruption. Share or open the error report CSV, fix the issues, and retry.
@@ -324,62 +325,62 @@ export default function BulkImportScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabsWrap: {
     flexDirection: 'row',
-    padding: 4,
-    borderRadius: 12,
-    gap: 4,
+    padding: spacing[1],
+    borderRadius: radii.lg,
+    gap: spacing[1],
   },
   tabPill: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 9,
-    borderRadius: 9,
+    paddingVertical: spacing[2],
+    borderRadius: radii.md,
   },
   tabPillActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: semanticColors.surface,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: 16,
+    gap: spacing[2.5],
+    marginBottom: spacing[4],
   },
   dropzone: {
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderRadius: 18,
-    padding: 24,
+    borderRadius: radii.xl,
+    padding: spacing[6],
     alignItems: 'center',
   },
   dropIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: spacing[14],
+    height: spacing[14],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resultBox: {
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 14,
+    marginTop: spacing[4],
+    padding: spacing[3.5],
+    borderRadius: radii.xl,
     borderWidth: 1,
   },
   resultTop: {
@@ -388,13 +389,13 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   statPill: {
     flex: 1,
-    backgroundColor: '#ffffff',
-    padding: 12,
-    borderRadius: 12,
+    backgroundColor: semanticColors.surface,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
 });

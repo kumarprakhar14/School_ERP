@@ -22,6 +22,7 @@ import { Badge, Button, Card, ConfirmDialog, Input, Text } from '@/components/pr
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export function PaymentVerification({ onVerified }: { onVerified?: () => void }) {
   const theme = useTheme();
@@ -115,36 +116,36 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: theme.spacing[3.5] }}>
       <Card padding={3}>
         <Input
           placeholder="Search student, ERP ID, or UTR..."
           value={search}
           onChangeText={setSearch}
-          leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+          leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
         />
-        <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 8 }}>
+        <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2] }}>
           {payments.length} pending verification{payments.length === 1 ? '' : 's'}
         </Text>
       </Card>
 
       {filteredPayments.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <FileText size={32} color={theme.colors.gray[300]} />
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <FileText size={32} color={theme.semantic.textSubtle} />
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             No pending payments found.
           </Text>
         </Card>
       ) : (
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           {filteredPayments.map((p) => (
             <Card key={p.id} padding={4}>
-              <View style={[styles.cardTop, { borderBottomColor: theme.colors.gray[100] }]}>
+              <View style={[styles.cardTop, { borderBottomColor: theme.semantic.borderSubtle }]}>
                 <View style={{ flex: 1 }}>
                   <Text variant="body" weight="bold">
                     {p.invoice?.student?.name || 'Student'}
                   </Text>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     ID: {p.invoice?.student?.erpId || '—'}
                   </Text>
                 </View>
@@ -156,40 +157,40 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
               <View
                 style={[
                   styles.metaBox,
-                  { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] },
+                  { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border },
                 ]}
               >
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>Invoice</Text>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Invoice</Text>
                   <Text variant="caption" weight="semibold">{p.invoice?.invoiceNumber || '—'}</Text>
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>UTR Number</Text>
+                  <Text variant="caption" color={theme.semantic.textMuted}>UTR Number</Text>
                   <Badge label={p.utr || '—'} variant="neutral" />
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>Submitted</Text>
-                  <Text variant="caption" color={theme.colors.gray[600]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Submitted</Text>
+                  <Text variant="caption" color={theme.semantic.textSecondary}>
                     {formatDateIST(p.createdAt || p.paidAt, 'datetime')}
                   </Text>
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>Screenshot</Text>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Screenshot</Text>
                   {p.screenshotUrl ? (
                     <Pressable
                       onPress={() => void Linking.openURL(p.screenshotUrl!)}
                       style={[styles.screenshotLink, { backgroundColor: theme.blue[50] }]}
                     >
                       <ExternalLink size={12} color={theme.blue[600]} />
-                      <Text variant="caption" weight="bold" color={theme.blue[600]} style={{ marginLeft: 4 }}>
+                      <Text variant="caption" weight="bold" color={theme.blue[600]} style={{ marginLeft: theme.spacing[1] }}>
                         Open Image
                       </Text>
                     </Pressable>
                   ) : (
-                    <Text variant="caption" color={theme.colors.gray[400]}>Not provided</Text>
+                    <Text variant="caption" color={theme.semantic.textSubtle}>Not provided</Text>
                   )}
                 </View>
               </View>
@@ -248,26 +249,26 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
 
 const styles = StyleSheet.create({
   loadingWrap: {
-    paddingVertical: 40,
+    paddingVertical: spacing[10],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   cardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingBottom: 10,
+    paddingBottom: spacing[2.5],
     borderBottomWidth: 1,
   },
   metaBox: {
-    padding: 12,
-    borderRadius: 10,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 8,
-    marginTop: 12,
+    gap: spacing[2],
+    marginTop: spacing[3],
   },
   metaRow: {
     flexDirection: 'row',
@@ -277,13 +278,13 @@ const styles = StyleSheet.create({
   screenshotLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radii.sm,
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 12,
+    gap: spacing[2.5],
+    marginTop: spacing[3],
   },
 });

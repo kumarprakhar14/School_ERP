@@ -8,6 +8,7 @@ import {
 } from '@schoolchakra/shared';
 import { Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 
 export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] }) {
   const theme = useTheme();
@@ -21,13 +22,13 @@ export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] })
         style={[
           styles.emptyChart,
           {
-            backgroundColor: theme.colors.gray[50],
-            borderColor: theme.colors.gray[100],
+            backgroundColor: theme.semantic.surfaceSubtle,
+            borderColor: theme.semantic.border,
             borderRadius: theme.radii.lg,
           },
         ]}
       >
-        <Text variant="caption" color={theme.colors.gray[500]} weight="semibold">
+        <Text variant="caption" color={theme.semantic.textMuted} weight="semibold">
           No attendance data recorded in the last 7 days.
         </Text>
       </View>
@@ -70,7 +71,7 @@ export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] })
             y1={geometry.yMin}
             x2={geometry.xMax}
             y2={geometry.yMin}
-            stroke={theme.colors.gray[100]}
+            stroke={theme.semantic.border}
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -79,7 +80,7 @@ export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] })
             y1={(geometry.yMin + geometry.yMax) / 2}
             x2={geometry.xMax}
             y2={(geometry.yMin + geometry.yMax) / 2}
-            stroke={theme.colors.gray[100]}
+            stroke={theme.semantic.border}
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -88,7 +89,7 @@ export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] })
             y1={geometry.yMax}
             x2={geometry.xMax}
             y2={geometry.yMax}
-            stroke={theme.colors.gray[200]}
+            stroke={theme.semantic.borderStrong}
             strokeWidth={1}
           />
 
@@ -143,8 +144,8 @@ export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] })
             <Text
               variant="caption"
               weight="bold"
-              color={selectedIndex === idx ? theme.blue[600] : theme.colors.gray[400]}
-              style={{ fontSize: 10 }}
+              color={selectedIndex === idx ? theme.blue[600] : theme.semantic.textSubtle}
+              style={{ fontSize: theme.typography.sizes['2xs'] }}
             >
               {point.shortDate.toUpperCase()}
             </Text>
@@ -179,12 +180,12 @@ export function CollectionTrendChart({
           style={[
             styles.sparkTooltip,
             {
-              backgroundColor: theme.colors.gray[900],
+              backgroundColor: theme.semantic.textPrimary,
               borderRadius: theme.radii.sm,
             },
           ]}
         >
-          <Text variant="caption" color={theme.colors.white} style={{ fontSize: 10 }}>
+          <Text variant="caption" color={theme.colors.white} style={{ fontSize: theme.typography.sizes['2xs'] }}>
             {activeWeek.name}: {formatINR(activeWeek.amount, { fromPaise: true })}
           </Text>
         </View>
@@ -217,16 +218,16 @@ export function CollectionTrendChart({
 
 const styles = StyleSheet.create({
   emptyChart: {
-    padding: 24,
+    padding: spacing[6],
     borderWidth: 1,
     alignItems: 'center',
   },
   tooltipBanner: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1],
     borderWidth: 1,
-    marginBottom: 8,
+    marginBottom: spacing[2],
   },
   svgContainer: {
     width: '100%',
@@ -234,12 +235,12 @@ const styles = StyleSheet.create({
   axisRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    marginTop: 4,
+    paddingHorizontal: spacing[1.5],
+    marginTop: spacing[1],
   },
   sparkTooltip: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginBottom: 4,
+    paddingHorizontal: spacing[1.5],
+    paddingVertical: spacing[0.5],
+    marginBottom: spacing[1],
   },
 });

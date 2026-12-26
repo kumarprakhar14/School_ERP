@@ -6,16 +6,32 @@ import {
   type ComputedSchoolTheme,
   type SchoolThemeShades,
 } from '@schoolchakra/shared';
-import { colors, radii, shadows, spacing, typography } from './tokens';
+import {
+  colors,
+  layout,
+  overlays,
+  radii,
+  semanticColors,
+  semanticSpacing,
+  shadows,
+  spacing,
+  typography,
+  warmColors,
+} from './tokens';
 
 export interface ThemeContextValue {
   themeColor: string;
   schoolTheme: ComputedSchoolTheme;
   blue: SchoolThemeShades;
   colors: typeof colors;
+  warm: typeof warmColors;
+  semantic: typeof semanticColors;
+  overlays: typeof overlays;
   spacing: typeof spacing;
+  semanticSpacing: typeof semanticSpacing;
   radii: typeof radii;
   typography: typeof typography;
+  layout: typeof layout;
   shadows: typeof shadows;
   setThemeColor: (hexColor?: string | null) => void;
   resetThemeColor: () => void;
@@ -28,9 +44,14 @@ const ThemeContext = createContext<ThemeContextValue>({
   schoolTheme: defaultComputed,
   blue: defaultComputed.shades,
   colors,
+  warm: warmColors,
+  semantic: semanticColors,
+  overlays,
   spacing,
+  semanticSpacing,
   radii,
   typography,
+  layout,
   shadows,
   setThemeColor: () => {},
   resetThemeColor: () => {},
@@ -70,9 +91,14 @@ export function ThemeProvider({
       schoolTheme,
       blue: schoolTheme.shades,
       colors,
+      warm: warmColors,
+      semantic: semanticColors,
+      overlays,
       spacing,
+      semanticSpacing,
       radii,
       typography,
+      layout,
       shadows,
       setThemeColor,
       resetThemeColor,

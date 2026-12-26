@@ -4,6 +4,7 @@ import { WifiOff } from 'lucide-react-native';
 import { Text } from '@/components/primitives';
 import { useNetworkStatus } from '@/lib/networkStatus';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export function OfflineBanner() {
   const theme = useTheme();
@@ -57,21 +58,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    gap: spacing[2.5],
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2],
     borderBottomWidth: 1,
   },
   left: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   retryBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
 });

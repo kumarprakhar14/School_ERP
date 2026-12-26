@@ -26,9 +26,13 @@ import {
   type BadgeVariant,
 } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const OVERRIDE_FOLD_COUNT = 8;
 
 const STATUS_OPTIONS: { label: string; value: CalendarDayStatus }[] = [
   { label: 'Working Day', value: 'WORKING' },
@@ -62,6 +66,7 @@ export default function AcademicCalendarScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterMonth, setFilterMonth] = useState(''); // YYYY-MM or ''
+  const [showAllOverrides, setShowAllOverrides] = useState(false);
 
   // Add/Edit Modal
   const [showModal, setShowModal] = useState(false);
@@ -221,7 +226,7 @@ export default function AcademicCalendarScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="h2">Academic Calendar</Text>
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 Manage holidays, vacations, and working days
               </Text>
             </View>
@@ -240,12 +245,16 @@ export default function AcademicCalendarScreen() {
             { backgroundColor: theme.blue[50], borderColor: theme.blue[200] },
           ]}
         >
-          <Info size={18} color={theme.blue[600]} style={{ marginTop: 2 }} />
-          <View style={{ flex: 1, marginLeft: 10 }}>
+          <Info size={18} color={theme.blue[600]} style={{ marginTop: theme.spacing[0.5] }} />
+          <View style={{ flex: 1, marginLeft: theme.spacing[2.5] }}>
             <Text variant="bodySmall" weight="bold" color={theme.blue[900]}>
               How the calendar works
             </Text>
-            <Text variant="caption" color={theme.blue[800]} style={{ marginTop: 3, lineHeight: 18 }}>
+            <Text
+              variant="caption"
+              color={theme.blue[800]}
+              style={{ marginTop: theme.spacing[0.5], lineHeight: theme.typography.lineHeights.sm }}
+            >
               Monday–Saturday are Working Days and Sunday is a Holiday by default. Add overrides
               for festivals, vacations, or special working Sundays.
             </Text>
@@ -267,50 +276,59 @@ export default function AcademicCalendarScreen() {
           </View>
         ) : overrides.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               No calendar overrides found.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 12 }}>
-            {overrides.map((row) => {
-              const startText = formatDateIST(row.startDate, 'medium');
-              const endText = formatDateIST(row.endDate, 'medium');
-              const isRange = toISTDateString(row.startDate) !== toISTDateString(row.endDate);
+          <View>
+            <View style={{ gap: theme.spacing[3] }}>
+              {(showAllOverrides ? overrides : overrides.slice(0, OVERRIDE_FOLD_COUNT)).map((row) => {
+                const startText = formatDateIST(row.startDate, 'medium');
+                const endText = formatDateIST(row.endDate, 'medium');
+                const isRange = toISTDateString(row.startDate) !== toISTDateString(row.endDate);
 
-              return (
-                <Card key={row.id} padding={4}>
-                  <View style={styles.rowHeader}>
-                    <View style={{ flex: 1 }}>
-                      <Text variant="bodySmall" weight="bold">
-                        {isRange ? `${startText} — ${endText}` : startText}
-                      </Text>
-                      <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 3 }}>
-                        {row.reason || 'No reason provided'}
-                      </Text>
+                return (
+                  <Card key={row.id} padding={4}>
+                    <View style={styles.rowHeader}>
+                      <View style={{ flex: 1 }}>
+                        <Text variant="bodySmall" weight="bold">
+                          {isRange ? `${startText} — ${endText}` : startText}
+                        </Text>
+                        <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
+                          {row.reason || 'No reason provided'}
+                        </Text>
+                      </View>
+                      <Badge label={row.status} variant={getStatusVariant(row.status)} />
                     </View>
-                    <Badge label={row.status} variant={getStatusVariant(row.status)} />
-                  </View>
 
-                  <View style={[styles.rowActions, { borderTopColor: theme.colors.gray[100] }]}>
-                    <Button
-                      title="Edit"
-                      size="sm"
-                      variant="outline"
-                      leftIcon={<Edit2 size={13} color={theme.blue[700]} />}
-                      onPress={() => openEditModal(row)}
-                    />
-                    <Button
-                      title="Delete"
-                      size="sm"
-                      variant="danger"
-                      leftIcon={<Trash2 size={13} color={theme.colors.white} />}
-                      onPress={() => setDeleteTarget(row)}
-                    />
-                  </View>
-                </Card>
-              );
-            })}
+                    <View style={[styles.rowActions, { borderTopColor: theme.semantic.borderSubtle }]}>
+                      <Button
+                        title="Edit"
+                        size="sm"
+                        variant="outline"
+                        leftIcon={<Edit2 size={13} color={theme.blue[700]} />}
+                        onPress={() => openEditModal(row)}
+                      />
+                      <Button
+                        title="Delete"
+                        size="sm"
+                        variant="danger"
+                        leftIcon={<Trash2 size={13} color={theme.colors.white} />}
+                        onPress={() => setDeleteTarget(row)}
+                      />
+                    </View>
+                  </Card>
+                );
+              })}
+            </View>
+            <FoldToggle
+              isExpanded={showAllOverrides}
+              onToggle={() => setShowAllOverrides((prev) => !prev)}
+              totalCount={overrides.length}
+              visibleCount={OVERRIDE_FOLD_COUNT}
+              noun="overrides"
+            />
           </View>
         )}
       </ScrollView>
@@ -320,7 +338,7 @@ export default function AcademicCalendarScreen() {
         onClose={() => !isSubmitting && setShowModal(false)}
         title={editId ? 'Edit Override' : 'Add Override'}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Select
             label="Status Type"
             value={statusInput}
@@ -392,25 +410,25 @@ export default function AcademicCalendarScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -418,35 +436,35 @@ const styles = StyleSheet.create({
   infoAlert: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    padding: 13,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   rowHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: spacing[2.5],
   },
   rowActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 8,
-    marginTop: 12,
-    paddingTop: 10,
+    gap: spacing[2],
+    marginTop: spacing[3],
+    paddingTop: spacing[2.5],
     borderTopWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

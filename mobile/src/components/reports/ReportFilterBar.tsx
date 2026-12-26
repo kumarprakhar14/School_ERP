@@ -6,6 +6,8 @@ import { Button, Card, Select } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
+import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 
 const PRESETS = [
   'Today',
@@ -23,6 +25,7 @@ export function ReportFilterBar({
   onFilterChange: (filters: ReportFilterParams) => void;
   isLoading: boolean;
 }) {
+  const theme = useTheme();
   const [preset, setPreset] = useState<string>('This Month');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -125,7 +128,7 @@ export function ReportFilterBar({
           title={isLoading ? 'Applying...' : 'Apply Filters'}
           loading={isLoading}
           disabled={isLoading}
-          leftIcon={<Filter size={15} color="#ffffff" />}
+          leftIcon={<Filter size={15} color={theme.colors.white} />}
           onPress={handleApply}
           fullWidth
         />
@@ -136,14 +139,14 @@ export function ReportFilterBar({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: spacing[3],
   },
   dateRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   classRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
 });

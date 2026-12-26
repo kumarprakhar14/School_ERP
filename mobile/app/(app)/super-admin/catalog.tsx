@@ -20,6 +20,7 @@ import { Badge, Card, Text } from '@/components/primitives';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export default function SubscriptionCatalogScreen() {
   const theme = useTheme();
@@ -79,7 +80,7 @@ export default function SubscriptionCatalogScreen() {
           <Package size={22} color={theme.colors.indigo[600]} />
           <Text variant="h2">Product Catalog</Text>
         </View>
-        <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+        <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
           Comprehensive view of subscription plans, feature entitlements, and pricing tiers
         </Text>
       </View>
@@ -89,13 +90,13 @@ export default function SubscriptionCatalogScreen() {
           <ActivityIndicator size="large" color={theme.blue[600]} />
         </View>
       ) : plans.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-          <Text variant="bodySmall" color={theme.colors.gray[500]}>
+        <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted}>
             No subscription plans exist.
           </Text>
         </Card>
       ) : (
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           {plans.map((plan) => {
             const expanded = expandedId === plan.id;
             return (
@@ -105,7 +106,7 @@ export default function SubscriptionCatalogScreen() {
                   style={[
                     styles.planHeader,
                     {
-                      backgroundColor: expanded ? theme.colors.indigo[50] : theme.colors.white,
+                      backgroundColor: expanded ? theme.colors.indigo[50] : theme.semantic.surface,
                     },
                   ]}
                 >
@@ -115,7 +116,7 @@ export default function SubscriptionCatalogScreen() {
                       {
                         backgroundColor:
                           plan.isActive === false
-                            ? theme.colors.gray[100]
+                            ? theme.semantic.surfaceMuted
                             : theme.colors.emerald[100],
                       },
                     ]}
@@ -124,35 +125,35 @@ export default function SubscriptionCatalogScreen() {
                       size={20}
                       color={
                         plan.isActive === false
-                          ? theme.colors.gray[500]
+                          ? theme.semantic.textMuted
                           : theme.colors.emerald[700]
                       }
                     />
                   </View>
 
-                  <View style={{ flex: 1, marginLeft: 12 }}>
+                  <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
                     <View style={styles.titleRow}>
                       <Text variant="h4">{plan.name}</Text>
                       {plan.isActive === false ? <Badge label="Inactive" variant="neutral" /> : null}
                     </View>
                     {plan.description ? (
-                      <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+                      <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
                         {plan.description}
                       </Text>
                     ) : null}
                   </View>
 
                   {expanded ? (
-                    <ChevronDown size={18} color={theme.colors.gray[400]} />
+                    <ChevronDown size={18} color={theme.semantic.textSubtle} />
                   ) : (
-                    <ChevronRight size={18} color={theme.colors.gray[400]} />
+                    <ChevronRight size={18} color={theme.semantic.textSubtle} />
                   )}
                 </Pressable>
 
                 {expanded ? (
-                  <View style={[styles.expandedBody, { borderTopColor: theme.colors.gray[100] }]}>
+                  <View style={[styles.expandedBody, { borderTopColor: theme.semantic.borderSubtle }]}>
                     {/* Pricing */}
-                    <View style={{ gap: 8 }}>
+                    <View style={{ gap: theme.spacing[2] }}>
                       <Text variant="label" color={theme.colors.indigo[600]}>
                         PRICING TIERS
                       </Text>
@@ -160,13 +161,13 @@ export default function SubscriptionCatalogScreen() {
                         plan.pricing.map((p) => (
                           <View
                             key={p.id}
-                            style={[styles.tierRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}
+                            style={[styles.tierRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
                           >
                             <View>
                               <Text variant="bodySmall" weight="bold">
                                 {p.interval}
                               </Text>
-                              <Text variant="caption" color={theme.colors.gray[500]}>
+                              <Text variant="caption" color={theme.semantic.textMuted}>
                                 {p.isActive ? 'Active Plan' : 'Legacy Pricing'}
                               </Text>
                             </View>
@@ -176,14 +177,14 @@ export default function SubscriptionCatalogScreen() {
                           </View>
                         ))
                       ) : (
-                        <Text variant="caption" color={theme.colors.gray[500]}>
+                        <Text variant="caption" color={theme.semantic.textMuted}>
                           No pricing configured for this plan.
                         </Text>
                       )}
                     </View>
 
                     {/* Features */}
-                    <View style={{ gap: 8 }}>
+                    <View style={{ gap: theme.spacing[2] }}>
                       <Text variant="label" color={theme.colors.indigo[600]}>
                         FEATURE ENTITLEMENTS
                       </Text>
@@ -191,7 +192,7 @@ export default function SubscriptionCatalogScreen() {
                         plan.features.map((pf) => (
                           <View
                             key={pf.id}
-                            style={[styles.featRow, { borderColor: theme.colors.gray[100] }]}
+                            style={[styles.featRow, { borderColor: theme.semantic.border }]}
                           >
                             <View style={styles.titleRow}>
                               {pf.isEnabled ? (
@@ -201,7 +202,7 @@ export default function SubscriptionCatalogScreen() {
                               )}
                               <Text
                                 variant="bodySmall"
-                                color={pf.isEnabled ? theme.colors.gray[900] : theme.colors.gray[400]}
+                                color={pf.isEnabled ? theme.semantic.textPrimary : theme.semantic.textSubtle}
                                 style={{
                                   textDecorationLine: pf.isEnabled ? 'none' : 'line-through',
                                 }}
@@ -244,59 +245,59 @@ export default function SubscriptionCatalogScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
     flexWrap: 'wrap',
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   planHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    padding: spacing[4],
   },
   pkgIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   expandedBody: {
     borderTopWidth: 1,
-    padding: 16,
-    gap: 16,
+    padding: spacing[4],
+    gap: spacing[4],
   },
   tierRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 10,
-    borderRadius: 10,
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   featRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 10,
-    borderRadius: 10,
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   warnBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
+    gap: spacing[2],
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
 });

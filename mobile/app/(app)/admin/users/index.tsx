@@ -25,6 +25,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 const ROLE_FILTERS: { val: Role; label: string }[] = [
   { val: 'ADMIN', label: 'ADMIN' },
@@ -301,7 +302,7 @@ export default function UserManagementScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="h2">User Management</Text>
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 Manage teachers, students, and staff
               </Text>
             </View>
@@ -324,7 +325,7 @@ export default function UserManagementScreen() {
             placeholder="Search user or ERP ID..."
             value={searchQuery}
             onChangeText={setSearchQuery}
-            leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+            leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
             {ROLE_FILTERS.map((opt) => {
@@ -336,15 +337,15 @@ export default function UserManagementScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: selected ? theme.blue[50] : theme.colors.white,
-                      borderColor: selected ? theme.blue[200] : theme.colors.gray[200],
+                      backgroundColor: selected ? theme.blue[50] : theme.semantic.surface,
+                      borderColor: selected ? theme.blue[200] : theme.semantic.border,
                     },
                   ]}
                 >
                   <Text
                     variant="caption"
                     weight="bold"
-                    color={selected ? theme.blue[700] : theme.colors.gray[500]}
+                    color={selected ? theme.blue[700] : theme.semantic.textMuted}
                   >
                     {opt.label}
                   </Text>
@@ -360,13 +361,13 @@ export default function UserManagementScreen() {
           </View>
         ) : users.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Search size={30} color={theme.colors.gray[300]} />
-            <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+            <Search size={30} color={theme.semantic.textSubtle} />
+            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
               No users found matching your search.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: theme.spacing[3] }}>
             {users.map((u) => {
               const designation = (u.teacherProfile as { designation?: string } | null | undefined)
                 ?.designation;
@@ -385,14 +386,14 @@ export default function UserManagementScreen() {
                   padding={4}
                   onPress={() => router.push(`/admin/users/${u.id}` as never)}
                 >
-                  <View style={[styles.userTop, { borderBottomColor: theme.colors.gray[100] }]}>
+                  <View style={[styles.userTop, { borderBottomColor: theme.semantic.borderSubtle }]}>
                     <View style={[styles.rowCenter, { flex: 1 }]}>
-                      <View style={[styles.avatar, { backgroundColor: theme.colors.gray[100], borderColor: theme.colors.gray[200] }]}>
-                        <User size={18} color={theme.colors.gray[600]} />
+                      <View style={[styles.avatar, { backgroundColor: theme.semantic.surfaceMuted, borderColor: theme.semantic.border }]}>
+                        <User size={18} color={theme.semantic.textSecondary} />
                       </View>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
+                      <View style={{ flex: 1, marginLeft: theme.spacing[2.5] }}>
                         <Text variant="body" weight="bold">{u.name}</Text>
-                        <View style={{ marginTop: 4 }}>
+                        <View style={{ marginTop: theme.spacing[1] }}>
                           <Badge label={u.role} variant={getRoleBadgeVariant(u.role)} />
                         </View>
                       </View>
@@ -416,14 +417,14 @@ export default function UserManagementScreen() {
                     />
                   </View>
 
-                  <View style={[styles.metaBlock, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
+                  <View style={[styles.metaBlock, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
                     <View style={{ flex: 1 }}>
-                      <Text variant="caption" color={theme.colors.gray[500]}>ERP ID</Text>
+                      <Text variant="caption" color={theme.semantic.textMuted}>ERP ID</Text>
                       <Text variant="bodySmall" weight="semibold">{u.erpId}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text variant="caption" color={theme.colors.gray[500]}>Details</Text>
-                      <Text variant="bodySmall" color={theme.colors.gray[700]}>{detailText}</Text>
+                      <Text variant="caption" color={theme.semantic.textMuted}>Details</Text>
+                      <Text variant="bodySmall" color={theme.semantic.textSecondary}>{detailText}</Text>
                     </View>
                   </View>
 
@@ -436,7 +437,7 @@ export default function UserManagementScreen() {
                         ]}
                       >
                         <Star size={13} color={theme.colors.amber[700]} />
-                        <Text variant="caption" weight="bold" color={theme.colors.amber[800]} style={{ marginLeft: 5 }}>
+                        <Text variant="caption" weight="bold" color={theme.colors.amber[800]} style={{ marginLeft: theme.spacing[1] }}>
                           Primary Admin
                         </Text>
                       </View>
@@ -518,7 +519,7 @@ export default function UserManagementScreen() {
         onClose={() => setShowAddModal(false)}
         title="Add New User"
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="Full Name"
             required
@@ -558,14 +559,14 @@ export default function UserManagementScreen() {
                 value={designationInput}
                 onChangeText={setDesignationInput}
               />
-              <Text variant="label" style={{ marginTop: 4 }}>Assign Sections</Text>
+              <Text variant="label" style={{ marginTop: theme.spacing[1] }}>Assign Sections</Text>
               {classes.length === 0 ? (
-                <Text variant="caption" color={theme.colors.gray[400]}>No classes available</Text>
+                <Text variant="caption" color={theme.semantic.textSubtle}>No classes available</Text>
               ) : (
-                <View style={{ gap: 8 }}>
+                <View style={{ gap: theme.spacing[2] }}>
                   {classes.map((cls) => (
                     <View key={cls.id}>
-                      <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>
+                      <Text variant="caption" weight="bold" color={theme.semantic.textMuted}>
                         CLASS {cls.name}
                       </Text>
                       <View style={styles.secChipsWrap}>
@@ -580,17 +581,17 @@ export default function UserManagementScreen() {
                                 {
                                   backgroundColor: selected
                                     ? theme.colors.emerald[100]
-                                    : theme.colors.white,
+                                    : theme.semantic.surface,
                                   borderColor: selected
                                     ? theme.colors.emerald[500]
-                                    : theme.colors.gray[200],
+                                    : theme.semantic.border,
                                 },
                               ]}
                             >
                               <Text
                                 variant="caption"
                                 weight="semibold"
-                                color={selected ? theme.colors.emerald[700] : theme.colors.gray[600]}
+                                color={selected ? theme.colors.emerald[700] : theme.semantic.textSecondary}
                               >
                                 Section {sec.name}
                               </Text>
@@ -667,53 +668,53 @@ export default function UserManagementScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chipsRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
+    gap: spacing[2],
+    marginTop: spacing[2.5],
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   userTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingBottom: 10,
+    paddingBottom: spacing[2.5],
     borderBottomWidth: 1,
   },
   rowCenter: {
@@ -721,57 +722,57 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   metaBlock: {
     flexDirection: 'row',
-    padding: 12,
-    borderRadius: 10,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 12,
-    marginTop: 10,
+    gap: spacing[3],
+    marginTop: spacing[2.5],
   },
   actionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
+    gap: spacing[2],
+    marginTop: spacing[3],
   },
   primaryTag: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingVertical: spacing[2],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   rolePanel: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 10,
+    gap: spacing[2.5],
   },
   secChipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 4,
+    gap: spacing[1.5],
+    marginTop: spacing[1],
   },
   secChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
+    gap: spacing[2.5],
+    marginTop: spacing[1.5],
   },
 });

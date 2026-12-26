@@ -12,6 +12,7 @@ import { Badge, Button, Card, Input, Text } from '@/components/primitives';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 
 function orderStatusVariant(status: string): 'success' | 'danger' | 'brand' | 'neutral' {
   switch (status) {
@@ -103,7 +104,7 @@ export default function BillingManagementScreen() {
             <CreditCard size={20} color={theme.colors.indigo[600]} />
             <Text variant="h2">Billing & Payments</Text>
           </View>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
             Global overview of payment orders across all schools
           </Text>
         </View>
@@ -111,7 +112,7 @@ export default function BillingManagementScreen() {
           title="Refresh"
           size="sm"
           variant="secondary"
-          leftIcon={<RefreshCw size={14} color={theme.colors.gray[700]} />}
+          leftIcon={<RefreshCw size={14} color={theme.semantic.textSecondary} />}
           onPress={() => void loadOrders(1, false)}
         />
       </View>
@@ -120,7 +121,7 @@ export default function BillingManagementScreen() {
         placeholder="Search by school or order ID..."
         value={search}
         onChangeText={setSearch}
-        leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+        leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
       />
 
       {loading ? (
@@ -128,14 +129,14 @@ export default function BillingManagementScreen() {
           <ActivityIndicator size="large" color={theme.blue[600]} />
         </View>
       ) : filteredOrders.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-          <CreditCard size={34} color={theme.colors.gray[300]} />
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+        <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+          <CreditCard size={34} color={theme.semantic.textSubtle} />
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             No billing orders found.
           </Text>
         </Card>
       ) : (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: theme.spacing[2.5] }}>
           {filteredOrders.map((o) => {
             const numericAmount = Number.parseFloat(String(o.amount || 0)) || 0;
             return (
@@ -143,29 +144,29 @@ export default function BillingManagementScreen() {
                 <View style={styles.headerRow}>
                   <View style={{ flex: 1 }}>
                     <Text variant="h4">{o.school?.name || 'School'}</Text>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>
                       Code: {o.school?.code || '-'} · {o.planPricing?.plan?.name || 'Unknown Plan'}
                     </Text>
                   </View>
                   <Badge label={o.status} variant={orderStatusVariant(o.status)} />
                 </View>
 
-                <View style={[styles.metaRow, { borderTopColor: theme.colors.gray[100] }]}>
+                <View style={[styles.metaRow, { borderTopColor: theme.semantic.borderSubtle }]}>
                   <View>
                     <Text variant="bodySmall" weight="bold">
                       {o.currency} {numericAmount.toFixed(2)}
                     </Text>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>
                       {o.purpose.replace(/_/g, ' ')}
                       {o.provider ? ` · ${o.provider}` : ''}
                     </Text>
                   </View>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     {formatDateIST(o.createdAt, 'datetime')}
                   </Text>
                 </View>
 
-                <Text variant="caption" color={theme.colors.gray[400]} numberOfLines={1} style={{ marginTop: 6 }}>
+                <Text variant="caption" color={theme.semantic.textSubtle} numberOfLines={1} style={{ marginTop: theme.spacing[1.5] }}>
                   Order: {o.id}
                 </Text>
               </Card>
@@ -188,23 +189,23 @@ export default function BillingManagementScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   metaRow: {
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 10,
-    marginTop: 10,
+    paddingTop: spacing[2.5],
+    marginTop: spacing[2.5],
   },
 });

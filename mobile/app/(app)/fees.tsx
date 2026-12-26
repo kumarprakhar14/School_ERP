@@ -49,6 +49,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, semanticColors, spacing } from '@/theme/tokens';
 
 type FeesTab = 'summary' | 'history' | 'verification';
 type TxType = 'INVOICE' | 'PAYMENT';
@@ -516,18 +517,18 @@ export default function FeesScreen() {
       <View
         style={[
           styles.studentPreview,
-          { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[200] },
+          { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border },
         ]}
       >
         <View style={styles.previewRow}>
-          <Text variant="caption" color={theme.colors.gray[500]}>Class</Text>
+          <Text variant="caption" color={theme.semantic.textMuted}>Class</Text>
           <Text variant="caption" weight="semibold">{s.classDetails || 'N/A'}</Text>
         </View>
         <View style={styles.previewRow}>
-          <Text variant="caption" color={theme.colors.gray[500]}>Admission No</Text>
+          <Text variant="caption" color={theme.semantic.textMuted}>Admission No</Text>
           <Text variant="caption" weight="semibold">{s.erpId}</Text>
         </View>
-        <View style={[styles.previewRow, { borderTopWidth: 1, borderTopColor: theme.colors.gray[200], paddingTop: 6, marginTop: 2 }]}>
+        <View style={[styles.previewRow, { borderTopWidth: 1, borderTopColor: theme.semantic.border, paddingTop: theme.spacing[1.5], marginTop: theme.spacing[0.5] }]}>
           <Text variant="caption" weight="bold">Outstanding Fees</Text>
           <Text
             variant="bodySmall"
@@ -571,7 +572,7 @@ export default function FeesScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="h2">Accounts &amp; Fees</Text>
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 Manage student fee records and transactions
               </Text>
             </View>
@@ -616,14 +617,14 @@ export default function FeesScreen() {
                 {tab.id === 'verification' ? (
                   <ShieldCheck
                     size={15}
-                    color={active ? theme.colors.emerald[700] : theme.colors.gray[500]}
-                    style={{ marginRight: 5 }}
+                    color={active ? theme.colors.emerald[700] : theme.semantic.textMuted}
+                    style={{ marginRight: theme.spacing[1] }}
                   />
                 ) : null}
                 <Text
                   variant="bodySmall"
                   weight="bold"
-                  color={active ? theme.colors.emerald[700] : theme.colors.gray[500]}
+                  color={active ? theme.colors.emerald[700] : theme.semantic.textMuted}
                 >
                   {tab.label}
                 </Text>
@@ -634,13 +635,13 @@ export default function FeesScreen() {
 
         {/* TAB 1: STUDENT FEE SUMMARY */}
         {activeTab === 'summary' ? (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: theme.spacing[3.5] }}>
             <Card padding={3}>
               <Input
                 placeholder="Search student or ERP ID..."
                 value={searchSummary}
                 onChangeText={setSearchSummary}
-                leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+                leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
               />
 
               <ScrollView
@@ -657,15 +658,15 @@ export default function FeesScreen() {
                       style={[
                         styles.filterChip,
                         {
-                          backgroundColor: selected ? theme.colors.emerald[50] : theme.colors.white,
-                          borderColor: selected ? theme.colors.emerald[200] : theme.colors.gray[200],
+                          backgroundColor: selected ? theme.colors.emerald[50] : theme.semantic.surface,
+                          borderColor: selected ? theme.colors.emerald[200] : theme.semantic.border,
                         },
                       ]}
                     >
                       <Text
                         variant="caption"
                         weight="bold"
-                        color={selected ? theme.colors.emerald[700] : theme.colors.gray[500]}
+                        color={selected ? theme.colors.emerald[700] : theme.semantic.textMuted}
                       >
                         {opt.label}
                       </Text>
@@ -681,21 +682,21 @@ export default function FeesScreen() {
               </View>
             ) : feeSummary.length === 0 ? (
               <Card style={styles.emptyCard}>
-                <Search size={30} color={theme.colors.gray[300]} />
-                <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+                <Search size={30} color={theme.semantic.textSubtle} />
+                <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
                   No student records found matching your search.
                 </Text>
               </Card>
             ) : (
-              <View style={{ gap: 12 }}>
+              <View style={{ gap: theme.spacing[3] }}>
                 {feeSummary.map((summary) => {
                   const statusMeta = getSummaryStatusBadge(summary.status);
                   return (
                     <Card key={summary.student.id} padding={4}>
-                      <View style={[styles.cardTop, { borderBottomColor: theme.colors.gray[100] }]}>
+                      <View style={[styles.cardTop, { borderBottomColor: theme.semantic.borderSubtle }]}>
                         <View style={{ flex: 1 }}>
                           <Text variant="body" weight="bold">{summary.student.name}</Text>
-                          <Text variant="caption" color={theme.colors.gray[500]}>
+                          <Text variant="caption" color={theme.semantic.textMuted}>
                             ID: {summary.student.erpId}
                           </Text>
                         </View>
@@ -704,32 +705,32 @@ export default function FeesScreen() {
 
                       <View style={styles.metricsGrid}>
                         <View style={styles.metricCell}>
-                          <Text variant="caption" color={theme.colors.gray[500]}>Total Billed</Text>
-                          <Text variant="bodySmall" weight="semibold" style={{ marginTop: 2 }}>
+                          <Text variant="caption" color={theme.semantic.textMuted}>Total Billed</Text>
+                          <Text variant="bodySmall" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
                             {formatINR(summary.totalAmount, { fromPaise: true, decimals: 2 })}
                           </Text>
                         </View>
                         <View style={styles.metricCell}>
-                          <Text variant="caption" color={theme.colors.gray[500]}>Amount Due</Text>
-                          <Text variant="bodySmall" weight="bold" style={{ marginTop: 2 }}>
+                          <Text variant="caption" color={theme.semantic.textMuted}>Amount Due</Text>
+                          <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[0.5] }}>
                             {formatINR(summary.dueAmount, { fromPaise: true, decimals: 2 })}
                           </Text>
                         </View>
                         <View style={styles.metricCell}>
-                          <Text variant="caption" color={theme.colors.gray[500]}>Due Date</Text>
-                          <Text variant="caption" weight="semibold" style={{ marginTop: 2 }}>
+                          <Text variant="caption" color={theme.semantic.textMuted}>Due Date</Text>
+                          <Text variant="caption" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
                             {summary.dueDate ? formatDateIST(summary.dueDate, 'medium') : '-'}
                           </Text>
                         </View>
                         <View style={styles.metricCell}>
-                          <Text variant="caption" color={theme.colors.gray[500]}>Class</Text>
-                          <Text variant="caption" weight="semibold" style={{ marginTop: 2 }}>
+                          <Text variant="caption" color={theme.semantic.textMuted}>Class</Text>
+                          <Text variant="caption" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
                             {summary.student.classDetails || 'N/A'}
                           </Text>
                         </View>
                       </View>
 
-                      <View style={{ marginTop: 12 }}>
+                      <View style={{ marginTop: theme.spacing[3] }}>
                         {summary.status === 'NO_FEES' ? (
                           canManage ? (
                             <Button
@@ -778,13 +779,13 @@ export default function FeesScreen() {
 
         {/* TAB 2: TRANSACTION HISTORY */}
         {activeTab === 'history' ? (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: theme.spacing[3.5] }}>
             <Card padding={3}>
               <Input
                 placeholder="Search student, ERP ID, Ref No, or Invoice..."
                 value={searchHistory}
                 onChangeText={setSearchHistory}
-                leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+                leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
               />
 
               <View style={styles.chipsRow}>
@@ -802,15 +803,15 @@ export default function FeesScreen() {
                       style={[
                         styles.filterChip,
                         {
-                          backgroundColor: selected ? theme.colors.emerald[50] : theme.colors.white,
-                          borderColor: selected ? theme.colors.emerald[200] : theme.colors.gray[200],
+                          backgroundColor: selected ? theme.colors.emerald[50] : theme.semantic.surface,
+                          borderColor: selected ? theme.colors.emerald[200] : theme.semantic.border,
                         },
                       ]}
                     >
                       <Text
                         variant="caption"
                         weight="bold"
-                        color={selected ? theme.colors.emerald[700] : theme.colors.gray[500]}
+                        color={selected ? theme.colors.emerald[700] : theme.semantic.textMuted}
                       >
                         {opt.label}
                       </Text>
@@ -826,13 +827,13 @@ export default function FeesScreen() {
               </View>
             ) : filteredHistory.length === 0 ? (
               <Card style={styles.emptyCard}>
-                <FileText size={30} color={theme.colors.gray[300]} />
-                <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+                <FileText size={30} color={theme.semantic.textSubtle} />
+                <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
                   No fee records found.
                 </Text>
               </Card>
             ) : (
-              <View style={{ gap: 12 }}>
+              <View style={{ gap: theme.spacing[3] }}>
                 {filteredHistory.map((fee) => {
                   const isInvoice = fee.type === 'Invoice';
                   const isRejected = !isInvoice && fee.status === 'REJECTED';
@@ -858,7 +859,7 @@ export default function FeesScreen() {
 
                   return (
                     <Card key={`${fee.type}-${fee.id}`} padding={4}>
-                      <View style={[styles.cardTop, { borderBottomColor: theme.colors.gray[100] }]}>
+                      <View style={[styles.cardTop, { borderBottomColor: theme.semantic.borderSubtle }]}>
                         <View style={[styles.rowCenter, { flex: 1 }]}>
                           <View
                             style={[
@@ -886,11 +887,11 @@ export default function FeesScreen() {
                               <ArrowDownLeft size={18} color={theme.colors.emerald[600]} />
                             )}
                           </View>
-                          <View style={{ flex: 1, marginLeft: 10 }}>
+                          <View style={{ flex: 1, marginLeft: theme.spacing[2.5] }}>
                             <Text variant="bodySmall" weight="bold">
                               {fee.student?.name || 'Student'}
                             </Text>
-                            <Text variant="caption" color={theme.colors.gray[500]}>
+                            <Text variant="caption" color={theme.semantic.textMuted}>
                               ID: {fee.student?.erpId || '—'}
                             </Text>
                           </View>
@@ -905,13 +906,13 @@ export default function FeesScreen() {
                                 ? isRejected
                                   ? theme.colors.red[600]
                                   : theme.colors.emerald[600]
-                                : theme.colors.gray[900]
+                                : theme.semantic.textPrimary
                             }
                           >
                             {!isInvoice && !isRejected ? '+' : ''}
                             {formatINR(fee.amount, { fromPaise: true, decimals: 2 })}
                           </Text>
-                          <Text variant="caption" color={theme.colors.gray[400]}>
+                          <Text variant="caption" color={theme.semantic.textSubtle}>
                             {formatDateIST(fee.date, 'medium')}
                           </Text>
                         </View>
@@ -921,35 +922,35 @@ export default function FeesScreen() {
                         style={[
                           styles.txMetaBox,
                           {
-                            backgroundColor: theme.colors.gray[50],
-                            borderColor: theme.colors.gray[100],
+                            backgroundColor: theme.semantic.surfaceSubtle,
+                            borderColor: theme.semantic.border,
                           },
                         ]}
                       >
-                        <Text variant="caption" weight="semibold" color={theme.colors.gray[700]}>
+                        <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary}>
                           {fee.invoiceNumber}
                         </Text>
                         {isInvoice ? (
                           <View style={styles.metricsGrid}>
                             <View style={styles.metricCell}>
-                              <Text variant="caption" color={theme.colors.gray[500]}>Period</Text>
+                              <Text variant="caption" color={theme.semantic.textMuted}>Period</Text>
                               <Text variant="caption" weight="semibold">
                                 {MONTH_NAMES[(fee.month || 1) - 1] ?? ''} {fee.year}
                               </Text>
                             </View>
                             <View style={styles.metricCell}>
-                              <Text variant="caption" color={theme.colors.gray[500]}>Remarks</Text>
+                              <Text variant="caption" color={theme.semantic.textMuted}>Remarks</Text>
                               <Text variant="caption" weight="semibold">{fee.remarks || '-'}</Text>
                             </View>
                           </View>
                         ) : (
                           <View style={styles.metricsGrid}>
                             <View style={styles.metricCell}>
-                              <Text variant="caption" color={theme.colors.gray[500]}>Mode</Text>
+                              <Text variant="caption" color={theme.semantic.textMuted}>Mode</Text>
                               <Text variant="caption" weight="semibold">{fee.paymentMode || '-'}</Text>
                             </View>
                             <View style={styles.metricCell}>
-                              <Text variant="caption" color={theme.colors.gray[500]}>Reference</Text>
+                              <Text variant="caption" color={theme.semantic.textMuted}>Reference</Text>
                               <Text variant="caption" weight="semibold">{fee.referenceNo || '-'}</Text>
                             </View>
                           </View>
@@ -975,7 +976,7 @@ export default function FeesScreen() {
                               title="Edit"
                               size="sm"
                               variant="secondary"
-                              leftIcon={<Edit2 size={14} color={theme.colors.gray[700]} />}
+                              leftIcon={<Edit2 size={14} color={theme.semantic.textSecondary} />}
                               onPress={() => handleEditHistoryItem(fee)}
                             />
                             <Button
@@ -1052,8 +1053,8 @@ export default function FeesScreen() {
         }}
         title={isEditing ? 'Edit Transaction' : 'Add Transaction'}
       >
-        <View style={{ gap: 14 }}>
-          <View style={[styles.txToggle, { backgroundColor: theme.colors.gray[100] }]}>
+        <View style={{ gap: theme.spacing[3.5] }}>
+          <View style={[styles.txToggle, { backgroundColor: theme.semantic.surfaceMuted }]}>
             <Pressable
               disabled={isEditing}
               onPress={() => setTxType('INVOICE')}
@@ -1062,7 +1063,7 @@ export default function FeesScreen() {
               <Text
                 variant="bodySmall"
                 weight="bold"
-                color={txType === 'INVOICE' ? theme.colors.gray[900] : theme.colors.gray[500]}
+                color={txType === 'INVOICE' ? theme.semantic.textPrimary : theme.semantic.textMuted}
               >
                 {isEditing && txType === 'INVOICE' ? 'Edit Invoice' : 'Create Invoice'}
               </Text>
@@ -1075,7 +1076,7 @@ export default function FeesScreen() {
               <Text
                 variant="bodySmall"
                 weight="bold"
-                color={txType === 'PAYMENT' ? theme.colors.gray[900] : theme.colors.gray[500]}
+                color={txType === 'PAYMENT' ? theme.semantic.textPrimary : theme.semantic.textMuted}
               >
                 {isEditing && txType === 'PAYMENT' ? 'Edit Payment' : 'Record Payment'}
               </Text>
@@ -1083,7 +1084,7 @@ export default function FeesScreen() {
           </View>
 
           {txType === 'INVOICE' ? (
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: theme.spacing[3] }}>
               <Select
                 label="Student"
                 placeholder="Select Student..."
@@ -1156,7 +1157,7 @@ export default function FeesScreen() {
               </View>
             </View>
           ) : (
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: theme.spacing[3] }}>
               <Select
                 label="Student"
                 placeholder="Select Student..."
@@ -1261,72 +1262,72 @@ export default function FeesScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: spacing[11],
+    height: spacing[11],
+    borderRadius: radii.xl,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabsRow: {
-    gap: 8,
+    gap: spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: semanticColors.border,
   },
   tabBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingVertical: spacing[2.5],
+    paddingHorizontal: spacing[3.5],
     borderBottomWidth: 2,
   },
   chipsRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
+    gap: spacing[2],
+    marginTop: spacing[2.5],
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   cardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingBottom: 10,
+    paddingBottom: spacing[2.5],
     borderBottomWidth: 1,
   },
   metricsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 10,
+    gap: spacing[2.5],
+    marginTop: spacing[2.5],
   },
   metricCell: {
     width: '47%',
@@ -1336,47 +1337,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   txIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: spacing[9],
+    height: spacing[9],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   txMetaBox: {
-    padding: 12,
-    borderRadius: 10,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    marginTop: 10,
-    gap: 6,
+    marginTop: spacing[2.5],
+    gap: spacing[1.5],
   },
   cardFooterActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
+    gap: spacing[2],
+    marginTop: spacing[3],
   },
   txToggle: {
     flexDirection: 'row',
-    padding: 4,
-    borderRadius: 10,
-    gap: 4,
+    padding: spacing[1],
+    borderRadius: radii.lg,
+    gap: spacing[1],
   },
   txToggleBtn: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: spacing[2],
+    borderRadius: radii.md,
   },
   txToggleBtnActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: semanticColors.surface,
   },
   studentPreview: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 6,
+    gap: spacing[1.5],
   },
   previewRow: {
     flexDirection: 'row',
@@ -1385,12 +1386,12 @@ const styles = StyleSheet.create({
   },
   periodInputsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
     alignItems: 'flex-end',
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

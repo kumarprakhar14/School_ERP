@@ -4,6 +4,7 @@ import { formatDateIST, toISTDateParts, toISTDateString } from '@schoolchakra/sh
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Button, Modal, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 const MONTHS = [
   'January',
@@ -116,17 +117,17 @@ export function DatePickerField({
         style={[
           styles.trigger,
           {
-            backgroundColor: disabled ? theme.colors.gray[100] : theme.colors.white,
-            borderColor: theme.colors.gray[200],
+            backgroundColor: disabled ? theme.semantic.surfaceMuted : theme.semantic.surface,
+            borderColor: theme.semantic.border,
             borderRadius: theme.radii.lg,
           },
         ]}
       >
-        <CalendarIcon size={16} color={theme.colors.gray[400]} />
+        <CalendarIcon size={16} color={theme.semantic.textSubtle} />
         <Text
           variant="bodySmall"
-          color={value ? theme.colors.gray[900] : theme.colors.gray[400]}
-          style={{ marginLeft: 10, flex: 1 }}
+          color={value ? theme.semantic.textPrimary : theme.semantic.textSubtle}
+          style={{ marginLeft: theme.spacing[2.5], flex: 1 }}
         >
           {value ? `${formatDateIST(value, 'medium')} (${value})` : placeholder}
         </Text>
@@ -134,21 +135,21 @@ export function DatePickerField({
 
       <Modal visible={open} onClose={() => setOpen(false)} title={label || 'Select Date'} maxWidth={380}>
         <View style={styles.monthBar}>
-          <Pressable onPress={prevMonth} style={[styles.navBtn, { borderColor: theme.colors.gray[200] }]}>
-            <ChevronLeft size={18} color={theme.colors.gray[700]} />
+          <Pressable onPress={prevMonth} style={[styles.navBtn, { borderColor: theme.semantic.border }]}>
+            <ChevronLeft size={18} color={theme.semantic.textSecondary} />
           </Pressable>
           <Text variant="body" weight="bold">
             {MONTHS[cursorMonth - 1]} {cursorYear}
           </Text>
-          <Pressable onPress={nextMonth} style={[styles.navBtn, { borderColor: theme.colors.gray[200] }]}>
-            <ChevronRight size={18} color={theme.colors.gray[700]} />
+          <Pressable onPress={nextMonth} style={[styles.navBtn, { borderColor: theme.semantic.border }]}>
+            <ChevronRight size={18} color={theme.semantic.textSecondary} />
           </Pressable>
         </View>
 
         <View style={styles.weekdayRow}>
           {WEEKDAYS.map((wd) => (
             <View key={wd} style={styles.dayCell}>
-              <Text variant="caption" weight="bold" color={theme.colors.gray[400]}>
+              <Text variant="caption" weight="bold" color={theme.semantic.textSubtle}>
                 {wd}
               </Text>
             </View>
@@ -175,14 +176,14 @@ export function DatePickerField({
                 style={[
                   styles.dayCell,
                   styles.dayPressable,
-                  isSelected && { backgroundColor: theme.blue[600], borderRadius: 10 },
+                  isSelected && { backgroundColor: theme.blue[600], borderRadius: theme.radii.md },
                   isDisabled && { opacity: 0.3 },
                 ]}
               >
                 <Text
                   variant="bodySmall"
                   weight={isSelected ? 'bold' : 'medium'}
-                  color={isSelected ? theme.colors.white : theme.colors.gray[800]}
+                  color={isSelected ? theme.colors.white : theme.semantic.textPrimary}
                 >
                   {day}
                 </Text>
@@ -216,26 +217,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing[3.5],
     minHeight: 46,
   },
   monthBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: spacing[3.5],
   },
   navBtn: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: radii.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   weekdayRow: {
     flexDirection: 'row',
-    marginBottom: 6,
+    marginBottom: spacing[1.5],
   },
   daysGrid: {
     flexDirection: 'row',
@@ -248,11 +249,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayPressable: {
-    marginVertical: 1,
+    marginVertical: spacing[0.5],
   },
   modalFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 14,
+    marginTop: spacing[3.5],
   },
 });

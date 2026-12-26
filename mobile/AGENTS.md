@@ -17,7 +17,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
   - Path aliases: `"@/*": ["./src/*"]` and `"@schoolchakra/shared": ["../packages/shared/src/index.ts"]`.
   - TypeScript strict mode (`strict: true`, `noUncheckedIndexedAccess: true`).
 - **Android Build & Native Config (`app.json`, `eas.json`, `plugins/withUpiQueries.js`):**
-  - Package `com.schoolchakra.app` (`versionCode: 1`), URI scheme `schoolchakra`, `softwareKeyboardLayoutMode: "resize"`, blocks `android.permission.RECORD_AUDIO`.
+  - Package `com.schoolchakra.app` (`versionCode: 2`), URI scheme `schoolchakra`, `softwareKeyboardLayoutMode: "resize"`, blocks `android.permission.RECORD_AUDIO`.
   - `expo-image-picker` configured for photos only (`cameraPermission: false`, `microphonePermission: false`).
   - `expo-build-properties`: `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `useLegacyPackaging: true`, `buildArchs: ["armeabi-v7a", "arm64-v8a"]`.
   - **`plugins/withUpiQueries.js`:** Expo config plugin adding `<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent></queries>` to `AndroidManifest.xml` for Android 11+ UPI app discovery (`Linking.canOpenURL`/`openURL`).

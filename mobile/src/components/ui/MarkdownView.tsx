@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export interface TocHeading {
   level: 2 | 3;
@@ -205,17 +206,21 @@ export function MarkdownView({
   const theme = useTheme();
   const blocks = useMemo(() => parseBlocks(markdown), [markdown]);
 
-  const textPrimary = darkMode ? '#f3f4f6' : theme.colors.gray[900];
-  const textSecondary = darkMode ? '#d1d5db' : theme.colors.gray[700];
-  const borderCol = darkMode ? '#374151' : theme.colors.gray[200];
-  const cardBg = darkMode ? '#1f2937' : theme.colors.gray[50];
-  const codeBg = darkMode ? '#374151' : theme.colors.gray[100];
-  const codeText = darkMode ? '#93c5fd' : theme.blue[700];
+  const textPrimary = darkMode ? theme.colors.gray[100] : theme.semantic.textPrimary;
+  const textSecondary = darkMode ? theme.colors.gray[300] : theme.semantic.textSecondary;
+  const borderCol = darkMode ? theme.colors.gray[700] : theme.semantic.border;
+  const cardBg = darkMode ? theme.colors.gray[800] : theme.semantic.surfaceSubtle;
+  const codeBg = darkMode ? theme.colors.gray[700] : theme.semantic.surfaceMuted;
+  const codeText = darkMode ? theme.blue[300] : theme.blue[700];
 
-  const renderInline = (content: string, baseColor = textSecondary, baseSize = 14) => {
+  const renderInline = (
+    content: string,
+    baseColor: string = textSecondary,
+    baseSize: number = theme.typography.sizes.sm
+  ) => {
     const segs = parseInlineSegments(content);
     return (
-      <Text style={{ fontSize: baseSize, lineHeight: baseSize * 1.55, color: baseColor }}>
+      <Text style={{ fontSize: baseSize, lineHeight: Math.round(baseSize * 1.55), color: baseColor }}>
         {segs.map((seg, idx) => {
           if (seg.code) {
             return (
@@ -225,7 +230,7 @@ export function MarkdownView({
                   fontSize: baseSize - 1,
                   color: codeText,
                   backgroundColor: codeBg,
-                  fontWeight: '600',
+                  fontWeight: theme.typography.weights.semibold,
                 }}
               >
                 {` ${seg.text} `}
@@ -251,12 +256,12 @@ export function MarkdownView({
   };
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: theme.spacing[3] }}>
       {blocks.map((block, idx) => {
         switch (block.type) {
           case 'h1':
             return (
-              <Text key={idx} variant="h1" color={textPrimary} style={{ marginBottom: 4 }}>
+              <Text key={idx} variant="h1" color={textPrimary} style={{ marginBottom: theme.spacing[1] }}>
                 {block.text}
               </Text>
             );
@@ -265,7 +270,7 @@ export function MarkdownView({
               <View
                 key={idx}
                 onLayout={(e) => onHeadingPosition?.(block.id, e.nativeEvent.layout.y)}
-                style={{ marginTop: 10 }}
+                style={{ marginTop: theme.spacing[2.5] }}
               >
                 <Text variant="h2" color={textPrimary}>
                   {block.text}
@@ -277,7 +282,7 @@ export function MarkdownView({
               <View
                 key={idx}
                 onLayout={(e) => onHeadingPosition?.(block.id, e.nativeEvent.layout.y)}
-                style={{ marginTop: 6 }}
+                style={{ marginTop: theme.spacing[1.5] }}
               >
                 <Text variant="h4" color={textPrimary}>
                   {block.text}
@@ -285,7 +290,7 @@ export function MarkdownView({
               </View>
             );
           case 'hr':
-            return <View key={idx} style={{ height: 1, backgroundColor: borderCol, marginVertical: 6 }} />;
+            return <View key={idx} style={{ height: 1, backgroundColor: borderCol, marginVertical: theme.spacing[1.5] }} />;
           case 'quote':
             return (
               <View
@@ -293,26 +298,30 @@ export function MarkdownView({
                 style={[
                   styles.quoteBox,
                   {
-                    backgroundColor: darkMode ? '#1e3a8a33' : theme.blue[50],
+                    backgroundColor: darkMode ? theme.overlays.blueTintDark : theme.blue[50],
                     borderLeftColor: theme.blue[600],
                   },
                 ]}
               >
-                {renderInline(block.text, darkMode ? '#bfdbfe' : theme.blue[800], 13)}
+                {renderInline(block.text, darkMode ? theme.blue[200] : theme.blue[800], theme.typography.sizes.heroLabel)}
               </View>
             );
           case 'list':
             return (
-              <View key={idx} style={{ gap: 6 }}>
+              <View key={idx} style={{ gap: theme.spacing[1.5] }}>
                 {block.items.map((item, itemIdx) => (
                   <View
                     key={itemIdx}
-                    style={[styles.listRow, { paddingLeft: item.indent ? 18 : 4 }]}
+                    style={[styles.listRow, { paddingLeft: item.indent ? theme.spacing[4.5] : theme.spacing[1] }]}
                   >
                     <Text
                       weight="bold"
                       color={theme.blue[500]}
-                      style={{ width: 20, fontSize: 14, lineHeight: 22 }}
+                      style={{
+                        width: theme.spacing[5],
+                        fontSize: theme.typography.sizes.sm,
+                        lineHeight: theme.typography.lineHeights.sm,
+                      }}
                     >
                       {item.marker}
                     </Text>
@@ -330,7 +339,7 @@ export function MarkdownView({
                       styles.tableHeader,
                       {
                         borderBottomColor: borderCol,
-                        backgroundColor: darkMode ? '#111827' : theme.colors.gray[100],
+                        backgroundColor: darkMode ? theme.colors.gray[900] : theme.semantic.surfaceMuted,
                       },
                     ]}
                   >
@@ -355,7 +364,7 @@ export function MarkdownView({
                     >
                       {row.map((cell, cIdx) => (
                         <View key={cIdx} style={styles.tableCell}>
-                          {renderInline(cell, textSecondary, 13)}
+                          {renderInline(cell, textSecondary, theme.typography.sizes.heroLabel)}
                         </View>
                       ))}
                     </View>
@@ -375,9 +384,9 @@ export function MarkdownView({
 const styles = StyleSheet.create({
   quoteBox: {
     borderLeftWidth: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2.5],
+    borderRadius: radii.lg,
   },
   listRow: {
     flexDirection: 'row',
@@ -385,7 +394,7 @@ const styles = StyleSheet.create({
   },
   tableWrap: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     overflow: 'hidden',
   },
   tableHeader: {
@@ -397,7 +406,7 @@ const styles = StyleSheet.create({
   },
   tableCell: {
     width: 190,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
   },
 });

@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AlertTriangle, RefreshCw } from 'lucide-react-native';
 import { Button, Card, Text } from '@/components/primitives';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, radii, semanticColors, spacing } from '@/theme/tokens';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -47,7 +47,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <Text
               variant="bodySmall"
               align="center"
-              color={colors.gray[500]}
+              color={semanticColors.textMuted}
               style={{ marginBottom: spacing[5] }}
             >
               A critical error occurred while rendering this screen. Please try again.
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing[6],
-    backgroundColor: colors.gray[50],
+    backgroundColor: semanticColors.background,
   },
   card: {
     width: '100%',
@@ -100,8 +100,8 @@ const styles = StyleSheet.create({
   },
   devBox: {
     width: '100%',
-    backgroundColor: colors.gray[50],
-    borderColor: colors.gray[200],
+    backgroundColor: semanticColors.surfaceSubtle,
+    borderColor: semanticColors.border,
     borderWidth: 1,
     borderRadius: radii.lg,
     padding: spacing[3],

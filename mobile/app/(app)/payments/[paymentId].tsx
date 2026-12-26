@@ -19,6 +19,7 @@ import { apis } from '@/lib/api';
 import { buildPaymentReceiptHtml } from '@/lib/feeDocuments';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export default function PaymentReceiptDetailScreen() {
   const theme = useTheme();
@@ -105,7 +106,7 @@ export default function PaymentReceiptDetailScreen() {
           title="Back to Fees"
           variant="secondary"
           onPress={() => router.replace('/fees')}
-          style={{ marginTop: 14 }}
+          style={{ marginTop: theme.spacing[3.5] }}
         />
       </Card>
     );
@@ -125,7 +126,7 @@ export default function PaymentReceiptDetailScreen() {
             title="Back"
             size="sm"
             variant="secondary"
-            leftIcon={<ArrowLeft size={15} color={theme.colors.gray[700]} />}
+            leftIcon={<ArrowLeft size={15} color={theme.semantic.textSecondary} />}
             onPress={() => router.back()}
           />
           <View style={styles.toolbarRight}>
@@ -155,7 +156,7 @@ export default function PaymentReceiptDetailScreen() {
           <View style={{ flex: 1 }}>
             <Text variant="h3">{data.school?.name || 'School Name'}</Text>
             {data.school?.settings?.contactInfo ? (
-              <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+              <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
                 {data.school.settings.contactInfo}
               </Text>
             ) : null}
@@ -175,45 +176,45 @@ export default function PaymentReceiptDetailScreen() {
           <Text variant="bodySmall" weight="bold" color={isSuccess ? theme.colors.emerald[700] : theme.colors.amber[700]}>
             Amount Received
           </Text>
-          <Text variant="h2" color={theme.colors.gray[900]}>
+          <Text variant="h2" color={theme.semantic.textPrimary}>
             {formatINR(data.amount, { fromPaise: true, decimals: 2 })}
           </Text>
         </View>
 
-        <View style={[styles.metaBlock, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
+        <View style={[styles.metaBlock, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Receipt No</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Receipt No</Text>
             <Text variant="caption" weight="bold">{data.receiptNumber || data.id}</Text>
           </View>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Invoice Ref</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Invoice Ref</Text>
             <Text variant="caption" weight="semibold">{data.invoice?.invoiceNumber || 'N/A'}</Text>
           </View>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Paid On</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Paid On</Text>
             <Text variant="caption" weight="semibold">
               {formatDateIST(data.paidAt || data.createdAt || new Date().toISOString(), 'datetime')}
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Student</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Student</Text>
             <Text variant="caption" weight="bold">
               {student?.name || 'N/A'} ({student?.erpId || 'N/A'})
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Payment Mode</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Payment Mode</Text>
             <Text variant="caption" weight="semibold">{data.paymentMode || 'N/A'}</Text>
           </View>
           {data.referenceNo || data.utr ? (
             <View style={styles.metaRow}>
-              <Text variant="caption" color={theme.colors.gray[500]}>Transaction Ref</Text>
+              <Text variant="caption" color={theme.semantic.textMuted}>Transaction Ref</Text>
               <Text variant="caption" weight="semibold">{data.referenceNo || data.utr}</Text>
             </View>
           ) : null}
           {data.remarks ? (
             <View style={styles.metaRow}>
-              <Text variant="caption" color={theme.colors.gray[500]}>Remarks</Text>
+              <Text variant="caption" color={theme.semantic.textMuted}>Remarks</Text>
               <Text variant="caption" weight="semibold">{data.remarks}</Text>
             </View>
           ) : null}
@@ -228,15 +229,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 64,
+    paddingVertical: spacing[16],
   },
   errorCard: {
     alignItems: 'center',
-    paddingVertical: 28,
+    paddingVertical: spacing[7],
   },
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   toolbar: {
     flexDirection: 'row',
@@ -245,34 +246,34 @@ const styles = StyleSheet.create({
   },
   toolbarRight: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   docHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: spacing[2.5],
   },
   amountBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 14,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    marginTop: 16,
+    marginTop: spacing[4],
   },
   metaBlock: {
-    padding: 14,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 8,
-    marginTop: 16,
+    gap: spacing[2],
+    marginTop: spacing[4],
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
 });

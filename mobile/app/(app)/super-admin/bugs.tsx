@@ -16,10 +16,13 @@ import {
 } from '@schoolchakra/shared';
 import { Bug, Building2, CheckCircle2, RefreshCcw, Search, X } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Select, Text } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { overlays, radii, spacing } from '@/theme/tokens';
 
+const BUG_FOLD_COUNT = 6;
 const FILTERS: ('ALL' | BugStatus)[] = ['ALL', 'OPEN', 'IN_PROGRESS', 'CLOSED'];
 
 function statusVariant(status: BugStatus): 'danger' | 'warning' | 'success' {
@@ -41,6 +44,7 @@ export default function BugReportsScreen() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'ALL' | BugStatus>('ALL');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [isBugsExpanded, setIsBugsExpanded] = useState(false);
 
   const loadBugs = useCallback(async () => {
     try {
@@ -115,7 +119,7 @@ export default function BugReportsScreen() {
               <Bug size={20} color={theme.blue[600]} />
               <Text variant="h2">Bug Reports</Text>
             </View>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Manage and track issues reported across all schools
             </Text>
           </View>
@@ -123,7 +127,7 @@ export default function BugReportsScreen() {
             title="Refresh"
             size="sm"
             variant="secondary"
-            leftIcon={<RefreshCcw size={14} color={theme.colors.gray[700]} />}
+            leftIcon={<RefreshCcw size={14} color={theme.semantic.textSecondary} />}
             onPress={() => void loadBugs()}
           />
         </View>
@@ -132,7 +136,7 @@ export default function BugReportsScreen() {
           placeholder="Search bugs, users, or schools..."
           value={search}
           onChangeText={setSearch}
-          leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+          leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -145,15 +149,15 @@ export default function BugReportsScreen() {
                 style={[
                   styles.filterChip,
                   {
-                    backgroundColor: active ? theme.blue[600] : theme.colors.white,
-                    borderColor: active ? theme.blue[600] : theme.colors.gray[200],
+                    backgroundColor: active ? theme.blue[600] : theme.semantic.surface,
+                    borderColor: active ? theme.blue[600] : theme.semantic.border,
                   },
                 ]}
               >
                 <Text
                   variant="caption"
                   weight="semibold"
-                  color={active ? theme.colors.white : theme.colors.gray[600]}
+                  color={active ? theme.colors.white : theme.semantic.textSecondary}
                 >
                   {f.replace('_', ' ')}
                 </Text>
@@ -167,30 +171,31 @@ export default function BugReportsScreen() {
             <ActivityIndicator size="large" color={theme.blue[600]} />
           </View>
         ) : filteredBugs.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 34 }}>
-            <CheckCircle2 size={36} color={theme.colors.gray[300]} />
-            <Text variant="h4" style={{ marginTop: 10 }}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <CheckCircle2 size={36} color={theme.semantic.textSubtle} />
+            <Text variant="h4" style={{ marginTop: theme.spacing[2.5] }}>
               No bugs found
             </Text>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
               No bug reports match the selected filter.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 12 }}>
-            {filteredBugs.map((bug) => (
-              <Card key={bug.id}>
+          <View>
+            <View style={{ gap: theme.spacing[3] }}>
+              {(isBugsExpanded ? filteredBugs : filteredBugs.slice(0, BUG_FOLD_COUNT)).map((bug) => (
+                <Card key={bug.id}>
                 <View style={styles.headerRow}>
                   <Badge
                     label={bug.status.replace('_', ' ')}
                     variant={statusVariant(bug.status)}
                   />
-                  <Text variant="caption" color={theme.colors.gray[400]}>
+                  <Text variant="caption" color={theme.semantic.textSubtle}>
                     {formatDateIST(bug.createdAt, 'datetime')}
                   </Text>
                 </View>
 
-                <Text variant="h4" style={{ marginTop: 8 }}>
+                <Text variant="h4" style={{ marginTop: theme.spacing[2] }}>
                   {bug.title}
                 </Text>
 
@@ -198,12 +203,12 @@ export default function BugReportsScreen() {
                   style={[
                     styles.descBox,
                     {
-                      backgroundColor: theme.colors.gray[50],
-                      borderColor: theme.colors.gray[100],
+                      backgroundColor: theme.semantic.surfaceSubtle,
+                      borderColor: theme.semantic.border,
                     },
                   ]}
                 >
-                  <Text variant="bodySmall" color={theme.colors.gray[700]}>
+                  <Text variant="bodySmall" color={theme.semantic.textSecondary}>
                     {bug.description}
                   </Text>
                 </View>
@@ -215,20 +220,20 @@ export default function BugReportsScreen() {
                         {bug.reportedBy?.name?.charAt(0).toUpperCase() || '?'}
                       </Text>
                     </View>
-                    <Text variant="caption" weight="semibold" color={theme.colors.gray[700]}>
+                    <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary}>
                       {bug.reportedBy?.name || 'User'} (
                       {bug.reportedBy?.role?.replace('_', ' ') || 'Role'})
                     </Text>
                   </View>
                   <View style={styles.titleRow}>
-                    <Building2 size={13} color={theme.colors.gray[500]} />
-                    <Text variant="caption" color={theme.colors.gray[600]}>
+                    <Building2 size={13} color={theme.semantic.textMuted} />
+                    <Text variant="caption" color={theme.semantic.textSecondary}>
                       {bug.reportedBy?.school?.name || 'Platform / Unknown'}
                     </Text>
                   </View>
                 </View>
 
-                <View style={{ marginTop: 12 }}>
+                <View style={{ marginTop: theme.spacing[3] }}>
                   <Select
                     label="Update Status"
                     value={bug.status}
@@ -242,8 +247,8 @@ export default function BugReportsScreen() {
                 </View>
 
                 {bug.screenshots && bug.screenshots.length > 0 ? (
-                  <View style={{ marginTop: 12 }}>
-                    <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>
+                  <View style={{ marginTop: theme.spacing[3] }}>
+                    <Text variant="caption" weight="bold" color={theme.semantic.textMuted}>
                       SCREENSHOTS ({bug.screenshots.length})
                     </Text>
                     <View style={styles.thumbRow}>
@@ -260,8 +265,16 @@ export default function BugReportsScreen() {
                     </View>
                   </View>
                 ) : null}
-              </Card>
-            ))}
+                </Card>
+              ))}
+            </View>
+            <FoldToggle
+              isExpanded={isBugsExpanded}
+              onToggle={() => setIsBugsExpanded((prev) => !prev)}
+              totalCount={filteredBugs.length}
+              visibleCount={BUG_FOLD_COUNT}
+              noun="bug reports"
+            />
           </View>
         )}
       </ScrollView>
@@ -287,38 +300,38 @@ export default function BugReportsScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 12,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing[1.5],
   },
   filterRow: {
-    gap: 8,
+    gap: spacing[2],
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2],
+    borderRadius: radii.full,
     borderWidth: 1,
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   descBox: {
-    marginTop: 10,
-    padding: 12,
-    borderRadius: 10,
+    marginTop: spacing[2.5],
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   reporterRow: {
@@ -326,39 +339,39 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 10,
+    gap: spacing[2],
+    marginTop: spacing[2.5],
   },
   avatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: spacing[6],
+    height: spacing[6],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   thumbRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
+    gap: spacing[2],
+    marginTop: spacing[2],
   },
   thumbImg: {
     width: 68,
     height: 68,
-    borderRadius: 10,
+    borderRadius: radii.lg,
   },
   zoomOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(17,24,39,0.92)',
+    backgroundColor: overlays.backdropViewer,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
+    padding: spacing[4],
   },
   zoomClose: {
     position: 'absolute',
-    top: 44,
-    right: 20,
-    padding: 8,
+    top: spacing[11],
+    right: spacing[5],
+    padding: spacing[2],
     zIndex: 10,
   },
   zoomImg: {

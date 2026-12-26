@@ -43,9 +43,9 @@ export function Badge({ label, variant = 'brand', style }: BadgeProps) {
       case 'neutral':
       default:
         return {
-          bg: theme.colors.gray[100],
-          border: theme.colors.gray[200],
-          text: theme.colors.gray[700],
+          bg: theme.semantic.surfaceMuted,
+          border: theme.semantic.border,
+          text: theme.semantic.textSecondary,
         };
     }
   })();

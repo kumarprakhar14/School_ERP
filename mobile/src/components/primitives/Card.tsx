@@ -23,12 +23,12 @@ export function Card({
   const theme = useTheme();
 
   const cardStyle: ViewStyle = {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.semantic.surface,
     borderRadius: theme.radii.xl,
     borderWidth: 1,
-    borderColor: theme.colors.gray[100],
+    borderColor: theme.semantic.border,
     padding: theme.spacing[padding],
-    ...theme.shadows.card,
+    ...theme.shadows.surface,
     ...(accentLeft
       ? {
           borderLeftWidth: 4,

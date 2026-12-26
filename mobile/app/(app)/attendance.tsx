@@ -28,6 +28,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 interface SectionStudentRow {
   id: string;
@@ -258,10 +259,10 @@ export default function AttendanceScreen() {
     return (
       <Card style={styles.studentCard}>
         <Calendar size={32} color={theme.colors.emerald[600]} />
-        <Text variant="h3" align="center" style={{ marginTop: 12 }}>
+        <Text variant="h3" align="center" style={{ marginTop: theme.spacing[3] }}>
           Daily Attendance
         </Text>
-        <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ marginTop: 6 }}>
+        <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[1.5] }}>
           Student Attendance View Coming Soon
         </Text>
       </Card>
@@ -298,7 +299,7 @@ export default function AttendanceScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="h2">Daily Attendance</Text>
-            <Text variant="caption" color={theme.colors.gray[500]}>
+            <Text variant="caption" color={theme.semantic.textMuted}>
               Mark and view student attendance
             </Text>
           </View>
@@ -325,7 +326,7 @@ export default function AttendanceScreen() {
               label={calendarStatus.status}
               variant={calendarStatus.status === 'HOLIDAY' ? 'danger' : 'brand'}
             />
-            <Text variant="caption" weight="semibold" color={theme.colors.gray[700]} style={{ marginTop: 6 }}>
+            <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[1.5] }}>
               {calendarStatus.reason
                 ? `Non-working day: ${calendarStatus.reason}`
                 : `Marked as ${calendarStatus.status} in Academic Calendar.`}
@@ -336,11 +337,11 @@ export default function AttendanceScreen() {
         {/* Filters */}
         <Card>
           {loadingInit ? (
-            <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+            <View style={{ paddingVertical: theme.spacing[5], alignItems: 'center' }}>
               <ActivityIndicator color={theme.blue[600]} />
             </View>
           ) : (
-            <View style={{ gap: 14 }}>
+            <View style={{ gap: theme.spacing[3.5] }}>
               {user.role === 'ADMIN' ? (
                 <>
                   <Select
@@ -413,7 +414,7 @@ export default function AttendanceScreen() {
             <View
               style={[
                 styles.listHeader,
-                { backgroundColor: theme.colors.gray[50], borderBottomColor: theme.colors.gray[100] },
+                { backgroundColor: theme.semantic.surfaceSubtle, borderBottomColor: theme.semantic.borderSubtle },
               ]}
             >
               <View style={styles.titleStatusRow}>
@@ -429,7 +430,7 @@ export default function AttendanceScreen() {
                 <Text variant="caption" weight="bold" color={theme.colors.red[600]}>
                   Absent: {stats.absent}
                 </Text>
-                <Text variant="caption" weight="bold" color={theme.colors.gray[600]}>
+                <Text variant="caption" weight="bold" color={theme.semantic.textSecondary}>
                   ({stats.presentPercentage}%)
                 </Text>
               </View>
@@ -464,17 +465,17 @@ export default function AttendanceScreen() {
                     key={student.userId}
                     style={[
                       styles.studentRow,
-                      idx > 0 && { borderTopWidth: 1, borderTopColor: theme.colors.gray[100] },
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: theme.semantic.borderSubtle },
                     ]}
                   >
                     <View style={styles.studentInfo}>
                       <View
                         style={[
                           styles.avatarCircle,
-                          { backgroundColor: theme.colors.gray[100], borderColor: theme.colors.gray[200] },
+                          { backgroundColor: theme.semantic.surfaceMuted, borderColor: theme.semantic.border },
                         ]}
                       >
-                        <Text variant="bodySmall" weight="bold" color={theme.colors.gray[700]}>
+                        <Text variant="bodySmall" weight="bold" color={theme.semantic.textSecondary}>
                           {initial}
                         </Text>
                       </View>
@@ -482,7 +483,7 @@ export default function AttendanceScreen() {
                         <Text variant="bodySmall" weight="bold">
                           {student.user?.name || 'Student'}
                         </Text>
-                        <Text variant="caption" color={theme.colors.gray[500]}>
+                        <Text variant="caption" color={theme.semantic.textMuted}>
                           {student.user?.erpId || ''}
                         </Text>
                       </View>
@@ -491,7 +492,7 @@ export default function AttendanceScreen() {
                     <View
                       style={[
                         styles.segmentedWrap,
-                        { backgroundColor: theme.colors.gray[100], borderRadius: theme.radii.lg },
+                        { backgroundColor: theme.semantic.surfaceMuted, borderRadius: theme.radii.lg },
                       ]}
                     >
                       <Pressable
@@ -500,7 +501,7 @@ export default function AttendanceScreen() {
                         style={[
                           styles.segmentBtn,
                           status === 'PRESENT' && {
-                            backgroundColor: theme.colors.white,
+                            backgroundColor: theme.semantic.surface,
                             borderColor: theme.colors.emerald[200],
                             borderWidth: 1,
                           },
@@ -512,7 +513,7 @@ export default function AttendanceScreen() {
                           color={
                             status === 'PRESENT'
                               ? theme.colors.emerald[600]
-                              : theme.colors.gray[400]
+                              : theme.semantic.textSubtle
                           }
                         />
                         <Text
@@ -521,9 +522,9 @@ export default function AttendanceScreen() {
                           color={
                             status === 'PRESENT'
                               ? theme.colors.emerald[600]
-                              : theme.colors.gray[500]
+                              : theme.semantic.textMuted
                           }
-                          style={{ marginLeft: 5 }}
+                          style={{ marginLeft: theme.spacing[1] }}
                         >
                           Present
                         </Text>
@@ -535,7 +536,7 @@ export default function AttendanceScreen() {
                         style={[
                           styles.segmentBtn,
                           status === 'ABSENT' && {
-                            backgroundColor: theme.colors.white,
+                            backgroundColor: theme.semantic.surface,
                             borderColor: theme.colors.red[200],
                             borderWidth: 1,
                           },
@@ -547,7 +548,7 @@ export default function AttendanceScreen() {
                           color={
                             status === 'ABSENT'
                               ? theme.colors.red[600]
-                              : theme.colors.gray[400]
+                              : theme.semantic.textSubtle
                           }
                         />
                         <Text
@@ -556,9 +557,9 @@ export default function AttendanceScreen() {
                           color={
                             status === 'ABSENT'
                               ? theme.colors.red[600]
-                              : theme.colors.gray[500]
+                              : theme.semantic.textMuted
                           }
-                          style={{ marginLeft: 5 }}
+                          style={{ marginLeft: theme.spacing[1] }}
                         >
                           Absent
                         </Text>
@@ -573,7 +574,7 @@ export default function AttendanceScreen() {
             <View
               style={[
                 styles.footerBar,
-                { backgroundColor: theme.colors.gray[50], borderTopColor: theme.colors.gray[100] },
+                { backgroundColor: theme.semantic.surfaceSubtle, borderTopColor: theme.semantic.borderSubtle },
               ]}
             >
               {!isLocked && !isSaved ? (
@@ -641,84 +642,84 @@ export default function AttendanceScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   studentCard: {
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   calendarBanner: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   listHeader: {
-    padding: 14,
+    padding: spacing[3.5],
     borderBottomWidth: 1,
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleStatusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing[2],
   },
   statsPillRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing[3],
   },
   markAllRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   studentRow: {
-    padding: 14,
-    gap: 10,
+    padding: spacing[3.5],
+    gap: spacing[2.5],
   },
   studentInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   avatarCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: spacing[9],
+    height: spacing[9],
+    borderRadius: radii.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segmentedWrap: {
     flexDirection: 'row',
-    padding: 4,
-    gap: 4,
+    padding: spacing[1],
+    gap: spacing[1],
   },
   segmentBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: spacing[2],
+    borderRadius: radii.md,
   },
   footerBar: {
     flexDirection: 'row',
-    padding: 14,
+    padding: spacing[3.5],
     borderTopWidth: 1,
-    gap: 10,
+    gap: spacing[2.5],
   },
 });

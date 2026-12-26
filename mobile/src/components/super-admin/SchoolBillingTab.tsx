@@ -17,6 +17,7 @@ import {
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 function statusBadgeVariant(status: string): 'success' | 'danger' | 'brand' | 'neutral' {
   switch (status) {
@@ -151,7 +152,7 @@ export function SchoolBillingTab({ schoolId }: { schoolId: string }) {
   );
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: theme.spacing[3.5] }}>
       <Card>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
@@ -159,7 +160,7 @@ export function SchoolBillingTab({ schoolId }: { schoolId: string }) {
               <CreditCard size={18} color={theme.colors.indigo[600]} />
               <Text variant="h4">Payment Orders</Text>
             </View>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Lifecycle of purchase intent for this school.
             </Text>
           </View>
@@ -171,36 +172,36 @@ export function SchoolBillingTab({ schoolId }: { schoolId: string }) {
         </View>
 
         {orders.length === 0 ? (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 14 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[3.5] }}>
             No payment orders found for this school.
           </Text>
         ) : (
-          <View style={{ marginTop: 14, gap: 10 }}>
+          <View style={{ marginTop: theme.spacing[3.5], gap: theme.spacing[2.5] }}>
             {orders.map((o) => {
               const numericAmount = Number.parseFloat(String(o.amount || 0)) || 0;
               return (
                 <View
                   key={o.id}
-                  style={[styles.orderRow, { borderColor: theme.colors.gray[100] }]}
+                  style={[styles.orderRow, { borderColor: theme.semantic.borderSubtle }]}
                 >
                   <View style={styles.headerRow}>
                     <View style={{ flex: 1 }}>
                       <Text variant="caption" weight="bold" numberOfLines={1}>
                         {o.id}
                       </Text>
-                      <Text variant="caption" color={theme.colors.gray[500]}>
+                      <Text variant="caption" color={theme.semantic.textMuted}>
                         {o.provider || 'No Provider'} · {o.planPricing?.plan?.name || 'Plan'}
                       </Text>
                     </View>
                     <Badge label={o.status} variant={statusBadgeVariant(o.status)} />
                   </View>
 
-                  <View style={[styles.footerRow, { borderTopColor: theme.colors.gray[100] }]}>
+                  <View style={[styles.footerRow, { borderTopColor: theme.semantic.borderSubtle }]}>
                     <View>
                       <Text variant="bodySmall" weight="bold">
                         {o.currency} {numericAmount.toFixed(2)}
                       </Text>
-                      <Text variant="caption" color={theme.colors.gray[500]}>
+                      <Text variant="caption" color={theme.semantic.textMuted}>
                         {o.purpose.replace(/_/g, ' ')}
                       </Text>
                     </View>
@@ -236,7 +237,7 @@ export function SchoolBillingTab({ schoolId }: { schoolId: string }) {
         title="Create Payment Order"
         maxWidth={420}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <View style={[styles.infoBanner, { backgroundColor: theme.blue[50], borderColor: theme.blue[200] }]}>
             <Text variant="caption" color={theme.blue[800]}>
               Generates a test intent in AWAITING_PAYMENT status so you can simulate the webhook in the next step.
@@ -296,41 +297,41 @@ export function SchoolBillingTab({ schoolId }: { schoolId: string }) {
 
 const styles = StyleSheet.create({
   center: {
-    paddingVertical: 40,
+    paddingVertical: spacing[10],
     alignItems: 'center',
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   orderRow: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    gap: 10,
+    borderRadius: radii.lg,
+    padding: spacing[3],
+    gap: spacing[2.5],
   },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 10,
+    paddingTop: spacing[2.5],
   },
   infoBanner: {
     borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
+    borderRadius: radii.md,
+    padding: spacing[2.5],
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

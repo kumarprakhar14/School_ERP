@@ -146,6 +146,29 @@ export const palette = {
   },
 } as const;
 
+export const warmColors = {
+  canvas: '#f7f5f0',
+  rail: '#f1eee7',
+  surface: '#ffffff',
+  surfaceSubtle: '#faf9f5',
+  surfaceMuted: '#ede9df',
+  ink: '#16181d',
+  inkSecondary: '#4a4f59',
+  inkMuted: '#6c717d',
+  inkSubtle: '#9499a6',
+  hairline: '#e5e0d5',
+  hairlineStrong: '#d3ccbd',
+} as const;
+
+export const THEME_COLOR_PRESETS = [
+  { name: 'Cobalt', value: '#3b82f6' },
+  { name: 'Navy', value: '#1d4ed8' },
+  { name: 'Teal', value: '#0f766e' },
+  { name: 'Emerald', value: '#059669' },
+  { name: 'Amber', value: '#b45309' },
+  { name: 'Crimson', value: '#be123c' },
+] as const;
+
 export const brandColors = {
   schoolNavy: '#001A65',
   chakraBlue: '#0066D6',
@@ -171,21 +194,23 @@ export const authColors = {
   glowCyan: '#22D3EE',
   glowCyanLight: '#67E8F9',
   glowSky: '#38BDF8',
+  arcEnd: '#0891B2',
 } as const;
 
 export const semanticColors = {
-  background: palette.gray[50],
-  surface: palette.white,
-  surfaceMuted: palette.gray[100],
-  surfaceSubtle: palette.gray[50],
-  textPrimary: palette.gray[900],
-  textSecondary: palette.gray[600],
-  textMuted: palette.gray[500],
-  textSubtle: palette.gray[400],
+  background: warmColors.canvas,
+  rail: warmColors.rail,
+  surface: warmColors.surface,
+  surfaceMuted: warmColors.surfaceMuted,
+  surfaceSubtle: warmColors.surfaceSubtle,
+  textPrimary: warmColors.ink,
+  textSecondary: warmColors.inkSecondary,
+  textMuted: warmColors.inkMuted,
+  textSubtle: warmColors.inkSubtle,
   textInverse: palette.white,
-  border: palette.gray[200],
-  borderSubtle: palette.gray[100],
-  borderStrong: palette.gray[300],
+  border: warmColors.hairline,
+  borderSubtle: warmColors.surfaceMuted,
+  borderStrong: warmColors.hairlineStrong,
   danger: palette.red[600],
   dangerBg: palette.red[50],
   dangerBorder: palette.red[100],
@@ -198,13 +223,68 @@ export const semanticColors = {
   info: palette.indigo[600],
   infoBg: palette.indigo[50],
   infoBorder: palette.indigo[200],
+  watermarkNeutral: 'rgba(0, 0, 0, 0.05)',
+  watermarkSuccess: 'rgba(16, 185, 129, 0.05)',
 } as const;
 
 export const colors = {
   ...palette,
+  warm: warmColors,
   brand: brandColors,
   auth: authColors,
   semantic: semanticColors,
+} as const;
+
+export const pdfTokens = {
+  qrColors: {
+    dark: palette.black,
+    light: palette.white,
+  },
+  colors: {
+    white: palette.white,
+    black: palette.black,
+    textPrimary: palette.gray[900],
+    textSecondary: palette.gray[600],
+    textBody: palette.gray[700],
+    textMuted: palette.gray[500],
+    textSubtle: palette.gray[400],
+    headingMuted: palette.slate[300],
+    surfaceMuted: palette.gray[50],
+    borderDefault: palette.gray[200],
+    borderSubtle: palette.gray[100],
+    primary: '#2563eb',
+    primarySoft: '#dbeafe',
+    danger: palette.red[600],
+    success: palette.emerald[600],
+    successDark: palette.emerald[700],
+    successDot: palette.emerald[500],
+    successBg: palette.emerald[50],
+    successBorder: palette.emerald[100],
+    warningDark: palette.amber[700],
+    warningDot: palette.amber[500],
+    warningBg: palette.amber[50],
+    warningBorder: palette.amber[100],
+    watermarkNeutral: 'rgba(0, 0, 0, 0.05)',
+    watermarkSuccess: 'rgba(16, 185, 129, 0.05)',
+  },
+  fonts: {
+    sans: 'Helvetica',
+    bold: 'Helvetica-Bold',
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    '2xl': 24,
+    '3xl': 32,
+    page: 40,
+  },
+  radii: {
+    xs: 4,
+    sm: 6,
+  },
 } as const;
 
 /**
@@ -272,6 +352,7 @@ export const radii = {
   lg: 12,
   xl: 16,
   '2xl': 24,
+  authCard: 22,
   full: 9999,
 } as const;
 
@@ -289,18 +370,23 @@ export const webRadii = {
 export const typography = {
   families: {
     sans: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    heading: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     display: "'Montserrat', sans-serif",
-    mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
     pdfSans: 'Helvetica',
     pdfBold: 'Helvetica-Bold',
   },
   sizes: {
     '2xs': 10,
     xs: 12,
+    heroLabel: 13,
     sm: 14,
+    heroCta: 14.4,
     base: 16,
     lg: 18,
     xl: 20,
+    heroCardSm: 21.6,
+    heroH1: 23.2,
     '2xl': 24,
     '3xl': 30,
     '4xl': 36,
@@ -311,6 +397,7 @@ export const typography = {
     xs: 16,
     sm: 20,
     base: 24,
+    heroH1: 27,
     lg: 28,
     xl: 28,
     '2xl': 32,
@@ -329,10 +416,24 @@ export const typography = {
   tracking: {
     tighter: '-0.05em',
     tight: '-0.025em',
+    heroH1: '-0.028em',
+    heroCard: '-0.022em',
     normal: '0em',
     wide: '0.025em',
     wider: '0.05em',
+    brandCompact: '0.1em',
     brand: '0.12em',
+  },
+  trackingNumeric: {
+    tighter: -0.8,
+    tight: -0.5,
+    heroH1: -0.65,
+    heroCard: -0.45,
+    normal: 0,
+    wide: 0.4,
+    wider: 0.8,
+    brandCompact: 1.44,
+    brand: 1.8,
   },
   leading: {
     none: 1,
@@ -351,6 +452,9 @@ export const cssShadows = {
   xl: '0 12px 32px -8px rgb(0 0 0 / 0.15)',
   card: '0 4px 24px 0 rgb(0 0 0 / 0.03)',
   cardHover: '0 8px 30px 0 rgb(0 0 0 / 0.06)',
+  surface: '0 1px 2px 0 rgb(22 24 29 / 0.04)',
+  elevated: '0 8px 24px -6px rgb(22 24 29 / 0.08), 0 2px 6px -2px rgb(22 24 29 / 0.04)',
+  popover: '0 16px 36px -10px rgb(22 24 29 / 0.14), 0 0 0 1px rgb(22 24 29 / 0.06)',
   sidebar: '4px 0 24px 0 rgb(0 0 0 / 0.02)',
   modal: '0 12px 32px -8px rgb(0 0 0 / 0.15)',
   authCard: '0 28px 72px -16px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.1)',
@@ -359,6 +463,7 @@ export const cssShadows = {
 
 export const layout = {
   sidebarWidth: 256,
+  sidebarCollapsedWidth: 76,
   navbarHeight: 64,
   inputHeight: 40,
   authContainerMaxWidth: 1280,

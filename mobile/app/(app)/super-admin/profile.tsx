@@ -38,6 +38,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { overlays, radii, spacing } from '@/theme/tokens';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
@@ -210,10 +211,10 @@ export default function SuperAdminProfileScreen() {
         }
       >
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          <LinearGradient colors={[theme.blue[600], '#7e22ce']} style={styles.banner} />
+          <LinearGradient colors={[theme.blue[600], theme.colors.purple[700]]} style={styles.banner} />
           <View style={styles.cardBody}>
             <View style={styles.avatarRow}>
-              <View style={styles.avatarOuter}>
+              <View style={[styles.avatarOuter, { backgroundColor: theme.semantic.surface }]}>
                 <Pressable
                   onPress={() => previewUrl && setShowZoom(true)}
                   style={[styles.avatarInner, { backgroundColor: theme.blue[100] }]}
@@ -226,7 +227,10 @@ export default function SuperAdminProfileScreen() {
                 </Pressable>
                 <Pressable
                   onPress={handlePickAvatar}
-                  style={[styles.camBtn, { backgroundColor: theme.blue[600] }]}
+                  style={[
+                    styles.camBtn,
+                    { backgroundColor: theme.blue[600], borderColor: theme.semantic.surface },
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Change profile photo"
                 >
@@ -237,20 +241,23 @@ export default function SuperAdminProfileScreen() {
               <View
                 style={[
                   styles.rolePill,
-                  { backgroundColor: '#faf5ff', borderColor: '#e9d5ff' },
+                  {
+                    backgroundColor: theme.colors.purple[50],
+                    borderColor: theme.colors.purple[200],
+                  },
                 ]}
               >
-                <Shield size={14} color="#7e22ce" />
-                <Text variant="caption" weight="semibold" color="#7e22ce">
+                <Shield size={14} color={theme.colors.purple[700]} />
+                <Text variant="caption" weight="semibold" color={theme.colors.purple[700]}>
                   Super Admin Profile
                 </Text>
               </View>
             </View>
 
-            <View style={{ marginTop: 12 }}>
+            <View style={{ marginTop: theme.spacing[3] }}>
               <Text variant="h2">{name || 'Super Admin'}</Text>
               <View style={styles.subTitleRow}>
-                <Text variant="bodySmall" color={theme.colors.gray[500]}>
+                <Text variant="bodySmall" color={theme.semantic.textMuted}>
                   Super Administrator
                 </Text>
                 {profile.isPrimary ? (
@@ -272,8 +279,8 @@ export default function SuperAdminProfileScreen() {
               </View>
             </View>
 
-            <View style={{ marginTop: 18, gap: 12 }}>
-              <Text variant="label" color={theme.colors.gray[500]}>
+            <View style={{ marginTop: theme.spacing[4.5], gap: theme.spacing[3] }}>
+              <Text variant="label" color={theme.semantic.textMuted}>
                 EDITABLE PROFILE DETAILS
               </Text>
               <Input label="Full Name" required value={name} onChangeText={setName} />
@@ -293,13 +300,21 @@ export default function SuperAdminProfileScreen() {
               <Input label="ERP ID" required value={erpId} onChangeText={setErpId} />
             </View>
 
-            <View style={{ marginTop: 18, gap: 8 }}>
-              <Text variant="label" color={theme.colors.gray[500]}>
+            <View style={{ marginTop: theme.spacing[4.5], gap: theme.spacing[2] }}>
+              <Text variant="label" color={theme.semantic.textMuted}>
                 SYSTEM META (READ-ONLY)
               </Text>
-              <View style={[styles.metaBox, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
+              <View
+                style={[
+                  styles.metaBox,
+                  {
+                    backgroundColor: theme.semantic.surfaceSubtle,
+                    borderColor: theme.semantic.borderSubtle,
+                  },
+                ]}
+              >
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     Account Status
                   </Text>
                   <Badge
@@ -308,7 +323,7 @@ export default function SuperAdminProfileScreen() {
                   />
                 </View>
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     Archived
                   </Text>
                   <Text variant="caption" weight="semibold">
@@ -316,16 +331,16 @@ export default function SuperAdminProfileScreen() {
                   </Text>
                 </View>
                 <View style={styles.metaRow}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     Internal ID
                   </Text>
-                  <Text variant="caption" color={theme.colors.gray[600]} numberOfLines={1} style={{ maxWidth: 190 }}>
+                  <Text variant="caption" color={theme.semantic.textSecondary} numberOfLines={1} style={{ maxWidth: 190 }}>
                     {profile.id}
                   </Text>
                 </View>
                 {profile.createdAt ? (
                   <View style={styles.metaRow}>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>
                       Created At
                     </Text>
                     <Text variant="caption" weight="semibold">
@@ -335,7 +350,7 @@ export default function SuperAdminProfileScreen() {
                 ) : null}
                 {profile.updatedAt ? (
                   <View style={styles.metaRow}>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>
                       Updated At
                     </Text>
                     <Text variant="caption" weight="semibold">
@@ -351,7 +366,7 @@ export default function SuperAdminProfileScreen() {
               loading={submitting}
               leftIcon={<Save size={16} color={theme.colors.white} />}
               onPress={handleSave}
-              style={{ marginTop: 18 }}
+              style={{ marginTop: theme.spacing[4.5] }}
               fullWidth
             />
 
@@ -368,7 +383,11 @@ export default function SuperAdminProfileScreen() {
                 <Text variant="h4" color={theme.colors.red[700]}>
                   Danger Zone
                 </Text>
-                <Text variant="caption" color={theme.colors.red[700]} style={{ marginTop: 4, marginBottom: 10 }}>
+                <Text
+                  variant="caption"
+                  color={theme.colors.red[700]}
+                  style={{ marginTop: theme.spacing[1], marginBottom: theme.spacing[2.5] }}
+                >
                   Permanently delete your Super Admin account. You will be logged out immediately.
                 </Text>
                 <Button
@@ -415,8 +434,8 @@ export default function SuperAdminProfileScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 36,
+    padding: spacing[4],
+    paddingBottom: spacing[9],
   },
   center: {
     flex: 1,
@@ -427,27 +446,26 @@ const styles = StyleSheet.create({
     height: 92,
   },
   cardBody: {
-    padding: 18,
-    paddingTop: 0,
+    padding: spacing[4.5],
+    paddingTop: spacing[0],
   },
   avatarRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginTop: -40,
+    marginTop: -spacing[10],
   },
   avatarOuter: {
     position: 'relative',
     width: 88,
     height: 88,
-    borderRadius: 44,
-    backgroundColor: '#ffffff',
-    padding: 4,
+    borderRadius: radii.full,
+    padding: spacing[1],
   },
   avatarInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 40,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -458,70 +476,69 @@ const styles = StyleSheet.create({
   },
   camBtn: {
     position: 'absolute',
-    bottom: 0,
-    right: 0,
+    bottom: spacing[0],
+    right: spacing[0],
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radii.full,
     borderWidth: 2,
-    borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
   },
   rolePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    gap: spacing[1.5],
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   subTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 2,
+    gap: spacing[2],
+    marginTop: spacing[0.5],
   },
   primaryTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    gap: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[0.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   metaBox: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    gap: 8,
+    borderRadius: radii.lg,
+    padding: spacing[3],
+    gap: spacing[2],
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: spacing[2],
   },
   dangerBox: {
-    marginTop: 20,
-    padding: 14,
-    borderRadius: 14,
+    marginTop: spacing[5],
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   zoomOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(17,24,39,0.92)',
+    backgroundColor: overlays.backdropViewer,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
+    padding: spacing[4],
   },
   zoomClose: {
     position: 'absolute',
-    top: 44,
-    right: 20,
-    padding: 8,
+    top: spacing[11],
+    right: spacing[5],
+    padding: spacing[2],
     zIndex: 10,
   },
   zoomImg: {

@@ -11,12 +11,25 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AlertCircle, BookOpen, LogIn, X } from 'lucide-react-native';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Path,
+  Pattern,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import { AlertCircle, BookOpen, LogIn } from 'lucide-react-native';
 import { Wordmark } from '@/components/Wordmark';
-import { Button, Card, Input, Text } from '@/components/primitives';
+import { Button, Input, Text } from '@/components/primitives';
 import { useAuthStore } from '@/lib/auth';
+import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { layout, radii, spacing } from '@/theme/tokens';
 
 export default function LoginScreen() {
   const theme = useTheme();
@@ -30,8 +43,9 @@ export default function LoginScreen() {
   const [erpId, setErpId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [showGratitude, setShowGratitude] = useState(true);
+  const [fieldWarnings, setFieldWarnings] = useState({ erpId: false, password: false });
 
+  const erpInputRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
@@ -44,11 +58,25 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setError('');
-    if (!erpId.trim() || !password) {
-      setError('Please enter both ERP ID and password.');
+    const missingErpId = !erpId.trim();
+    const missingPassword = !password;
+
+    if (missingErpId || missingPassword) {
+      setFieldWarnings({ erpId: missingErpId, password: missingPassword });
+      if (missingErpId && missingPassword) {
+        triggerToast('Please enter your ERP ID and password.', 'error');
+        erpInputRef.current?.focus();
+      } else if (missingErpId) {
+        triggerToast('Please enter your ERP ID.', 'error');
+        erpInputRef.current?.focus();
+      } else {
+        triggerToast('Please enter your password.', 'error');
+        passwordRef.current?.focus();
+      }
       return;
     }
 
+    setFieldWarnings({ erpId: false, password: false });
     const res = await login(erpId, password);
     if (res.success && res.user) {
       const pending = consumePendingRedirect() || params.redirect;
@@ -60,11 +88,87 @@ export default function LoginScreen() {
     }
   };
 
+  const authColors = theme.colors.auth;
+  const heroLabelStyle = {
+    fontSize: theme.typography.sizes.heroLabel,
+    fontWeight: theme.typography.weights.semibold,
+    color: authColors.label,
+    marginBottom: theme.spacing[1],
+  };
+
   return (
     <LinearGradient
-      colors={[theme.colors.gray[50], theme.blue[50]]}
+      colors={[authColors.bg1, authColors.bg2, authColors.bg3, authColors.bg4]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0.9, y: 1 }}
       style={styles.gradientBg}
     >
+      <StatusBar style="light" />
+
+      {/* Ambient grid, glow layers & orbital arcs matching frontend/src/pages/Login.jsx */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 420 860"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <Defs>
+            <Pattern id="authGrid" width="64" height="64" patternUnits="userSpaceOnUse">
+              <Path
+                d="M 64 0 L 0 0 0 64"
+                fill="none"
+                stroke={theme.overlays.authGridLine}
+                strokeWidth="1"
+              />
+            </Pattern>
+            <RadialGradient id="authGlowTop" cx="62%" cy="18%" r="55%">
+              <Stop offset="0%" stopColor={theme.overlays.authGlowTop} />
+              <Stop offset="45%" stopColor={theme.overlays.authGlowTopMid} />
+              <Stop offset="100%" stopColor={theme.overlays.authGlowTopEdge} />
+            </RadialGradient>
+            <RadialGradient id="authGlowBottom" cx="50%" cy="92%" r="48%">
+              <Stop offset="0%" stopColor={theme.overlays.authGlowBottom} />
+              <Stop offset="100%" stopColor={theme.overlays.authGlowBottomEdge} />
+            </RadialGradient>
+            <RadialGradient id="scNodeGlow" cx="50%" cy="50%" r="50%">
+              <Stop offset="0%" stopColor={authColors.glowCyanLight} stopOpacity="0.6" />
+              <Stop offset="45%" stopColor={authColors.glowCyan} stopOpacity="0.22" />
+              <Stop offset="100%" stopColor={authColors.glowCyan} stopOpacity="0" />
+            </RadialGradient>
+            <SvgLinearGradient id="scArcPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor={authColors.glowSky} stopOpacity="0.06" />
+              <Stop offset="50%" stopColor={authColors.glowCyan} stopOpacity="0.22" />
+              <Stop offset="100%" stopColor={authColors.arcEnd} stopOpacity="0.05" />
+            </SvgLinearGradient>
+            <SvgLinearGradient id="scArcSecondary" x1="0%" y1="100%" x2="100%" y2="0%">
+              <Stop offset="0%" stopColor={authColors.glowSky} stopOpacity="0.04" />
+              <Stop offset="55%" stopColor={authColors.glowCyan} stopOpacity="0.16" />
+              <Stop offset="100%" stopColor={authColors.glowSky} stopOpacity="0.04" />
+            </SvgLinearGradient>
+          </Defs>
+
+          <Rect x="0" y="0" width="420" height="860" fill="url(#authGlowTop)" />
+          <Rect x="0" y="0" width="420" height="860" fill="url(#authGlowBottom)" />
+          <Rect x="0" y="0" width="420" height="860" fill="url(#authGrid)" />
+
+          {/* Sweeping orbital arcs */}
+          <Circle cx="-35" cy="360" r="290" stroke="url(#scArcPrimary)" strokeWidth="1.15" fill="none" />
+          <Circle cx="-70" cy="490" r="275" stroke="url(#scArcSecondary)" strokeWidth="0.95" fill="none" />
+          <Circle cx="110" cy="680" r="420" stroke="url(#scArcSecondary)" strokeWidth="0.85" strokeOpacity="0.6" fill="none" />
+
+          {/* Glowing node dots along arcs */}
+          <Circle cx="198" cy="186" r="9" fill="url(#scNodeGlow)" />
+          <Circle cx="198" cy="186" r="2.5" fill={authColors.glowCyanLight} opacity="0.85" />
+
+          <Circle cx="255" cy="356" r="8" fill="url(#scNodeGlow)" />
+          <Circle cx="255" cy="356" r="2.2" fill={authColors.glowCyan} opacity="0.8" />
+
+          <Circle cx="166" cy="285" r="7" fill="url(#scNodeGlow)" opacity="0.7" />
+          <Circle cx="166" cy="285" r="2" fill={authColors.glowCyanLight} opacity="0.75" />
+        </Svg>
+      </View>
+
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -75,138 +179,200 @@ export default function LoginScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* Header Brand */}
-            <View style={styles.header}>
-              <Image
-                source={require('../assets/images/App_logo_light.png')}
-                style={styles.logo}
-                resizeMode="contain"
-              />
-              <View style={styles.welcomeRow}>
-                <Text variant="h2" weight="extrabold">
-                  Welcome to{' '}
-                </Text>
-                <Wordmark fontSize={24} />
+            {/* Brand Lockup + Hero Copy */}
+            <View style={styles.heroSection}>
+              <View style={styles.brandLockup}>
+                <Image
+                  source={require('../assets/images/App_logo_light.png')}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+                <Wordmark
+                  variant="dark"
+                  fontSize={theme.typography.sizes.heroCta}
+                  letterSpacing={theme.typography.trackingNumeric.brandCompact}
+                />
               </View>
-              <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 8 }}>
-                Please sign in to your account
-              </Text>
+
+              <View style={styles.heroTextWrap}>
+                <Text
+                  align="center"
+                  color={theme.colors.white}
+                  style={{
+                    fontSize: theme.typography.sizes.heroH1,
+                    lineHeight: theme.typography.lineHeights.heroH1,
+                    fontWeight: theme.typography.weights.bold,
+                    letterSpacing: theme.typography.trackingNumeric.heroH1,
+                  }}
+                >
+                  Your School.
+                </Text>
+                <Text
+                  align="center"
+                  color={theme.colors.white}
+                  style={{
+                    fontSize: theme.typography.sizes.heroH1,
+                    lineHeight: theme.typography.lineHeights.heroH1,
+                    fontWeight: theme.typography.weights.bold,
+                    letterSpacing: theme.typography.trackingNumeric.heroH1,
+                    marginTop: theme.spacing[0.5],
+                  }}
+                >
+                  Your{' '}
+                  <Text
+                    style={{
+                      color: authColors.accent,
+                      fontSize: theme.typography.sizes.heroH1,
+                      lineHeight: theme.typography.lineHeights.heroH1,
+                      fontWeight: theme.typography.weights.bold,
+                      letterSpacing: theme.typography.trackingNumeric.heroH1,
+                    }}
+                  >
+                    Connected
+                  </Text>
+                  {' '}World.
+                </Text>
+                <Text
+                  align="center"
+                  style={{
+                    marginTop: theme.spacing[2],
+                    fontSize: theme.typography.sizes.heroLabel,
+                    color: theme.overlays.authSubtitle,
+                  }}
+                >
+                  Where every school day matters.
+                </Text>
+              </View>
             </View>
 
-            {/* Dismissible Gratitude Banner matching frontend/src/pages/Login.jsx */}
-            {showGratitude ? (
-              <View
-                style={[
-                  styles.gratitudeBanner,
-                  {
-                    backgroundColor: theme.blue[50],
-                    borderColor: theme.blue[200],
-                    borderRadius: theme.radii.xl,
-                    padding: theme.spacing[4],
-                    ...theme.shadows.sm,
-                  },
-                ]}
-              >
-                <AlertCircle
-                  size={20}
-                  color={theme.blue[600]}
-                  style={{ marginRight: 12, marginTop: 2 }}
-                />
-                <View style={{ flex: 1, paddingRight: 20 }}>
-                  <Text
-                    variant="bodySmall"
-                    weight="semibold"
-                    color={theme.blue[800]}
-                    style={{ marginBottom: 4 }}
-                  >
-                    Thank You for using SchoolChakra!
-                  </Text>
-                  <Text variant="caption" color={theme.blue[800]} style={{ lineHeight: 19 }}>
-                    This application is currently in active development. If you encounter any bugs
-                    or issues, we highly encourage you to report them using the &ldquo;Report an Issue&rdquo;
-                    button in your dashboard navigation tab after logging in.
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Dismiss notice"
-                  onPress={() => setShowGratitude(false)}
-                  hitSlop={8}
-                  style={styles.dismissBtn}
+            {/* Elevated White Sign-in Card */}
+            <View
+              style={[
+                styles.authCard,
+                {
+                  backgroundColor: theme.colors.white,
+                  borderRadius: theme.radii.authCard,
+                  ...theme.shadows.authCard,
+                },
+              ]}
+            >
+              <View style={styles.cardHeader}>
+                <Text
+                  align="center"
+                  style={{
+                    fontSize: theme.typography.sizes.heroCardSm,
+                    fontWeight: theme.typography.weights.bold,
+                    color: authColors.heading,
+                    letterSpacing: theme.typography.trackingNumeric.heroCard,
+                  }}
                 >
-                  <X size={16} color={theme.blue[400]} />
-                </Pressable>
+                  Welcome Back
+                </Text>
+                <Text
+                  align="center"
+                  style={{
+                    marginTop: theme.spacing[1],
+                    fontSize: theme.typography.sizes.heroLabel,
+                    color: theme.colors.slate[500],
+                  }}
+                >
+                  Sign in to your account
+                </Text>
               </View>
-            ) : null}
 
-            {/* Login Form Card */}
-            <Card padding={6} style={{ width: '100%', maxWidth: 440, borderRadius: theme.radii['2xl'] }}>
-              {error ? (
-                <View
-                  style={[
-                    styles.errorBox,
-                    {
-                      backgroundColor: theme.colors.red[50],
-                      borderColor: theme.colors.red[100],
-                      borderRadius: theme.radii.lg,
-                      padding: theme.spacing[3],
-                      marginBottom: theme.spacing[4],
-                    },
-                  ]}
-                >
-                  <Text variant="bodySmall" color={theme.colors.red[600]}>
-                    {error}
-                  </Text>
+              <View style={{ marginTop: theme.spacing[4.5], gap: theme.spacing[3.5] }}>
+                {error ? (
+                  <View
+                    style={[
+                      styles.errorBox,
+                      {
+                        backgroundColor: theme.colors.red[50],
+                        borderColor: theme.colors.red[200],
+                        borderRadius: theme.radii.lg,
+                      },
+                    ]}
+                  >
+                    <AlertCircle size={16} color={theme.colors.red[500]} style={{ marginTop: theme.spacing[0.5] }} />
+                    <Text variant="bodySmall" color={theme.colors.red[700]} style={{ flex: 1 }}>
+                      {error}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View>
+                  <Text style={heroLabelStyle}>ERP ID</Text>
+                  <Input
+                    inputRef={erpInputRef}
+                    value={erpId}
+                    onChangeText={(val) => {
+                      setErpId(val);
+                      if (fieldWarnings.erpId) setFieldWarnings((prev) => ({ ...prev, erpId: false }));
+                    }}
+                    placeholder="Enter your ERP ID"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
+                    warning={fieldWarnings.erpId}
+                  />
                 </View>
-              ) : null}
 
-              <View style={{ gap: theme.spacing[4] }}>
-                <Input
-                  label="ERP ID"
-                  value={erpId}
-                  onChangeText={setErpId}
-                  placeholder="e.g. STU001"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                />
+                <View>
+                  <Text style={heroLabelStyle}>Password</Text>
+                  <Input
+                    inputRef={passwordRef}
+                    value={password}
+                    onChangeText={(val) => {
+                      setPassword(val);
+                      if (fieldWarnings.password) setFieldWarnings((prev) => ({ ...prev, password: false }));
+                    }}
+                    placeholder="••••••••"
+                    isPassword
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="done"
+                    onSubmitEditing={handleLogin}
+                    warning={fieldWarnings.password}
+                  />
+                </View>
 
-                <Input
-                  inputRef={passwordRef}
-                  label="Password"
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="••••••••"
-                  isPassword
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="done"
-                  onSubmitEditing={handleLogin}
-                />
-
-                <View style={{ gap: theme.spacing[3], paddingTop: theme.spacing[2] }}>
+                <View style={{ paddingTop: theme.spacing[0.5], gap: theme.spacing[3] }}>
                   <Button
                     title="Sign in"
                     variant="gradient"
-                    size="lg"
+                    gradientColors={[authColors.ctaStart, authColors.ctaMid, authColors.ctaEnd]}
+                    size="md"
                     fullWidth
                     loading={isLoading}
                     onPress={handleLogin}
                     leftIcon={<LogIn size={16} color={theme.colors.white} />}
+                    style={theme.shadows.authCta}
                   />
 
-                  <Button
-                    title="View User Guide"
-                    variant="secondary"
-                    size="lg"
-                    fullWidth
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="Need Help? View User Guide"
                     onPress={() => router.push('/user-guide')}
-                    leftIcon={<BookOpen size={16} color={theme.colors.gray[500]} />}
-                  />
+                    hitSlop={8}
+                    style={({ pressed }) => [styles.guideLink, pressed && { opacity: 0.75 }]}
+                  >
+                    <BookOpen size={14} color={theme.colors.slate[400]} />
+                    <Text style={{ fontSize: theme.typography.sizes.heroLabel, color: theme.colors.slate[500] }}>
+                      Need Help?{' '}
+                      <Text
+                        style={{
+                          fontSize: theme.typography.sizes.heroLabel,
+                          fontWeight: theme.typography.weights.semibold,
+                          color: authColors.link,
+                        }}
+                      >
+                        View User Guide
+                      </Text>
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
-            </Card>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -228,39 +394,52 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 28,
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[4],
+    paddingBottom: spacing[6],
   },
-  header: {
+  heroSection: {
+    width: '100%',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: spacing[6],
   },
-  logo: {
-    width: 56,
-    height: 56,
-    marginBottom: 18,
-  },
-  welcomeRow: {
+  brandLockup: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing[2.5],
   },
-  gratitudeBanner: {
+  logo: {
+    width: spacing[8],
+    height: spacing[8],
+  },
+  heroTextWrap: {
+    marginTop: spacing[4],
+    alignItems: 'center',
+  },
+  authCard: {
     width: '100%',
-    maxWidth: 440,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    borderWidth: 1,
-    marginBottom: 20,
-    position: 'relative',
+    maxWidth: layout.authCardMaxWidth,
+    borderRadius: radii.authCard,
+    paddingHorizontal: spacing[5],
+    paddingVertical: spacing[5],
   },
-  dismissBtn: {
-    position: 'absolute',
-    top: 14,
-    right: 14,
+  cardHeader: {
+    alignItems: 'center',
   },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing[2.5],
     borderWidth: 1,
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2.5],
+  },
+  guideLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[1.5],
+    paddingVertical: spacing[1],
   },
 });

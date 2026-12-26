@@ -8,15 +8,20 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { formatDateIST, toISTDateString, type SchoolItem } from '@schoolchakra/shared';
+import {
+  DEFAULT_SCHOOL_THEME_COLOR,
+  THEME_COLOR_PRESETS,
+  formatDateIST,
+  toISTDateString,
+  type SchoolItem,
+} from '@schoolchakra/shared';
 import { Building2, ChevronRight, Plus, Users } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Modal, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-
-const SWATCH_COLORS = ['#3b82f6', '#10b981', '#dc2626', '#7c3aed', '#d97706', '#0f766e'];
+import { radii, spacing } from '@/theme/tokens';
 
 export default function SchoolsManagementScreen() {
   const theme = useTheme();
@@ -33,7 +38,7 @@ export default function SchoolsManagementScreen() {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [validUntil, setValidUntil] = useState(toISTDateString());
-  const [themeColor, setThemeColor] = useState('#3b82f6');
+  const [themeColor, setThemeColor] = useState(DEFAULT_SCHOOL_THEME_COLOR);
   const [description, setDescription] = useState('');
   const [adminName, setAdminName] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -88,7 +93,7 @@ export default function SchoolsManagementScreen() {
     setName('');
     setCode('');
     setValidUntil(toISTDateString());
-    setThemeColor('#3b82f6');
+    setThemeColor(DEFAULT_SCHOOL_THEME_COLOR);
     setDescription('');
     setAdminName('');
     setAdminPassword('');
@@ -106,7 +111,7 @@ export default function SchoolsManagementScreen() {
         name: name.trim(),
         code: code.trim(),
         validUntil: validUntil.trim(),
-        themeColor: themeColor.trim() || '#3b82f6',
+        themeColor: themeColor.trim() || DEFAULT_SCHOOL_THEME_COLOR,
         description: description.trim() || undefined,
         adminName: adminName.trim() || undefined,
         adminPassword: adminPassword.trim() || undefined,
@@ -143,7 +148,7 @@ export default function SchoolsManagementScreen() {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text variant="h2">Schools Directory</Text>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Detailed management of all tenant schools
             </Text>
           </View>
@@ -160,14 +165,14 @@ export default function SchoolsManagementScreen() {
             <ActivityIndicator size="large" color={theme.blue[600]} />
           </View>
         ) : schools.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <Building2 size={36} color={theme.colors.gray[300]} />
-            <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <Building2 size={36} color={theme.semantic.textSubtle} />
+            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
               No schools found. Add a school to get started.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: theme.spacing[2.5] }}>
             {schools.map((school) => {
               const isValidSub = new Date(school.validUntil).getTime() > nowMs;
               return (
@@ -187,18 +192,18 @@ export default function SchoolsManagementScreen() {
                       >
                         <Building2 size={20} color={theme.blue[600]} />
                       </View>
-                      <View style={{ flex: 1, marginLeft: 12 }}>
+                      <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
                         <Text variant="h4">{school.name}</Text>
-                        <Text variant="caption" color={theme.colors.gray[500]} numberOfLines={1}>
+                        <Text variant="caption" color={theme.semantic.textMuted} numberOfLines={1}>
                           Code: {school.code} · {school.settings?.description || 'No description'}
                         </Text>
                       </View>
-                      <ChevronRight size={18} color={theme.colors.gray[400]} />
+                      <ChevronRight size={18} color={theme.semantic.textSubtle} />
                     </View>
 
-                    <View style={[styles.metaGrid, { borderTopColor: theme.colors.gray[100] }]}>
+                    <View style={[styles.metaGrid, { borderTopColor: theme.semantic.borderSubtle }]}>
                       <View>
-                        <Text variant="caption" color={theme.colors.gray[400]}>
+                        <Text variant="caption" color={theme.semantic.textSubtle}>
                           Users
                         </Text>
                         <View style={styles.usersRow}>
@@ -210,15 +215,15 @@ export default function SchoolsManagementScreen() {
                       </View>
 
                       <View>
-                        <Text variant="caption" color={theme.colors.gray[400]}>
+                        <Text variant="caption" color={theme.semantic.textSubtle}>
                           Valid Until
                         </Text>
-                        <Text variant="caption" weight="semibold" style={{ marginTop: 2 }}>
+                        <Text variant="caption" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
                           {formatDateIST(school.validUntil)}
                         </Text>
                       </View>
 
-                      <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                      <View style={{ alignItems: 'flex-end', gap: theme.spacing[1] }}>
                         <Badge
                           label={isValidSub ? 'Valid Sub' : 'Expired Sub'}
                           variant={isValidSub ? 'brand' : 'danger'}
@@ -257,7 +262,7 @@ export default function SchoolsManagementScreen() {
         title="Add New School"
         maxWidth={460}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="School Name"
             required
@@ -281,19 +286,24 @@ export default function SchoolsManagementScreen() {
           />
 
           <View>
-            <Text variant="label" style={{ marginBottom: 6 }}>
+            <Text variant="label" style={{ marginBottom: theme.spacing[1.5] }}>
               Theme Color
             </Text>
             <View style={styles.swatchRow}>
-              {SWATCH_COLORS.map((hex) => (
+              {THEME_COLOR_PRESETS.map((preset) => (
                 <Pressable
-                  key={hex}
-                  onPress={() => setThemeColor(hex)}
+                  key={preset.value}
+                  onPress={() => setThemeColor(preset.value)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${preset.name} (${preset.value})`}
                   style={[
                     styles.swatch,
                     {
-                      backgroundColor: hex,
-                      borderColor: themeColor.toLowerCase() === hex ? theme.colors.gray[900] : 'transparent',
+                      backgroundColor: preset.value,
+                      borderColor:
+                        themeColor.toLowerCase() === preset.value
+                          ? theme.semantic.textPrimary
+                          : 'transparent',
                     },
                   ]}
                 />
@@ -302,7 +312,7 @@ export default function SchoolsManagementScreen() {
             <Input
               value={themeColor}
               onChangeText={setThemeColor}
-              placeholder="#3b82f6"
+              placeholder={DEFAULT_SCHOOL_THEME_COLOR}
               autoCapitalize="none"
             />
           </View>
@@ -316,11 +326,11 @@ export default function SchoolsManagementScreen() {
             onChangeText={setDescription}
           />
 
-          <View style={[styles.dividerSection, { borderTopColor: theme.colors.gray[100] }]}>
-            <Text variant="label" weight="bold" style={{ marginBottom: 10 }}>
+          <View style={[styles.dividerSection, { borderTopColor: theme.semantic.borderSubtle }]}>
+            <Text variant="label" weight="bold" style={{ marginBottom: theme.spacing[2.5] }}>
               Initial Admin User (Optional)
             </Text>
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: theme.spacing[2.5] }}>
               <Input
                 label="Admin Name"
                 placeholder="e.g. John Doe"
@@ -334,7 +344,7 @@ export default function SchoolsManagementScreen() {
                 value={adminPassword}
                 onChangeText={setAdminPassword}
               />
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 The admin ERP ID is generated automatically from the school code (e.g.{' '}
                 {code.trim() || 'XXX'}001).
               </Text>
@@ -365,18 +375,18 @@ export default function SchoolsManagementScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: spacing[3],
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   cardTop: {
@@ -386,7 +396,7 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 42,
     height: 42,
-    borderRadius: 10,
+    borderRadius: radii.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -396,34 +406,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 12,
-    marginTop: 12,
+    paddingTop: spacing[3],
+    marginTop: spacing[3],
   },
   usersRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
+    gap: spacing[1],
+    marginTop: spacing[0.5],
   },
   swatchRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 8,
+    gap: spacing[2.5],
+    marginBottom: spacing[2],
   },
   swatch: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radii.full,
     borderWidth: 2,
   },
   dividerSection: {
     borderTopWidth: 1,
-    paddingTop: 14,
-    marginTop: 4,
+    paddingTop: spacing[3.5],
+    marginTop: spacing[1],
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
+    gap: spacing[2.5],
+    marginTop: spacing[1.5],
   },
 });
