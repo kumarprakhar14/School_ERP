@@ -18,6 +18,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 
 function normalizeAdminStats(raw: DashboardStatsResponse): AdminDashboardStats {
   return {
@@ -281,6 +282,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
   },
 });

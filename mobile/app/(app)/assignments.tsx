@@ -20,10 +20,15 @@ import {
 import { BookOpen, Calendar, Check, FileText, Plus, Upload } from 'lucide-react-native';
 import { Button, Card, Input, Modal, Select, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const ASSIGNMENT_FOLD_COUNT = 6;
+const SUBMISSION_FOLD_COUNT = 5;
 
 export default function AssignmentsScreen() {
   const theme = useTheme();
@@ -56,6 +61,8 @@ export default function AssignmentsScreen() {
     Record<string, AssignmentSubmissionItem[]>
   >({});
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [isAssignmentsExpanded, setIsAssignmentsExpanded] = useState(false);
+  const [expandedSubmissionsLists, setExpandedSubmissionsLists] = useState<Record<string, boolean>>({});
 
   const loadAssignments = useCallback(
     async (isRefresh = false) => {
@@ -244,7 +251,7 @@ export default function AssignmentsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="h2">Assignments</Text>
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 Manage classwork and homework
               </Text>
             </View>
@@ -267,13 +274,17 @@ export default function AssignmentsScreen() {
           </View>
         ) : assignments.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               No assignments found.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 14 }}>
-            {assignments.map((assign) => {
+          <View>
+            <View style={{ gap: theme.spacing[3.5] }}>
+              {(isAssignmentsExpanded
+                ? assignments
+                : assignments.slice(0, ASSIGNMENT_FOLD_COUNT)
+              ).map((assign) => {
               const subCount = assign._count?.submissions ?? 0;
               const isExpanded = expandedAssignmentId === assign.id;
               const subs = submissionsMap[assign.id] ?? [];
@@ -286,8 +297,8 @@ export default function AssignmentsScreen() {
                   {assign.description ? (
                     <Text
                       variant="bodySmall"
-                      color={theme.colors.gray[600]}
-                      style={{ marginTop: 6 }}
+                      color={theme.semantic.textSecondary}
+                      style={{ marginTop: theme.spacing[1.5] }}
                       numberOfLines={3}
                     >
                       {assign.description}
@@ -298,8 +309,8 @@ export default function AssignmentsScreen() {
                     style={[
                       styles.dueBar,
                       {
-                        backgroundColor: theme.colors.gray[50],
-                        borderColor: theme.colors.gray[100],
+                        backgroundColor: theme.semantic.surfaceSubtle,
+                        borderColor: theme.semantic.border,
                         borderRadius: theme.radii.md,
                       },
                     ]}
@@ -308,15 +319,15 @@ export default function AssignmentsScreen() {
                     <Text
                       variant="caption"
                       weight="semibold"
-                      color={theme.colors.gray[600]}
-                      style={{ marginLeft: 8 }}
+                      color={theme.semantic.textSecondary}
+                      style={{ marginLeft: theme.spacing[2] }}
                     >
                       Due: {formatDateIST(assign.dueDate, 'medium')}
                     </Text>
                   </View>
 
-                  <View style={[styles.metaRow, { borderTopColor: theme.colors.gray[100] }]}>
-                    <Text variant="caption" color={theme.colors.gray[500]} style={{ flex: 1 }}>
+                  <View style={[styles.metaRow, { borderTopColor: theme.semantic.borderSubtle }]}>
+                    <Text variant="caption" color={theme.semantic.textMuted} style={{ flex: 1 }}>
                       {assign.teacher?.name ? `By ${assign.teacher.name} • ` : ''}
                       Class {classLabel}
                       {assign.section?.name ? ` (${assign.section.name})` : ''}
@@ -331,7 +342,7 @@ export default function AssignmentsScreen() {
                           variant="caption"
                           weight="bold"
                           color={theme.blue[600]}
-                          style={{ marginLeft: 4 }}
+                          style={{ marginLeft: theme.spacing[1] }}
                         >
                           View Resource
                         </Text>
@@ -340,7 +351,7 @@ export default function AssignmentsScreen() {
                   </View>
 
                   {user.role === 'STUDENT' ? (
-                    <View style={[styles.footerSection, { borderTopColor: theme.colors.gray[100] }]}>
+                    <View style={[styles.footerSection, { borderTopColor: theme.semantic.borderSubtle }]}>
                       {assign.submissions && assign.submissions.length > 0 ? (
                         <View
                           style={[
@@ -353,7 +364,7 @@ export default function AssignmentsScreen() {
                             variant="bodySmall"
                             weight="bold"
                             color={theme.colors.emerald[600]}
-                            style={{ marginLeft: 6 }}
+                            style={{ marginLeft: theme.spacing[1.5] }}
                           >
                             Submitted
                           </Text>
@@ -373,9 +384,9 @@ export default function AssignmentsScreen() {
                       )}
                     </View>
                   ) : (
-                    <View style={[styles.footerSection, { borderTopColor: theme.colors.gray[100] }]}>
+                    <View style={[styles.footerSection, { borderTopColor: theme.semantic.borderSubtle }]}>
                       <View style={styles.submissionsHeader}>
-                        <Text variant="bodySmall" weight="bold" color={theme.colors.gray[700]}>
+                        <Text variant="bodySmall" weight="bold" color={theme.semantic.textSecondary}>
                           Submissions ({subCount})
                         </Text>
                         {subCount > 0 ? (
@@ -388,56 +399,73 @@ export default function AssignmentsScreen() {
                       </View>
 
                       {subCount === 0 ? (
-                        <Text variant="caption" color={theme.colors.gray[400]} style={{ marginTop: 6 }}>
+                        <Text variant="caption" color={theme.semantic.textSubtle} style={{ marginTop: theme.spacing[1.5] }}>
                           No submissions yet.
                         </Text>
                       ) : null}
 
                       {isExpanded ? (
-                        <View style={{ marginTop: 10 }}>
+                        <View style={{ marginTop: theme.spacing[2.5] }}>
                           {loadingSubmissions && !submissionsMap[assign.id] ? (
                             <ActivityIndicator size="small" color={theme.colors.indigo[600]} />
                           ) : subs.length === 0 ? (
-                            <Text variant="caption" color={theme.colors.gray[400]}>
+                            <Text variant="caption" color={theme.semantic.textSubtle}>
                               No submissions yet.
                             </Text>
                           ) : (
-                            <View style={{ gap: 8 }}>
-                              {subs.map((sub) => (
-                                <View
-                                  key={sub.id}
-                                  style={[
-                                    styles.submissionRow,
-                                    {
-                                      backgroundColor: theme.colors.gray[50],
-                                      borderColor: theme.colors.gray[100],
-                                    },
-                                  ]}
-                                >
-                                  <View style={{ flex: 1 }}>
-                                    <Text variant="bodySmall" weight="bold">
-                                      {sub.student?.name || 'Student'}
-                                    </Text>
-                                    <Text variant="caption" color={theme.colors.gray[500]}>
-                                      {sub.student?.erpId || ''}
-                                    </Text>
-                                  </View>
-                                  <Pressable
-                                    onPress={() => openExternalUrl(sub.fileUrl)}
-                                    style={[styles.viewPill, { backgroundColor: theme.blue[50] }]}
+                            <View>
+                              <View style={{ gap: theme.spacing[2] }}>
+                                {(expandedSubmissionsLists[assign.id]
+                                  ? subs
+                                  : subs.slice(0, SUBMISSION_FOLD_COUNT)
+                                ).map((sub) => (
+                                  <View
+                                    key={sub.id}
+                                    style={[
+                                      styles.submissionRow,
+                                      {
+                                        backgroundColor: theme.semantic.surfaceSubtle,
+                                        borderColor: theme.semantic.border,
+                                      },
+                                    ]}
                                   >
-                                    <FileText size={13} color={theme.blue[600]} />
-                                    <Text
-                                      variant="caption"
-                                      weight="bold"
-                                      color={theme.blue[600]}
-                                      style={{ marginLeft: 4 }}
+                                    <View style={{ flex: 1 }}>
+                                      <Text variant="bodySmall" weight="bold">
+                                        {sub.student?.name || 'Student'}
+                                      </Text>
+                                      <Text variant="caption" color={theme.semantic.textMuted}>
+                                        {sub.student?.erpId || ''}
+                                      </Text>
+                                    </View>
+                                    <Pressable
+                                      onPress={() => openExternalUrl(sub.fileUrl)}
+                                      style={[styles.viewPill, { backgroundColor: theme.blue[50] }]}
                                     >
-                                      View
-                                    </Text>
-                                  </Pressable>
-                                </View>
-                              ))}
+                                      <FileText size={13} color={theme.blue[600]} />
+                                      <Text
+                                        variant="caption"
+                                        weight="bold"
+                                        color={theme.blue[600]}
+                                        style={{ marginLeft: theme.spacing[1] }}
+                                      >
+                                        View
+                                      </Text>
+                                    </Pressable>
+                                  </View>
+                                ))}
+                              </View>
+                              <FoldToggle
+                                isExpanded={Boolean(expandedSubmissionsLists[assign.id])}
+                                onToggle={() =>
+                                  setExpandedSubmissionsLists((prev) => ({
+                                    ...prev,
+                                    [assign.id]: !prev[assign.id],
+                                  }))
+                                }
+                                totalCount={subs.length}
+                                visibleCount={SUBMISSION_FOLD_COUNT}
+                                noun="submissions"
+                              />
                             </View>
                           )}
                         </View>
@@ -447,6 +475,14 @@ export default function AssignmentsScreen() {
                 </Card>
               );
             })}
+            </View>
+            <FoldToggle
+              isExpanded={isAssignmentsExpanded}
+              onToggle={() => setIsAssignmentsExpanded((prev) => !prev)}
+              totalCount={assignments.length}
+              visibleCount={ASSIGNMENT_FOLD_COUNT}
+              noun="assignments"
+            />
           </View>
         )}
       </ScrollView>
@@ -457,7 +493,7 @@ export default function AssignmentsScreen() {
         onClose={() => setShowAddModal(false)}
         title="New Assignment"
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="Title"
             required
@@ -532,7 +568,7 @@ export default function AssignmentsScreen() {
         onClose={() => setSubmitAssignmentId(null)}
         title="Submit Assignment"
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="Resource URL (Optional)"
             placeholder="Paste URL (Google Drive, Docs, etc.)"
@@ -542,7 +578,7 @@ export default function AssignmentsScreen() {
             keyboardType="url"
           />
 
-          <Text variant="caption" weight="bold" color={theme.colors.gray[400]} align="center">
+          <Text variant="caption" weight="bold" color={theme.semantic.textSubtle} align="center">
             OR
           </Text>
 
@@ -577,69 +613,69 @@ export default function AssignmentsScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   dueBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
+    padding: spacing[2.5],
     borderWidth: 1,
-    marginTop: 12,
+    marginTop: spacing[3],
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginTop: 12,
+    paddingTop: spacing[3],
+    marginTop: spacing[3],
     borderTopWidth: 1,
-    gap: 8,
+    gap: spacing[2],
   },
   resourceLink: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   footerSection: {
-    paddingTop: 12,
-    marginTop: 12,
+    paddingTop: spacing[3],
+    marginTop: spacing[3],
     borderTopWidth: 1,
   },
   submittedBadge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.lg,
   },
   submissionsHeader: {
     flexDirection: 'row',
@@ -650,21 +686,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 10,
-    borderRadius: 12,
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 8,
+    gap: spacing[2],
   },
   viewPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
+    gap: spacing[2.5],
+    marginTop: spacing[1.5],
   },
 });

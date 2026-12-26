@@ -1,24 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SCHOOL_THEME_COLOR,
+  THEME_COLOR_PRESETS,
   computeSchoolThemeVars,
   designTokens,
   mixSrgbHex,
   normalizeHexColor,
+  pdfTokens,
+  warmColors,
 } from '../src/index';
 
 describe('designTokens', () => {
-  it('defines canonical spacing, typography, brand, auth, and shadow tokens', () => {
+  it('defines canonical spacing, typography, brand, warm campus, auth, and shadow tokens', () => {
     expect(designTokens.colors.brand.schoolNavy).toBe('#001A65');
     expect(designTokens.colors.brand.chakraBlue).toBe('#0066D6');
     expect(designTokens.colors.brand.upi).toBe('#00A15D');
     expect(designTokens.colors.auth.accent).toBe('#16C5E6');
+    expect(warmColors.canvas).toBe('#f7f5f0');
+    expect(warmColors.ink).toBe('#16181d');
+    expect(warmColors.hairline).toBe('#e5e0d5');
+    expect(designTokens.colors.semantic.background).toBe(warmColors.canvas);
+    expect(THEME_COLOR_PRESETS.length).toBe(6);
+    expect(pdfTokens.colors.primary).toBe('#2563eb');
     expect(designTokens.spacing[4]).toBe(16);
     expect(designTokens.semanticSpacing.paddingCard).toBe(24);
     expect(designTokens.typography.sizes['2xs']).toBe(10);
     expect(designTokens.typography.sizes.sm).toBe(14);
     expect(designTokens.typography.tracking.brand).toBe('0.12em');
     expect(designTokens.cssShadows.card).toContain('0 4px 24px');
+    expect(designTokens.cssShadows.surface).toContain('rgb(22 24 29 / 0.04)');
   });
 });
 

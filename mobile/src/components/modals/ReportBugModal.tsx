@@ -7,6 +7,7 @@ import { Button, Input, Modal, Text } from '@/components/primitives';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 const MAX_SCREENSHOTS = 3;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -100,7 +101,7 @@ export function ReportBugModal({ visible, onClose }: ReportBugModalProps) {
 
   return (
     <Modal visible={visible} onClose={handleClose} title="Report an Issue" maxWidth={460}>
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: theme.spacing[3.5] }}>
         <Input
           label="Issue Title"
           required
@@ -123,7 +124,7 @@ export function ReportBugModal({ visible, onClose }: ReportBugModalProps) {
         />
 
         <View>
-          <Text variant="label" style={{ marginBottom: 6 }}>
+          <Text variant="label" style={{ marginBottom: theme.spacing[1.5] }}>
             Screenshots (Optional, max 3)
           </Text>
           <Pressable
@@ -134,17 +135,17 @@ export function ReportBugModal({ visible, onClose }: ReportBugModalProps) {
             style={[
               styles.dropzone,
               {
-                borderColor: theme.colors.gray[300],
-                backgroundColor: theme.colors.gray[50],
+                borderColor: theme.semantic.borderStrong,
+                backgroundColor: theme.semantic.surfaceSubtle,
                 opacity: files.length >= MAX_SCREENSHOTS ? 0.6 : 1,
               },
             ]}
           >
-            <Upload size={24} color={theme.colors.gray[400]} />
-            <Text variant="bodySmall" weight="semibold" color={theme.blue[600]} style={{ marginTop: 8 }}>
+            <Upload size={24} color={theme.semantic.textSubtle} />
+            <Text variant="bodySmall" weight="semibold" color={theme.blue[600]} style={{ marginTop: theme.spacing[2] }}>
               {files.length >= MAX_SCREENSHOTS ? 'Maximum 3 screenshots attached' : 'Tap to choose screenshots'}
             </Text>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               PNG or JPG up to 5MB each ({files.length}/3)
             </Text>
           </Pressable>
@@ -202,34 +203,34 @@ const styles = StyleSheet.create({
   dropzone: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderRadius: 14,
-    paddingVertical: 18,
-    paddingHorizontal: 14,
+    borderRadius: radii.xl,
+    paddingVertical: spacing[4.5],
+    paddingHorizontal: spacing[3.5],
     alignItems: 'center',
   },
   thumbsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 10,
+    gap: spacing[2],
+    marginTop: spacing[2.5],
   },
   thumbChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 10,
+    gap: spacing[1.5],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   thumbImg: {
-    width: 24,
-    height: 24,
-    borderRadius: 4,
+    width: spacing[6],
+    height: spacing[6],
+    borderRadius: radii.xs,
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

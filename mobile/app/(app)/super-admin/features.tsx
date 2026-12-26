@@ -18,9 +18,13 @@ import {
   Modal,
   Text,
 } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const FEATURE_FOLD_COUNT = 8;
 
 export default function FeaturesRegistryScreen() {
   const theme = useTheme();
@@ -28,6 +32,7 @@ export default function FeaturesRegistryScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterCategory, setFilterCategory] = useState('All');
+  const [isFeaturesExpanded, setIsFeaturesExpanded] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FeatureItem | null>(null);
@@ -181,7 +186,7 @@ export default function FeaturesRegistryScreen() {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text variant="h2">Features Registry</Text>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Master list of sellable modules and add-ons
             </Text>
           </View>
@@ -203,15 +208,15 @@ export default function FeaturesRegistryScreen() {
                 style={[
                   styles.catChip,
                   {
-                    backgroundColor: active ? theme.blue[600] : theme.colors.white,
-                    borderColor: active ? theme.blue[600] : theme.colors.gray[200],
+                    backgroundColor: active ? theme.blue[600] : theme.semantic.surface,
+                    borderColor: active ? theme.blue[600] : theme.semantic.border,
                   },
                 ]}
               >
                 <Text
                   variant="caption"
                   weight="semibold"
-                  color={active ? theme.colors.white : theme.colors.gray[600]}
+                  color={active ? theme.colors.white : theme.semantic.textSecondary}
                 >
                   {cat}
                 </Text>
@@ -225,55 +230,67 @@ export default function FeaturesRegistryScreen() {
             <ActivityIndicator size="large" color={theme.blue[600]} />
           </View>
         ) : filteredFeatures.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <Shield size={34} color={theme.colors.gray[300]} />
-            <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <Shield size={34} color={theme.semantic.textSubtle} />
+            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
               No features found in this category.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 10 }}>
-            {filteredFeatures.map((f) => (
-              <Card key={f.id}>
-                <View style={styles.headerRow}>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.titleRow}>
-                      <Text variant="h4">{f.name}</Text>
-                      {f.isCore ? <Badge label="Core" variant="brand" /> : null}
-                      <Badge
-                        label={f.isActive === false ? 'Inactive' : 'Active'}
-                        variant={f.isActive === false ? 'neutral' : 'success'}
-                      />
-                    </View>
-                    <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
-                      {f.key} · {f.category}
-                    </Text>
-                    {f.description ? (
-                      <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
-                        {f.description}
+          <View>
+            <View style={{ gap: theme.spacing[2.5] }}>
+              {(isFeaturesExpanded
+                ? filteredFeatures
+                : filteredFeatures.slice(0, FEATURE_FOLD_COUNT)
+              ).map((f) => (
+                <Card key={f.id}>
+                  <View style={styles.headerRow}>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.titleRow}>
+                        <Text variant="h4">{f.name}</Text>
+                        {f.isCore ? <Badge label="Core" variant="brand" /> : null}
+                        <Badge
+                          label={f.isActive === false ? 'Inactive' : 'Active'}
+                          variant={f.isActive === false ? 'neutral' : 'success'}
+                        />
+                      </View>
+                      <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
+                        {f.key} · {f.category}
                       </Text>
-                    ) : null}
-                  </View>
+                      {f.description ? (
+                        <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
+                          {f.description}
+                        </Text>
+                      ) : null}
+                    </View>
 
-                  <View style={styles.iconActions}>
-                    <Pressable
-                      onPress={() => openModal(f)}
-                      style={[styles.miniBtn, { backgroundColor: theme.blue[50] }]}
-                    >
-                      <Edit2 size={15} color={theme.blue[600]} />
-                    </Pressable>
-                    {!f.isCore ? (
+                    <View style={styles.iconActions}>
                       <Pressable
-                        onPress={() => setDeleteTarget(f)}
-                        style={[styles.miniBtn, { backgroundColor: theme.colors.red[50] }]}
+                        onPress={() => openModal(f)}
+                        style={[styles.miniBtn, { backgroundColor: theme.blue[50] }]}
                       >
-                        <Trash2 size={15} color={theme.colors.red[600]} />
+                        <Edit2 size={15} color={theme.blue[600]} />
                       </Pressable>
-                    ) : null}
+                      {!f.isCore ? (
+                        <Pressable
+                          onPress={() => setDeleteTarget(f)}
+                          style={[styles.miniBtn, { backgroundColor: theme.colors.red[50] }]}
+                        >
+                          <Trash2 size={15} color={theme.colors.red[600]} />
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
-                </View>
-              </Card>
-            ))}
+                </Card>
+              ))}
+            </View>
+            <FoldToggle
+              isExpanded={isFeaturesExpanded}
+              onToggle={() => setIsFeaturesExpanded((prev) => !prev)}
+              totalCount={filteredFeatures.length}
+              visibleCount={FEATURE_FOLD_COUNT}
+              noun="features"
+            />
           </View>
         )}
       </ScrollView>
@@ -284,7 +301,7 @@ export default function FeaturesRegistryScreen() {
         title={editing ? 'Edit Feature' : 'Create Feature'}
         maxWidth={450}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="Unique Key"
             required
@@ -333,22 +350,22 @@ export default function FeaturesRegistryScreen() {
             </View>
           </View>
 
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: theme.spacing[2] }}>
             <Pressable
               onPress={() => setIsCore((p) => !p)}
               style={[
                 styles.toggleBox,
                 {
-                  borderColor: isCore ? theme.colors.indigo[600] : theme.colors.gray[200],
-                  backgroundColor: isCore ? theme.colors.indigo[50] : theme.colors.gray[50],
+                  borderColor: isCore ? theme.colors.indigo[600] : theme.semantic.border,
+                  backgroundColor: isCore ? theme.colors.indigo[50] : theme.semantic.surfaceSubtle,
                 },
               ]}
             >
-              <View style={{ flex: 1, marginRight: 8 }}>
+              <View style={{ flex: 1, marginRight: theme.spacing[2] }}>
                 <Text variant="bodySmall" weight="semibold">
                   Core Infrastructure
                 </Text>
-                <Text variant="caption" color={theme.colors.gray[500]}>
+                <Text variant="caption" color={theme.semantic.textMuted}>
                   Mandatory feature that cannot be disabled
                 </Text>
               </View>
@@ -360,8 +377,8 @@ export default function FeaturesRegistryScreen() {
               style={[
                 styles.toggleBox,
                 {
-                  borderColor: isActive ? theme.colors.emerald[200] : theme.colors.gray[200],
-                  backgroundColor: isActive ? theme.colors.emerald[50] : theme.colors.gray[50],
+                  borderColor: isActive ? theme.colors.emerald[200] : theme.semantic.border,
+                  backgroundColor: isActive ? theme.colors.emerald[50] : theme.semantic.surfaceSubtle,
                 },
               ]}
             >
@@ -404,58 +421,58 @@ export default function FeaturesRegistryScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   catRow: {
-    gap: 8,
+    gap: spacing[2],
   },
   catChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2],
+    borderRadius: radii.full,
     borderWidth: 1,
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing[1.5],
     flexWrap: 'wrap',
   },
   iconActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   miniBtn: {
-    padding: 8,
-    borderRadius: 8,
+    padding: spacing[2],
+    borderRadius: radii.md,
   },
   twoCol: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   toggleBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

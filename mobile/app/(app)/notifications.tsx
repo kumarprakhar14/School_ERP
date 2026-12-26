@@ -21,6 +21,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 const PAGE_LIMIT = 20;
 
@@ -136,7 +137,7 @@ export default function NotificationsScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="h2">Notifications</Text>
-            <Text variant="caption" color={theme.colors.gray[500]}>
+            <Text variant="caption" color={theme.semantic.textMuted}>
               {unreadCount > 0
                 ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}`
                 : 'All caught up'}
@@ -161,11 +162,11 @@ export default function NotificationsScreen() {
         </View>
       ) : notifications.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Bell size={40} color={theme.colors.gray[300]} />
-          <Text variant="h3" style={{ marginTop: 12 }}>
+          <Bell size={40} color={theme.semantic.textSubtle} />
+          <Text variant="h3" style={{ marginTop: theme.spacing[3] }}>
             It&apos;s quiet here
           </Text>
-          <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
             You don&apos;t have any notifications yet.
           </Text>
         </Card>
@@ -181,16 +182,19 @@ export default function NotificationsScreen() {
                   style={[
                     styles.groupHeader,
                     {
-                      backgroundColor: theme.colors.gray[50],
-                      borderBottomColor: theme.colors.gray[100],
+                      backgroundColor: theme.semantic.surfaceSubtle,
+                      borderBottomColor: theme.semantic.borderSubtle,
                     },
                   ]}
                 >
                   <Text
                     variant="caption"
                     weight="bold"
-                    color={theme.colors.gray[500]}
-                    style={{ fontSize: 11, letterSpacing: 0.6 }}
+                    color={theme.semantic.textMuted}
+                    style={{
+                      fontSize: theme.typography.sizes['2xs'],
+                      letterSpacing: theme.typography.trackingNumeric.wide,
+                    }}
                   >
                     {label.toUpperCase()}
                   </Text>
@@ -206,9 +210,9 @@ export default function NotificationsScreen() {
                         backgroundColor: !n.isRead
                           ? theme.blue[50]
                           : pressed
-                            ? theme.colors.gray[50]
-                            : theme.colors.white,
-                        borderBottomColor: theme.colors.gray[100],
+                            ? theme.semantic.surfaceSubtle
+                            : theme.semantic.surface,
+                        borderBottomColor: theme.semantic.borderSubtle,
                       },
                     ]}
                   >
@@ -216,13 +220,13 @@ export default function NotificationsScreen() {
                       style={[
                         styles.bellBadge,
                         {
-                          backgroundColor: !n.isRead ? theme.blue[100] : theme.colors.gray[100],
+                          backgroundColor: !n.isRead ? theme.blue[100] : theme.semantic.surfaceMuted,
                         },
                       ]}
                     >
                       <Bell
                         size={18}
-                        color={!n.isRead ? theme.blue[600] : theme.colors.gray[500]}
+                        color={!n.isRead ? theme.blue[600] : theme.semantic.textMuted}
                       />
                     </View>
 
@@ -231,17 +235,17 @@ export default function NotificationsScreen() {
                         <Text
                           variant="bodySmall"
                           weight="bold"
-                          color={!n.isRead ? theme.colors.gray[900] : theme.colors.gray[700]}
-                          style={{ flex: 1, marginRight: 8 }}
+                          color={!n.isRead ? theme.semantic.textPrimary : theme.semantic.textSecondary}
+                          style={{ flex: 1, marginRight: theme.spacing[2] }}
                         >
                           {n.title}
                         </Text>
                         <View style={styles.timeRow}>
-                          <Clock size={12} color={theme.colors.gray[400]} />
+                          <Clock size={12} color={theme.semantic.textSubtle} />
                           <Text
                             variant="caption"
-                            color={theme.colors.gray[400]}
-                            style={{ marginLeft: 4, fontSize: 11 }}
+                            color={theme.semantic.textSubtle}
+                            style={{ marginLeft: theme.spacing[1], fontSize: theme.typography.sizes['2xs'] }}
                           >
                             {formatDateIST(n.createdAt, 'datetime')}
                           </Text>
@@ -250,14 +254,14 @@ export default function NotificationsScreen() {
 
                       <Text
                         variant="bodySmall"
-                        color={!n.isRead ? theme.colors.gray[700] : theme.colors.gray[500]}
-                        style={{ marginTop: 4, lineHeight: 20 }}
+                        color={!n.isRead ? theme.semantic.textSecondary : theme.semantic.textMuted}
+                        style={{ marginTop: theme.spacing[1], lineHeight: theme.typography.lineHeights.sm }}
                       >
                         {n.body}
                       </Text>
 
                       {!n.isRead ? (
-                        <View style={{ marginTop: 8 }}>
+                        <View style={{ marginTop: theme.spacing[2] }}>
                           <Badge label="NEW" variant="brand" />
                         </View>
                       ) : null}
@@ -269,7 +273,7 @@ export default function NotificationsScreen() {
           })}
 
           {hasMore ? (
-            <View style={{ padding: 14 }}>
+            <View style={{ padding: theme.spacing[3.5] }}>
               <Button
                 title={loadingMore ? 'Loading...' : 'Load More'}
                 variant="secondary"
@@ -289,53 +293,53 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 44,
+    paddingVertical: spacing[11],
     alignItems: 'center',
   },
   groupHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2.5],
     borderBottomWidth: 1,
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    padding: 16,
+    padding: spacing[4],
     borderBottomWidth: 1,
-    gap: 12,
+    gap: spacing[3],
   },
   bellBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: spacing[9],
+    height: spacing[9],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

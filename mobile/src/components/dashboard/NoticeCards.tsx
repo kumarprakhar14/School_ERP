@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   formatDateIST,
@@ -10,7 +10,11 @@ import {
 } from '@schoolchakra/shared';
 import { Bell, CheckCircle2, Clock, Edit3, Send, Trash2, User, X } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Text } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const NOTICE_FOLD_COUNT = 4;
 
 const TARGET_ROLES: { role: Role; label: string }[] = [
   { role: 'TEACHER', label: 'Teachers' },
@@ -39,7 +43,7 @@ export function CalendarStatusPill({
         : 'brand';
 
   return (
-    <View style={compactOnBanner ? { marginBottom: 4 } : { marginBottom: 4 }}>
+    <View style={compactOnBanner ? { marginBottom: spacing[1] } : { marginBottom: spacing[1] }}>
       <Badge label={labelText} variant={variant} />
     </View>
   );
@@ -100,7 +104,7 @@ export function NoticeComposerCard({
       >
         <View style={styles.rowCenter}>
           <Send size={16} color={theme.colors.indigo[600]} />
-          <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>
+          <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>
             {editingNoticeId
               ? 'Edit Announcement'
               : (cardTitle ?? 'Dispatch Announcement')}
@@ -125,7 +129,7 @@ export function NoticeComposerCard({
       </Pressable>
 
       {expanded ? (
-        <View style={{ marginTop: 14, gap: 12 }}>
+        <View style={{ marginTop: theme.spacing[3.5], gap: theme.spacing[3] }}>
           <Input
             placeholder="Announcement Title"
             value={title}
@@ -141,7 +145,7 @@ export function NoticeComposerCard({
           />
 
           <View>
-            <Text variant="caption" weight="bold" color={theme.colors.gray[700]} style={{ marginBottom: 6 }}>
+            <Text variant="caption" weight="bold" color={theme.semantic.textSecondary} style={{ marginBottom: theme.spacing[1.5] }}>
               Target Audience
             </Text>
             <View style={styles.rolesWrap}>
@@ -155,15 +159,15 @@ export function NoticeComposerCard({
                       styles.roleChip,
                       {
                         borderRadius: theme.radii.md,
-                        borderColor: selected ? theme.colors.indigo[600] : theme.colors.gray[200],
-                        backgroundColor: selected ? theme.colors.indigo[50] : theme.colors.white,
+                        borderColor: selected ? theme.colors.indigo[600] : theme.semantic.border,
+                        backgroundColor: selected ? theme.colors.indigo[50] : theme.semantic.surface,
                       },
                     ]}
                   >
                     <Text
                       variant="caption"
                       weight="bold"
-                      color={selected ? theme.colors.indigo[600] : theme.colors.gray[500]}
+                      color={selected ? theme.colors.indigo[600] : theme.semantic.textMuted}
                     >
                       {label}
                     </Text>
@@ -171,7 +175,11 @@ export function NoticeComposerCard({
                 );
               })}
             </View>
-            <Text variant="caption" color={theme.colors.gray[400]} style={{ marginTop: 4, fontSize: 11 }}>
+            <Text
+              variant="caption"
+              color={theme.semantic.textSubtle}
+              style={{ marginTop: theme.spacing[1], fontSize: theme.typography.sizes['2xs'] }}
+            >
               (Leave all unchecked for Everyone)
             </Text>
           </View>
@@ -198,7 +206,7 @@ export function NoticeComposerCard({
                 title="Cancel"
                 variant="secondary"
                 onPress={onCancelEdit}
-                leftIcon={<X size={14} color={theme.colors.gray[700]} />}
+                leftIcon={<X size={14} color={theme.semantic.textSecondary} />}
               />
             ) : null}
           </View>
@@ -226,6 +234,7 @@ export function NoticeBoardCard({
   headerTitle = 'Published School Notices',
 }: NoticeBoardCardProps) {
   const theme = useTheme();
+  const [isNoticesExpanded, setIsNoticesExpanded] = useState(false);
 
   if (notices.length === 0 && !showEmptyCard) {
     return null;
@@ -236,16 +245,21 @@ export function NoticeBoardCard({
       <View
         style={[
           styles.boardHeader,
-          { borderBottomColor: theme.colors.gray[100] },
+          { borderBottomColor: theme.semantic.borderSubtle },
         ]}
       >
         <View style={styles.rowCenter}>
           <Bell size={18} color={theme.blue[600]} />
-          <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>
+          <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>
             {headerTitle}
           </Text>
         </View>
-        <Text variant="caption" weight="bold" color={theme.colors.gray[400]} style={{ fontSize: 10 }}>
+        <Text
+          variant="caption"
+          weight="bold"
+          color={theme.semantic.textSubtle}
+          style={{ fontSize: theme.typography.sizes['2xs'] }}
+        >
           ALL ANNOUNCEMENTS
         </Text>
       </View>
@@ -253,16 +267,17 @@ export function NoticeBoardCard({
       {notices.length === 0 ? (
         <View style={styles.emptyNotices}>
           <CheckCircle2 size={36} color={theme.colors.emerald[500]} />
-          <Text variant="bodySmall" weight="bold" style={{ marginTop: 10 }}>
+          <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[2.5] }}>
             You&apos;re all caught up!
           </Text>
-          <Text variant="caption" color={theme.colors.gray[400]} style={{ marginTop: 2 }}>
+          <Text variant="caption" color={theme.semantic.textSubtle} style={{ marginTop: theme.spacing[0.5] }}>
             No announcements published yet.
           </Text>
         </View>
       ) : (
-        <View style={{ gap: 12 }}>
-          {notices.map((notice) => {
+        <View>
+          <View style={{ gap: theme.spacing[3] }}>
+            {(isNoticesExpanded ? notices : notices.slice(0, NOTICE_FOLD_COUNT)).map((notice) => {
             const canManage =
               user?.role === 'ADMIN' || user?.id === notice.createdBy;
             const edited = isNoticeEdited(notice);
@@ -273,14 +288,14 @@ export function NoticeBoardCard({
                 style={[
                   styles.noticeCard,
                   {
-                    backgroundColor: theme.colors.gray[50],
-                    borderColor: theme.colors.gray[100],
+                    backgroundColor: theme.semantic.surfaceSubtle,
+                    borderColor: theme.semantic.border,
                     borderRadius: theme.radii.xl,
                   },
                 ]}
               >
                 <View style={styles.noticeTopRow}>
-                  <Text variant="bodySmall" weight="bold" style={{ flex: 1, marginRight: 8 }}>
+                  <Text variant="bodySmall" weight="bold" style={{ flex: 1, marginRight: theme.spacing[2] }}>
                     {notice.title}
                   </Text>
                   <View style={styles.noticeMetaActions}>
@@ -301,8 +316,8 @@ export function NoticeBoardCard({
 
                 <Text
                   variant="bodySmall"
-                  color={theme.colors.gray[600]}
-                  style={{ marginTop: 8, lineHeight: 20 }}
+                  color={theme.semantic.textSecondary}
+                  style={{ marginTop: theme.spacing[2], lineHeight: theme.typography.lineHeights.sm }}
                 >
                   {notice.content}
                 </Text>
@@ -310,22 +325,22 @@ export function NoticeBoardCard({
                 <View
                   style={[
                     styles.noticeFooter,
-                    { borderTopColor: theme.colors.gray[200] },
+                    { borderTopColor: theme.semantic.border },
                   ]}
                 >
-                  <View style={[styles.rowCenter, { flex: 1, flexWrap: 'wrap', gap: 10 }]}>
+                  <View style={[styles.rowCenter, { flex: 1, flexWrap: 'wrap', gap: theme.spacing[2.5] }]}>
                     {notice.author?.name ? (
                       <View style={styles.rowCenter}>
-                        <User size={12} color={theme.colors.gray[400]} />
-                        <Text variant="caption" color={theme.colors.gray[500]} style={{ marginLeft: 4 }}>
+                        <User size={12} color={theme.semantic.textSubtle} />
+                        <Text variant="caption" color={theme.semantic.textMuted} style={{ marginLeft: theme.spacing[1] }}>
                           {notice.author.name}
                           {notice.author.role ? ` (${notice.author.role})` : ''}
                         </Text>
                       </View>
                     ) : null}
                     <View style={styles.rowCenter}>
-                      <Clock size={12} color={theme.colors.gray[400]} />
-                      <Text variant="caption" color={theme.colors.gray[500]} style={{ marginLeft: 4 }}>
+                      <Clock size={12} color={theme.semantic.textSubtle} />
+                      <Text variant="caption" color={theme.semantic.textMuted} style={{ marginLeft: theme.spacing[1] }}>
                         {formatDateIST(notice.createdAt, 'datetime')}
                       </Text>
                     </View>
@@ -354,7 +369,15 @@ export function NoticeBoardCard({
                 </View>
               </View>
             );
-          })}
+            })}
+          </View>
+          <FoldToggle
+            isExpanded={isNoticesExpanded}
+            onToggle={() => setIsNoticesExpanded((prev) => !prev)}
+            totalCount={notices.length}
+            visibleCount={NOTICE_FOLD_COUNT}
+            noun="notices"
+          />
         </View>
       )}
     </Card>
@@ -372,39 +395,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   collapseChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1],
     borderWidth: 1,
   },
   rolesWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing[2],
   },
   roleChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1.5],
     borderWidth: 1,
   },
   formActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 2,
+    gap: spacing[2.5],
+    marginTop: spacing[0.5],
   },
   boardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: 12,
-    marginBottom: 14,
+    paddingBottom: spacing[3],
+    marginBottom: spacing[3.5],
     borderBottomWidth: 1,
   },
   emptyNotices: {
     alignItems: 'center',
-    paddingVertical: 24,
+    paddingVertical: spacing[6],
   },
   noticeCard: {
-    padding: 14,
+    padding: spacing[3.5],
     borderWidth: 1,
   },
   noticeTopRow: {
@@ -416,24 +439,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
-    gap: 4,
+    gap: spacing[1],
     maxWidth: '52%',
   },
   noticeFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
-    marginTop: 12,
+    paddingTop: spacing[2.5],
+    marginTop: spacing[3],
     borderTopWidth: 1,
-    gap: 8,
+    gap: spacing[2],
   },
   actionButtons: {
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing[1.5],
   },
   iconBtn: {
-    padding: 7,
-    borderRadius: 8,
+    padding: spacing[1.5],
+    borderRadius: radii.md,
   },
 });

@@ -43,6 +43,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, semanticColors, spacing } from '@/theme/tokens';
 
 type ViewMode = 'class' | 'teacher';
 type LayoutMode = 'day' | 'grid';
@@ -394,7 +395,7 @@ export default function TimeTableScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="h2">Time Table</Text>
-              <Text variant="caption" color={theme.colors.gray[500]}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
                 {canEdit ? 'Tap any period card or cell to edit' : 'Manage and view class schedules'}
               </Text>
             </View>
@@ -407,7 +408,7 @@ export default function TimeTableScreen() {
               title="Subject"
               size="sm"
               variant="secondary"
-              leftIcon={<Plus size={14} color={theme.colors.gray[700]} />}
+              leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
               onPress={() => {
                 setSubjectName('');
                 setSubjectCode('');
@@ -419,7 +420,7 @@ export default function TimeTableScreen() {
               title="Period"
               size="sm"
               variant="secondary"
-              leftIcon={<Plus size={14} color={theme.colors.gray[700]} />}
+              leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
               onPress={() => {
                 setEditingPeriod(null);
                 setPeriodName('');
@@ -435,7 +436,7 @@ export default function TimeTableScreen() {
         {/* Admin Mode Switch & Filters */}
         {isAdmin ? (
           <Card>
-            <View style={[styles.segmented, { backgroundColor: theme.colors.gray[100] }]}>
+            <View style={[styles.segmented, { backgroundColor: theme.semantic.surfaceMuted }]}>
               <Pressable
                 onPress={() => {
                   if (viewMode !== 'class') {
@@ -447,13 +448,13 @@ export default function TimeTableScreen() {
               >
                 <GraduationCap
                   size={15}
-                  color={viewMode === 'class' ? theme.colors.gray[900] : theme.colors.gray[500]}
+                  color={viewMode === 'class' ? theme.semantic.textPrimary : theme.semantic.textMuted}
                 />
                 <Text
                   variant="bodySmall"
                   weight="semibold"
-                  color={viewMode === 'class' ? theme.colors.gray[900] : theme.colors.gray[500]}
-                  style={{ marginLeft: 6 }}
+                  color={viewMode === 'class' ? theme.semantic.textPrimary : theme.semantic.textMuted}
+                  style={{ marginLeft: theme.spacing[1.5] }}
                 >
                   Class View
                 </Text>
@@ -470,20 +471,20 @@ export default function TimeTableScreen() {
               >
                 <Users
                   size={15}
-                  color={viewMode === 'teacher' ? theme.colors.gray[900] : theme.colors.gray[500]}
+                  color={viewMode === 'teacher' ? theme.semantic.textPrimary : theme.semantic.textMuted}
                 />
                 <Text
                   variant="bodySmall"
                   weight="semibold"
-                  color={viewMode === 'teacher' ? theme.colors.gray[900] : theme.colors.gray[500]}
-                  style={{ marginLeft: 6 }}
+                  color={viewMode === 'teacher' ? theme.semantic.textPrimary : theme.semantic.textMuted}
+                  style={{ marginLeft: theme.spacing[1.5] }}
                 >
                   Teacher View
                 </Text>
               </Pressable>
             </View>
 
-            <View style={{ gap: 12, marginTop: 14 }}>
+            <View style={{ gap: theme.spacing[3], marginTop: theme.spacing[3.5] }}>
               {viewMode === 'class' ? (
                 <>
                   <Select
@@ -507,7 +508,7 @@ export default function TimeTableScreen() {
                   {canEdit ? (
                     <View style={[styles.tipBar, { backgroundColor: theme.blue[50], borderColor: theme.blue[100] }]}>
                       <Edit3 size={14} color={theme.blue[600]} />
-                      <Text variant="caption" weight="semibold" color={theme.blue[700]} style={{ marginLeft: 6 }}>
+                      <Text variant="caption" weight="semibold" color={theme.blue[700]} style={{ marginLeft: theme.spacing[1.5] }}>
                         Tap any slot to assign or edit subject and teacher
                       </Text>
                     </View>
@@ -524,9 +525,19 @@ export default function TimeTableScreen() {
                     onChange={setSelectedTeacherId}
                   />
                   {selectedTeacherName ? (
-                    <View style={[styles.tipBar, { backgroundColor: '#f3e8ff', borderColor: '#e9d5ff' }]}>
-                      <User size={14} color="#9333ea" />
-                      <Text variant="caption" weight="semibold" color="#7e22ce" style={{ marginLeft: 6 }}>
+                    <View
+                      style={[
+                        styles.tipBar,
+                        { backgroundColor: theme.colors.purple[100], borderColor: theme.colors.purple[200] },
+                      ]}
+                    >
+                      <User size={14} color={theme.colors.purple[600]} />
+                      <Text
+                        variant="caption"
+                        weight="semibold"
+                        color={theme.colors.purple[700]}
+                        style={{ marginLeft: theme.spacing[1.5] }}
+                      >
                         {selectedTeacherName}&apos;s schedule
                       </Text>
                     </View>
@@ -539,10 +550,10 @@ export default function TimeTableScreen() {
 
         {/* Layout Mode Toggle (Day Cards vs Matrix Grid) */}
         <View style={styles.layoutRow}>
-          <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>
+          <Text variant="caption" weight="bold" color={theme.semantic.textMuted}>
             LAYOUT
           </Text>
-          <View style={[styles.layoutToggle, { backgroundColor: theme.colors.gray[100] }]}>
+          <View style={[styles.layoutToggle, { backgroundColor: theme.semantic.surfaceMuted }]}>
             <Pressable
               onPress={() => setLayoutMode('day')}
               style={[styles.layoutBtn, layoutMode === 'day' && styles.layoutBtnActive]}
@@ -550,7 +561,7 @@ export default function TimeTableScreen() {
               <Text
                 variant="caption"
                 weight="bold"
-                color={layoutMode === 'day' ? theme.blue[600] : theme.colors.gray[500]}
+                color={layoutMode === 'day' ? theme.blue[600] : theme.semantic.textMuted}
               >
                 Day View
               </Text>
@@ -562,7 +573,7 @@ export default function TimeTableScreen() {
               <Text
                 variant="caption"
                 weight="bold"
-                color={layoutMode === 'grid' ? theme.blue[600] : theme.colors.gray[500]}
+                color={layoutMode === 'grid' ? theme.blue[600] : theme.semantic.textMuted}
               >
                 Week Grid
               </Text>
@@ -576,7 +587,7 @@ export default function TimeTableScreen() {
           </View>
         ) : !hasSelection && isAdmin ? (
           <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               {viewMode === 'class'
                 ? 'Please select a class to view or manage the timetable.'
                 : 'Please select a teacher to view their schedule.'}
@@ -584,12 +595,12 @@ export default function TimeTableScreen() {
           </Card>
         ) : grid.periods.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               No periods configured yet.
             </Text>
           </Card>
         ) : layoutMode === 'day' ? (
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: theme.spacing[3] }}>
             {/* Day chips */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayTabs}>
               {grid.days.map((day) => {
@@ -601,15 +612,15 @@ export default function TimeTableScreen() {
                     style={[
                       styles.dayChip,
                       {
-                        backgroundColor: selected ? theme.blue[600] : theme.colors.white,
-                        borderColor: selected ? theme.blue[600] : theme.colors.gray[200],
+                        backgroundColor: selected ? theme.blue[600] : theme.semantic.surface,
+                        borderColor: selected ? theme.blue[600] : theme.semantic.border,
                       },
                     ]}
                   >
                     <Text
                       variant="bodySmall"
                       weight="bold"
-                      color={selected ? theme.colors.white : theme.colors.gray[700]}
+                      color={selected ? theme.colors.white : theme.semantic.textSecondary}
                     >
                       {DAY_SHORT_LABELS[day]}
                     </Text>
@@ -626,13 +637,13 @@ export default function TimeTableScreen() {
                 <Card key={period.id} padding={4}>
                   <View style={styles.periodCardHeader}>
                     <View style={styles.rowCenter}>
-                      <Clock size={14} color={theme.colors.gray[400]} />
-                      <Text variant="bodySmall" weight="bold" style={{ marginLeft: 6 }}>
+                      <Clock size={14} color={theme.semantic.textSubtle} />
+                      <Text variant="bodySmall" weight="bold" style={{ marginLeft: theme.spacing[1.5] }}>
                         {period.name}
                       </Text>
                     </View>
                     <View style={styles.rowCenter}>
-                      <Text variant="caption" color={theme.colors.gray[500]}>
+                      <Text variant="caption" color={theme.semantic.textMuted}>
                         {period.startTime} - {period.endTime}
                       </Text>
                       {isAdmin ? (
@@ -645,7 +656,7 @@ export default function TimeTableScreen() {
                             setShowPeriodModal(true);
                           }}
                           hitSlop={8}
-                          style={{ marginLeft: 8 }}
+                          style={{ marginLeft: theme.spacing[2] }}
                         >
                           <Edit3 size={14} color={theme.blue[600]} />
                         </Pressable>
@@ -660,12 +671,12 @@ export default function TimeTableScreen() {
                       styles.slotBox,
                       entry
                         ? {
-                            backgroundColor: teacherViewCell ? '#faf5ff' : theme.blue[50],
-                            borderColor: teacherViewCell ? '#e9d5ff' : theme.blue[100],
+                            backgroundColor: teacherViewCell ? theme.colors.purple[50] : theme.blue[50],
+                            borderColor: teacherViewCell ? theme.colors.purple[200] : theme.blue[100],
                           }
                         : {
-                            backgroundColor: theme.colors.gray[50],
-                            borderColor: theme.colors.gray[200],
+                            backgroundColor: theme.semantic.surfaceSubtle,
+                            borderColor: theme.semantic.border,
                             borderStyle: 'dashed',
                           },
                     ]}
@@ -675,7 +686,7 @@ export default function TimeTableScreen() {
                         <Text
                           variant="body"
                           weight="bold"
-                          color={teacherViewCell ? '#581c87' : theme.blue[900]}
+                          color={teacherViewCell ? theme.colors.purple[900] : theme.blue[900]}
                         >
                           {teacherViewCell
                             ? `${entry.class?.name ?? ''}${entry.section ? ` - ${entry.section.name}` : ''}`
@@ -683,26 +694,26 @@ export default function TimeTableScreen() {
                         </Text>
 
                         {teacherViewCell ? (
-                          <View style={[styles.rowCenter, { marginTop: 4 }]}>
-                            <BookOpen size={13} color={theme.colors.gray[500]} />
-                            <Text variant="caption" color={theme.colors.gray[600]} style={{ marginLeft: 5 }}>
+                          <View style={[styles.rowCenter, { marginTop: theme.spacing[1] }]}>
+                            <BookOpen size={13} color={theme.semantic.textMuted} />
+                            <Text variant="caption" color={theme.semantic.textSecondary} style={{ marginLeft: theme.spacing[1] }}>
                               {entry.subject?.name}
                             </Text>
                           </View>
                         ) : (
-                          <View style={{ gap: 2, marginTop: 4 }}>
+                          <View style={{ gap: theme.spacing[0.5], marginTop: theme.spacing[1] }}>
                             {user.role !== 'TEACHER' && entry.teacher?.user?.name ? (
                               <View style={styles.rowCenter}>
-                                <User size={13} color={theme.colors.gray[500]} />
-                                <Text variant="caption" color={theme.colors.gray[600]} style={{ marginLeft: 5 }}>
+                                <User size={13} color={theme.semantic.textMuted} />
+                                <Text variant="caption" color={theme.semantic.textSecondary} style={{ marginLeft: theme.spacing[1] }}>
                                   {entry.teacher.user.name}
                                 </Text>
                               </View>
                             ) : null}
                             {user.role !== 'STUDENT' && entry.class?.name ? (
                               <View style={styles.rowCenter}>
-                                <BookOpen size={13} color={theme.colors.gray[500]} />
-                                <Text variant="caption" color={theme.colors.gray[600]} style={{ marginLeft: 5 }}>
+                                <BookOpen size={13} color={theme.semantic.textMuted} />
+                                <Text variant="caption" color={theme.semantic.textSecondary} style={{ marginLeft: theme.spacing[1] }}>
                                   {entry.class.name}
                                   {entry.section ? ` - ${entry.section.name}` : ''}
                                 </Text>
@@ -715,7 +726,7 @@ export default function TimeTableScreen() {
                       <Text
                         variant="caption"
                         weight="semibold"
-                        color={canEdit ? theme.blue[600] : theme.colors.gray[400]}
+                        color={canEdit ? theme.blue[600] : theme.semantic.textSubtle}
                         align="center"
                       >
                         {canEdit ? '+ Assign Slot' : 'Free'}
@@ -731,13 +742,13 @@ export default function TimeTableScreen() {
           <Card padding={0} style={{ overflow: 'hidden' }}>
             <ScrollView horizontal showsHorizontalScrollIndicator>
               <View>
-                <View style={[styles.matrixRow, { backgroundColor: theme.colors.gray[50], borderBottomWidth: 1, borderBottomColor: theme.colors.gray[200] }]}>
-                  <View style={[styles.matrixPeriodCell, styles.matrixCellBorder, { borderRightColor: theme.colors.gray[200] }]}>
-                    <Text variant="caption" weight="bold" color={theme.colors.gray[600]}>PERIOD</Text>
+                <View style={[styles.matrixRow, { backgroundColor: theme.semantic.surfaceSubtle, borderBottomWidth: 1, borderBottomColor: theme.semantic.border }]}>
+                  <View style={[styles.matrixPeriodCell, styles.matrixCellBorder, { borderRightColor: theme.semantic.border }]}>
+                    <Text variant="caption" weight="bold" color={theme.semantic.textSecondary}>PERIOD</Text>
                   </View>
                   {grid.days.map((day) => (
-                    <View key={day} style={[styles.matrixDayCell, styles.matrixCellBorder, { borderRightColor: theme.colors.gray[200] }]}>
-                      <Text variant="caption" weight="bold" color={theme.colors.gray[600]} align="center">
+                    <View key={day} style={[styles.matrixDayCell, styles.matrixCellBorder, { borderRightColor: theme.semantic.border }]}>
+                      <Text variant="caption" weight="bold" color={theme.semantic.textSecondary} align="center">
                         {DAY_SHORT_LABELS[day].toUpperCase()}
                       </Text>
                     </View>
@@ -745,10 +756,14 @@ export default function TimeTableScreen() {
                 </View>
 
                 {grid.periods.map((period) => (
-                  <View key={period.id} style={[styles.matrixRow, { borderBottomWidth: 1, borderBottomColor: theme.colors.gray[100] }]}>
-                    <View style={[styles.matrixPeriodCell, styles.matrixCellBorder, { borderRightColor: theme.colors.gray[200] }]}>
+                  <View key={period.id} style={[styles.matrixRow, { borderBottomWidth: 1, borderBottomColor: theme.semantic.borderSubtle }]}>
+                    <View style={[styles.matrixPeriodCell, styles.matrixCellBorder, { borderRightColor: theme.semantic.border }]}>
                       <Text variant="caption" weight="bold">{period.name}</Text>
-                      <Text variant="caption" color={theme.colors.gray[500]} style={{ fontSize: 10 }}>
+                      <Text
+                        variant="caption"
+                        color={theme.semantic.textMuted}
+                        style={{ fontSize: theme.typography.sizes['2xs'] }}
+                      >
                         {period.startTime}-{period.endTime}
                       </Text>
                     </View>
@@ -763,8 +778,8 @@ export default function TimeTableScreen() {
                             styles.matrixDayCell,
                             styles.matrixCellBorder,
                             {
-                              borderRightColor: theme.colors.gray[100],
-                              backgroundColor: entry ? theme.blue[50] : theme.colors.white,
+                              borderRightColor: theme.semantic.borderSubtle,
+                              backgroundColor: entry ? theme.blue[50] : theme.semantic.surface,
                             },
                           ]}
                         >
@@ -775,14 +790,24 @@ export default function TimeTableScreen() {
                                   ? `${entry.class?.name ?? ''}-${entry.section?.name ?? ''}`
                                   : entry.subject?.name}
                               </Text>
-                              <Text variant="caption" color={theme.colors.gray[600]} style={{ fontSize: 10 }} numberOfLines={1}>
+                              <Text
+                                variant="caption"
+                                color={theme.semantic.textSecondary}
+                                style={{ fontSize: theme.typography.sizes['2xs'] }}
+                                numberOfLines={1}
+                              >
                                 {viewMode === 'teacher'
                                   ? entry.subject?.name
                                   : entry.teacher?.user?.name}
                               </Text>
                             </View>
                           ) : (
-                            <Text variant="caption" color={theme.colors.gray[400]} align="center" style={{ fontSize: 11 }}>
+                            <Text
+                              variant="caption"
+                              color={theme.semantic.textSubtle}
+                              align="center"
+                              style={{ fontSize: theme.typography.sizes['2xs'] }}
+                            >
                               {canEdit ? '+' : 'Free'}
                             </Text>
                           )}
@@ -807,7 +832,7 @@ export default function TimeTableScreen() {
             : 'Edit Slot'
         }
       >
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Select
             label="Subject"
             placeholder="Select Subject..."
@@ -854,7 +879,7 @@ export default function TimeTableScreen() {
         onClose={() => setShowSubjectModal(false)}
         title="Add Subject"
       >
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Input
             label="Subject Name"
             placeholder="e.g. Mathematics"
@@ -886,7 +911,7 @@ export default function TimeTableScreen() {
         }}
         title={editingPeriod ? 'Edit Period' : 'Add Period'}
       >
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <Input
             label="Period Name"
             placeholder="e.g. Period 1, Lunch Break"
@@ -934,8 +959,8 @@ export default function TimeTableScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
@@ -944,43 +969,43 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
     flex: 1,
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   adminButtonsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   segmented: {
     flexDirection: 'row',
-    padding: 4,
-    borderRadius: 12,
-    gap: 4,
+    padding: spacing[1],
+    borderRadius: radii.lg,
+    gap: spacing[1],
   },
   segTab: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 9,
+    paddingVertical: spacing[2],
+    borderRadius: radii.md,
   },
   segTabActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: semanticColors.surface,
   },
   tipBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    borderRadius: 10,
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   layoutRow: {
@@ -990,49 +1015,49 @@ const styles = StyleSheet.create({
   },
   layoutToggle: {
     flexDirection: 'row',
-    padding: 3,
-    borderRadius: 10,
-    gap: 3,
+    padding: spacing[1],
+    borderRadius: radii.lg,
+    gap: spacing[1],
   },
   layoutBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
   },
   layoutBtnActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: semanticColors.surface,
   },
   loadingWrap: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   emptyCard: {
-    paddingVertical: 32,
+    paddingVertical: spacing[8],
     alignItems: 'center',
   },
   dayTabs: {
-    gap: 8,
-    paddingVertical: 2,
+    gap: spacing[2],
+    paddingVertical: spacing[0.5],
   },
   dayChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   periodCardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: spacing[2.5],
   },
   rowCenter: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   slotBox: {
-    padding: 14,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   matrixRow: {
@@ -1040,12 +1065,12 @@ const styles = StyleSheet.create({
   },
   matrixPeriodCell: {
     width: 100,
-    padding: 10,
+    padding: spacing[2.5],
     justifyContent: 'center',
   },
   matrixDayCell: {
     width: 118,
-    padding: 10,
+    padding: spacing[2.5],
     justifyContent: 'center',
   },
   matrixCellBorder: {
@@ -1053,11 +1078,11 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
   timeInputsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
 });

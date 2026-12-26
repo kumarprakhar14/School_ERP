@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AlertCircle, RefreshCw } from 'lucide-react-native';
 import { Button, Card, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export function FallbackDashboard({ onRetry }: { onRetry?: () => Promise<void> | void }) {
   const theme = useTheme();
@@ -33,15 +34,15 @@ export function FallbackDashboard({ onRetry }: { onRetry?: () => Promise<void> |
           <AlertCircle size={28} color={theme.colors.red[500]} />
         </View>
 
-        <Text variant="h3" align="center" style={{ marginTop: 16 }}>
+        <Text variant="h3" align="center" style={{ marginTop: theme.spacing[4] }}>
           Failed to load your dashboard
         </Text>
 
         <Text
           variant="bodySmall"
-          color={theme.colors.gray[500]}
+          color={theme.semantic.textMuted}
           align="center"
-          style={{ marginTop: 8, lineHeight: 20 }}
+          style={{ marginTop: theme.spacing[2], lineHeight: theme.typography.lineHeights.sm }}
         >
           We couldn&apos;t fetch the data needed to display your dashboard. This is usually a temporary
           issue — please try again.
@@ -53,7 +54,7 @@ export function FallbackDashboard({ onRetry }: { onRetry?: () => Promise<void> |
             onPress={handleRetry}
             loading={retrying}
             leftIcon={<RefreshCw size={16} color={theme.colors.white} />}
-            style={{ marginTop: 20, minWidth: 140 }}
+            style={{ marginTop: theme.spacing[5], minWidth: 140 }}
           />
         ) : null}
       </Card>
@@ -66,19 +67,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 40,
+    paddingVertical: spacing[10],
   },
   card: {
     width: '100%',
     maxWidth: 420,
     alignItems: 'center',
-    paddingVertical: 28,
-    paddingHorizontal: 24,
+    paddingVertical: spacing[7],
+    paddingHorizontal: spacing[6],
   },
   iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: spacing[14],
+    height: spacing[14],
+    borderRadius: radii.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

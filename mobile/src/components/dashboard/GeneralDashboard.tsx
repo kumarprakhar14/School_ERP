@@ -22,6 +22,7 @@ import {
 import { Activity, Calendar, FileText, ListTodo } from 'lucide-react-native';
 import { Badge, Card, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { overlays, radii, semanticColors, spacing } from '@/theme/tokens';
 import { CalendarStatusPill, NoticeBoardCard, NoticeComposerCard } from './NoticeCards';
 
 export interface GeneralDashboardProps {
@@ -104,21 +105,26 @@ export function GeneralDashboard({
           style={[styles.heroCard, { borderRadius: theme.radii['2xl'] }]}
         >
           <View style={styles.rolePill}>
-            <Text variant="caption" weight="bold" color={theme.colors.white} style={{ fontSize: 10 }}>
+            <Text
+              variant="caption"
+              weight="bold"
+              color={theme.colors.white}
+              style={{ fontSize: theme.typography.sizes['2xs'] }}
+            >
               {user.role} PORTAL
             </Text>
           </View>
 
-          <Text variant="h2" color={theme.colors.white} style={{ marginTop: 10 }}>
+          <Text variant="h2" color={theme.colors.white} style={{ marginTop: theme.spacing[2.5] }}>
             {getGreeting()}, {user.name}!
           </Text>
-          <Text variant="bodySmall" color="rgba(255,255,255,0.88)" style={{ marginTop: 4 }}>
+          <Text variant="bodySmall" color={theme.overlays.whiteMuted} style={{ marginTop: theme.spacing[1] }}>
             Here is what&apos;s happening at {user.schoolName || 'your school'} today.
           </Text>
 
           <View style={styles.heroDateMeta}>
             <CalendarStatusPill calendarStatus={calendarStatus} compactOnBanner />
-            <Text variant="caption" weight="bold" color="rgba(255,255,255,0.92)">
+            <Text variant="caption" weight="bold" color={theme.overlays.whiteBright}>
               {getCurrentDateText()}
             </Text>
           </View>
@@ -129,13 +135,18 @@ export function GeneralDashboard({
           <Card>
             <View style={styles.rowCenter}>
               <Activity size={17} color={theme.blue[500]} />
-              <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>My Status</Text>
+              <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>My Status</Text>
             </View>
-            <View style={{ gap: 10, marginTop: 14 }}>
+            <View style={{ gap: theme.spacing[2.5], marginTop: theme.spacing[3.5] }}>
               <View style={[styles.statusTile, { backgroundColor: theme.blue[50], borderColor: theme.blue[100] }]}>
                 <View style={styles.rowCenter}>
                   <Calendar size={16} color={theme.blue[500]} />
-                  <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]} style={{ marginLeft: 8 }}>
+                  <Text
+                    variant="bodySmall"
+                    weight="medium"
+                    color={theme.semantic.textSecondary}
+                    style={{ marginLeft: theme.spacing[2] }}
+                  >
                     Today&apos;s Attendance
                   </Text>
                 </View>
@@ -151,7 +162,12 @@ export function GeneralDashboard({
               >
                 <View style={styles.rowCenter}>
                   <FileText size={16} color={theme.colors.amber[600]} />
-                  <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]} style={{ marginLeft: 8 }}>
+                  <Text
+                    variant="bodySmall"
+                    weight="medium"
+                    color={theme.semantic.textSecondary}
+                    style={{ marginLeft: theme.spacing[2] }}
+                  >
                     Pending Assignments
                   </Text>
                 </View>
@@ -169,29 +185,39 @@ export function GeneralDashboard({
           <Card>
             <View style={styles.rowCenter}>
               <ListTodo size={17} color={theme.blue[500]} />
-              <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>Teacher Shortcuts</Text>
+              <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>Teacher Shortcuts</Text>
             </View>
             <View style={styles.shortcutRow}>
               <Pressable
                 onPress={() => router.push('/attendance' as never)}
-                style={[styles.shortcutTile, { borderColor: theme.colors.gray[100] }]}
+                style={[styles.shortcutTile, { borderColor: theme.semantic.border }]}
               >
                 <View style={[styles.shortcutCircle, { backgroundColor: theme.blue[50] }]}>
                   <Calendar size={18} color={theme.blue[600]} />
                 </View>
-                <Text variant="caption" weight="bold" color={theme.colors.gray[600]} style={{ marginTop: 8, fontSize: 11 }}>
+                <Text
+                  variant="caption"
+                  weight="bold"
+                  color={theme.semantic.textSecondary}
+                  style={{ marginTop: theme.spacing[2], fontSize: theme.typography.sizes['2xs'] }}
+                >
                   MARK ATTENDANCE
                 </Text>
               </Pressable>
 
               <Pressable
                 onPress={() => router.push('/assignments' as never)}
-                style={[styles.shortcutTile, { borderColor: theme.colors.gray[100] }]}
+                style={[styles.shortcutTile, { borderColor: theme.semantic.border }]}
               >
                 <View style={[styles.shortcutCircle, { backgroundColor: theme.colors.indigo[50] }]}>
                   <FileText size={18} color={theme.colors.indigo[600]} />
                 </View>
-                <Text variant="caption" weight="bold" color={theme.colors.gray[600]} style={{ marginTop: 8, fontSize: 11 }}>
+                <Text
+                  variant="caption"
+                  weight="bold"
+                  color={theme.semantic.textSecondary}
+                  style={{ marginTop: theme.spacing[2], fontSize: theme.typography.sizes['2xs'] }}
+                >
                   POST ASSIGNMENT
                 </Text>
               </Pressable>
@@ -235,23 +261,23 @@ export function GeneralDashboard({
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   heroCard: {
-    padding: 20,
+    padding: spacing[5],
   },
   rolePill: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[0.5],
+    borderRadius: radii.md,
+    backgroundColor: overlays.glassPill,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: overlays.glassPill,
   },
   heroDateMeta: {
-    marginTop: 14,
+    marginTop: spacing[3.5],
   },
   rowCenter: {
     flexDirection: 'row',
@@ -261,27 +287,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 13,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   shortcutRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
+    gap: spacing[2.5],
+    marginTop: spacing[3.5],
   },
   shortcutTile: {
     flex: 1,
-    padding: 14,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: semanticColors.surface,
   },
   shortcutCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: spacing[9],
+    height: spacing[9],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

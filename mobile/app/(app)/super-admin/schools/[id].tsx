@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
+  DEFAULT_SCHOOL_THEME_COLOR,
   formatDateIST,
   toISTDateString,
   type AuthUser,
@@ -43,6 +44,7 @@ import { DatePickerField } from '@/components/ui/DatePickerField';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 type TabKey = 'overview' | 'subscription' | 'billing';
 
@@ -63,7 +65,7 @@ export default function SchoolDetailScreen() {
 
   const [schoolName, setSchoolName] = useState('');
   const [schoolValidUntil, setSchoolValidUntil] = useState('');
-  const [schoolThemeColor, setSchoolThemeColor] = useState('#3b82f6');
+  const [schoolThemeColor, setSchoolThemeColor] = useState(DEFAULT_SCHOOL_THEME_COLOR);
   const [schoolDesc, setSchoolDesc] = useState('');
   const [editSchoolOpen, setEditSchoolOpen] = useState(false);
 
@@ -83,7 +85,7 @@ export default function SchoolDetailScreen() {
       setSchool(data);
       setSchoolName(data.name || '');
       setSchoolValidUntil(data.validUntil ? toISTDateString(data.validUntil) : '');
-      setSchoolThemeColor(data.settings?.themeColor || '#3b82f6');
+      setSchoolThemeColor(data.settings?.themeColor || DEFAULT_SCHOOL_THEME_COLOR);
       setSchoolDesc(data.settings?.description || '');
     } catch {
       triggerToast('Failed to load school details', 'error');
@@ -134,7 +136,7 @@ export default function SchoolDetailScreen() {
         setSchool(data);
         setSchoolName(data.name || '');
         setSchoolValidUntil(data.validUntil ? toISTDateString(data.validUntil) : '');
-        setSchoolThemeColor(data.settings?.themeColor || '#3b82f6');
+        setSchoolThemeColor(data.settings?.themeColor || DEFAULT_SCHOOL_THEME_COLOR);
         setSchoolDesc(data.settings?.description || '');
         setAdmins(adminsRes.data ?? []);
         setAdminsPage(1);
@@ -164,7 +166,7 @@ export default function SchoolDetailScreen() {
       await apis.schools.update(id, {
         name: schoolName.trim(),
         validUntil: schoolValidUntil.trim(),
-        themeColor: schoolThemeColor.trim() || '#3b82f6',
+        themeColor: schoolThemeColor.trim() || DEFAULT_SCHOOL_THEME_COLOR,
         description: schoolDesc.trim(),
       });
       triggerToast('School updated successfully', 'success');
@@ -309,7 +311,7 @@ export default function SchoolDetailScreen() {
             title="All Schools"
             size="sm"
             variant="secondary"
-            leftIcon={<ArrowLeft size={15} color={theme.colors.gray[700]} />}
+            leftIcon={<ArrowLeft size={15} color={theme.semantic.textSecondary} />}
             onPress={() => router.back()}
           />
         </View>
@@ -329,19 +331,19 @@ export default function SchoolDetailScreen() {
                 style={[
                   styles.tabChip,
                   {
-                    backgroundColor: active ? theme.colors.indigo[50] : theme.colors.white,
-                    borderColor: active ? theme.colors.indigo[600] : theme.colors.gray[200],
+                    backgroundColor: active ? theme.colors.indigo[50] : theme.semantic.surface,
+                    borderColor: active ? theme.colors.indigo[600] : theme.semantic.border,
                   },
                 ]}
               >
                 <Icon
                   size={15}
-                  color={active ? theme.colors.indigo[600] : theme.colors.gray[500]}
+                  color={active ? theme.colors.indigo[600] : theme.semantic.textMuted}
                 />
                 <Text
                   variant="bodySmall"
                   weight={active ? 'bold' : 'medium'}
-                  color={active ? theme.colors.indigo[600] : theme.colors.gray[600]}
+                  color={active ? theme.colors.indigo[600] : theme.semantic.textSecondary}
                 >
                   {label}
                 </Text>
@@ -351,14 +353,14 @@ export default function SchoolDetailScreen() {
         </ScrollView>
 
         {activeTab === 'overview' ? (
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: theme.spacing[4] }}>
             {/* School Overview */}
             <Card>
               <View style={styles.overviewHeader}>
                 <View style={[styles.logoBox, { backgroundColor: theme.blue[50], borderColor: theme.blue[100] }]}>
                   <Building2 size={26} color={theme.blue[600]} />
                 </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
+                <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
                   <View style={styles.titleRow}>
                     <Text variant="h3">{school.name}</Text>
                     {school.isArchived ? (
@@ -371,7 +373,7 @@ export default function SchoolDetailScreen() {
                       <Badge label="Active" variant="success" />
                     )}
                   </View>
-                  <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+                  <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
                     School Code: {school.code}
                   </Text>
                 </View>
@@ -384,37 +386,41 @@ export default function SchoolDetailScreen() {
                     {school._count?.users ?? 0} Users
                   </Text>
                 </View>
-                <View style={[styles.statBox, { backgroundColor: theme.colors.gray[50] }]}>
-                  <Calendar size={16} color={theme.colors.gray[500]} />
+                <View style={[styles.statBox, { backgroundColor: theme.semantic.surfaceSubtle }]}>
+                  <Calendar size={16} color={theme.semantic.textMuted} />
                   <Text variant="caption" weight="semibold">
                     Valid till {formatDateIST(school.validUntil)}
                   </Text>
                 </View>
               </View>
 
-              <View style={{ marginTop: 14, gap: 10 }}>
-                <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50] }]}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+              <View style={{ marginTop: theme.spacing[3.5], gap: theme.spacing[2.5] }}>
+                <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle }]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     Brand Theme Color
                   </Text>
                   <View style={styles.colorRow}>
                     <View
                       style={[
                         styles.colorDot,
-                        { backgroundColor: school.settings?.themeColor || '#3b82f6' },
+                        { backgroundColor: school.settings?.themeColor || DEFAULT_SCHOOL_THEME_COLOR },
                       ]}
                     />
                     <Text variant="bodySmall" weight="semibold">
-                      {school.settings?.themeColor || '#3b82f6'}
+                      {school.settings?.themeColor || DEFAULT_SCHOOL_THEME_COLOR}
                     </Text>
                   </View>
                 </View>
 
-                <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50] }]}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle }]}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     Description
                   </Text>
-                  <Text variant="bodySmall" color={theme.colors.gray[800]} style={{ marginTop: 2 }}>
+                  <Text
+                    variant="bodySmall"
+                    color={theme.semantic.textPrimary}
+                    style={{ marginTop: theme.spacing[0.5] }}
+                  >
                     {school.settings?.description || 'Not provided'}
                   </Text>
                 </View>
@@ -423,9 +429,9 @@ export default function SchoolDetailScreen() {
               <Button
                 title="Edit School Details"
                 variant="secondary"
-                leftIcon={<Edit2 size={15} color={theme.colors.gray[700]} />}
+                leftIcon={<Edit2 size={15} color={theme.semantic.textSecondary} />}
                 onPress={() => setEditSchoolOpen(true)}
-                style={{ marginTop: 14 }}
+                style={{ marginTop: theme.spacing[3.5] }}
                 fullWidth
               />
             </Card>
@@ -452,19 +458,19 @@ export default function SchoolDetailScreen() {
               </View>
 
               {admins.length === 0 ? (
-                <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 12 }}>
+                <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[3] }}>
                   No administrators found for this school.
                 </Text>
               ) : (
-                <View style={{ marginTop: 12, gap: 10 }}>
+                <View style={{ marginTop: theme.spacing[3], gap: theme.spacing[2.5] }}>
                   {admins.map((admin) => (
                     <View
                       key={admin.id}
-                      style={[styles.adminRow, { borderColor: theme.colors.gray[100] }]}
+                      style={[styles.adminRow, { borderColor: theme.semantic.borderSubtle }]}
                     >
                       <View style={{ flex: 1 }}>
                         <Text variant="label">{admin.name}</Text>
-                        <Text variant="caption" color={theme.colors.gray[500]}>
+                        <Text variant="caption" color={theme.semantic.textMuted}>
                           {admin.erpId} ·{' '}
                           {typeof admin.contactDetails === 'string' && admin.contactDetails
                             ? admin.contactDetails
@@ -510,10 +516,10 @@ export default function SchoolDetailScreen() {
 
             {/* Lifecycle Controls */}
             <Card>
-              <Text variant="h4" style={{ marginBottom: 12 }}>
+              <Text variant="h4" style={{ marginBottom: theme.spacing[3] }}>
                 Lifecycle Controls
               </Text>
-              <View style={{ gap: 10 }}>
+              <View style={{ gap: theme.spacing[2.5] }}>
                 {school.isArchived ? (
                   <Button
                     title="Restore School"
@@ -564,7 +570,11 @@ export default function SchoolDetailScreen() {
               <Text variant="h4" color={theme.colors.red[700]}>
                 Danger Zone
               </Text>
-              <Text variant="caption" color={theme.colors.red[700]} style={{ marginTop: 4, marginBottom: 12 }}>
+              <Text
+                variant="caption"
+                color={theme.colors.red[700]}
+                style={{ marginTop: theme.spacing[1], marginBottom: theme.spacing[3] }}
+              >
                 Permanently delete this school and all associated data (users, fees, attendance, assignments). This action is irreversible.
               </Text>
               <Button
@@ -590,7 +600,7 @@ export default function SchoolDetailScreen() {
         title="Edit School"
         maxWidth={440}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input label="School Name" required value={schoolName} onChangeText={setSchoolName} />
           <DatePickerField
             label="Subscription Valid Until"
@@ -635,7 +645,7 @@ export default function SchoolDetailScreen() {
         title={adminModalMode === 'edit' ? 'Edit Administrator' : 'Add Administrator'}
         maxWidth={420}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input
             label="Full Name"
             required
@@ -700,9 +710,9 @@ export default function SchoolDetailScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 36,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[9],
+    gap: spacing[3.5],
   },
   center: {
     flex: 1,
@@ -713,15 +723,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   tabsRow: {
-    gap: 8,
+    gap: spacing[2],
   },
   tabChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 12,
+    gap: spacing[1.5],
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   overviewHeader: {
@@ -731,7 +741,7 @@ const styles = StyleSheet.create({
   logoBox: {
     width: 54,
     height: 54,
-    borderRadius: 14,
+    borderRadius: radii.xl,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -739,63 +749,63 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
     flexWrap: 'wrap',
   },
   statsBar: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
+    gap: spacing[2.5],
+    marginTop: spacing[3.5],
   },
   statBox: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
+    gap: spacing[2],
+    padding: spacing[2.5],
+    borderRadius: radii.md,
   },
   detailRow: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
   },
   colorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
+    gap: spacing[2],
+    marginTop: spacing[1],
   },
   colorDot: {
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: radii.full,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   adminRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: radii.lg,
+    padding: spacing[3],
   },
   iconActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   miniBtn: {
-    padding: 8,
-    borderRadius: 8,
+    padding: spacing[2],
+    borderRadius: radii.md,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

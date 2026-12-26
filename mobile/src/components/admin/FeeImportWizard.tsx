@@ -22,6 +22,7 @@ import { apis } from '@/lib/api';
 import { shareCsvText } from '@/lib/csvFiles';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export function FeeImportWizard() {
   const theme = useTheme();
@@ -181,7 +182,7 @@ export function FeeImportWizard() {
       <View style={styles.wizardHeader}>
         <View style={{ flex: 1 }}>
           <Text variant="h3">Fee Import Wizard</Text>
-          <Text variant="caption" color={theme.colors.gray[500]}>
+          <Text variant="caption" color={theme.semantic.textMuted}>
             Multi-stage onboarding to ensure 100% financial correctness
           </Text>
         </View>
@@ -198,33 +199,33 @@ export function FeeImportWizard() {
 
       {/* Step 1: Upload */}
       {state.currentStep === 1 ? (
-        <View style={{ gap: 14, marginTop: 16 }}>
+        <View style={{ gap: theme.spacing[3.5], marginTop: theme.spacing[4] }}>
           <Pressable
             onPress={pickFile}
             style={[
               styles.dropzone,
               {
-                borderColor: file ? theme.blue[400] : theme.colors.gray[200],
-                backgroundColor: file ? theme.blue[50] : theme.colors.gray[50],
+                borderColor: file ? theme.blue[400] : theme.semantic.border,
+                backgroundColor: file ? theme.blue[50] : theme.semantic.surfaceSubtle,
               },
             ]}
           >
             <View
               style={[
                 styles.dropIcon,
-                { backgroundColor: file ? theme.blue[100] : theme.colors.gray[100] },
+                { backgroundColor: file ? theme.blue[100] : theme.semantic.surfaceMuted },
               ]}
             >
               {file ? (
                 <FileSpreadsheet size={28} color={theme.blue[600]} />
               ) : (
-                <Upload size={28} color={theme.colors.gray[400]} />
+                <Upload size={28} color={theme.semantic.textSubtle} />
               )}
             </View>
-            <Text variant="body" weight="bold" align="center" style={{ marginTop: 10 }}>
+            <Text variant="body" weight="bold" align="center" style={{ marginTop: theme.spacing[2.5] }}>
               {file ? file.name : 'Tap to choose spreadsheet'}
             </Text>
-            <Text variant="caption" color={theme.colors.gray[500]} align="center" style={{ marginTop: 3 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[0.5] }}>
               {file ? 'Ready to validate & match' : 'Supports .xlsx, .xls, or .csv'}
             </Text>
           </Pressable>
@@ -241,41 +242,41 @@ export function FeeImportWizard() {
 
       {/* Step 2: Ambiguity Resolution */}
       {state.currentStep === 2 ? (
-        <View style={{ gap: 14, marginTop: 16 }}>
+        <View style={{ gap: theme.spacing[3.5], marginTop: theme.spacing[4] }}>
           <View
             style={[
               styles.amberBox,
               { backgroundColor: theme.colors.amber[50], borderColor: theme.colors.amber[200] },
             ]}
           >
-            <AlertCircle size={18} color={theme.colors.amber[700]} style={{ marginTop: 2 }} />
-            <View style={{ flex: 1, marginLeft: 10 }}>
+            <AlertCircle size={18} color={theme.colors.amber[700]} style={{ marginTop: theme.spacing[0.5] }} />
+            <View style={{ flex: 1, marginLeft: theme.spacing[2.5] }}>
               <Text variant="bodySmall" weight="bold" color={theme.colors.amber[800]}>
                 Manual Mapping Required
               </Text>
-              <Text variant="caption" color={theme.colors.amber[800]} style={{ marginTop: 2 }}>
+              <Text variant="caption" color={theme.colors.amber[800]} style={{ marginTop: theme.spacing[0.5] }}>
                 Matched {matchedRowsCount} rows automatically, but {state.ambiguousRows.length} rows
                 need student selection.
               </Text>
             </View>
           </View>
 
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: theme.spacing[3] }}>
             {state.ambiguousRows.map((row) => (
               <View
                 key={row.rowNumber}
                 style={[
                   styles.ambRowCard,
-                  { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[200] },
+                  { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border },
                 ]}
               >
-                <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>
+                <Text variant="caption" weight="bold" color={theme.semantic.textMuted}>
                   ROW #{row.rowNumber}
                 </Text>
-                <Text variant="bodySmall" weight="bold" style={{ marginTop: 2 }}>
+                <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[0.5] }}>
                   {row.studentName || 'No Name'}
                 </Text>
-                <Text variant="caption" color={theme.colors.gray[500]} style={{ marginBottom: 8 }}>
+                <Text variant="caption" color={theme.semantic.textMuted} style={{ marginBottom: theme.spacing[2] }}>
                   ERP: {row.erpId || '-'} | Class: {row.className || ''} {row.section || ''}
                 </Text>
                 <Select
@@ -310,36 +311,36 @@ export function FeeImportWizard() {
 
       {/* Step 3: Reconciliation Preview */}
       {state.currentStep === 3 && state.previewData ? (
-        <View style={{ gap: 14, marginTop: 16 }}>
+        <View style={{ gap: theme.spacing[3.5], marginTop: theme.spacing[4] }}>
           <Text variant="body" weight="bold">Financial Reconciliation Preview</Text>
 
-          <View style={{ gap: 10 }}>
-            <View style={[styles.previewStat, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-              <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>Total Fee Invoices</Text>
-              <Text variant="h2" style={{ marginTop: 4 }}>
+          <View style={{ gap: theme.spacing[2.5] }}>
+            <View style={[styles.previewStat, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+              <Text variant="caption" weight="bold" color={theme.semantic.textMuted}>Total Fee Invoices</Text>
+              <Text variant="h2" style={{ marginTop: theme.spacing[1] }}>
                 {formatINR(state.previewData.totalInvoiceAmount ?? 0, { fromPaise: true, decimals: 0 })}
               </Text>
-              <Text variant="caption" color={theme.colors.gray[400]} style={{ marginTop: 2 }}>
+              <Text variant="caption" color={theme.semantic.textSubtle} style={{ marginTop: theme.spacing[0.5] }}>
                 {state.previewData.invoiceCount ?? 0} invoices to generate
               </Text>
             </View>
 
             <View style={[styles.previewStat, { backgroundColor: theme.colors.emerald[50], borderColor: theme.colors.emerald[100] }]}>
               <Text variant="caption" weight="bold" color={theme.colors.emerald[700]}>Total Paid</Text>
-              <Text variant="h2" color={theme.colors.emerald[700]} style={{ marginTop: 4 }}>
+              <Text variant="h2" color={theme.colors.emerald[700]} style={{ marginTop: theme.spacing[1] }}>
                 {formatINR(state.previewData.totalPaymentAmount ?? 0, { fromPaise: true, decimals: 0 })}
               </Text>
-              <Text variant="caption" color={theme.colors.emerald[600]} style={{ marginTop: 2 }}>
+              <Text variant="caption" color={theme.colors.emerald[600]} style={{ marginTop: theme.spacing[0.5] }}>
                 {state.previewData.paymentCount ?? 0} payments recorded
               </Text>
             </View>
 
             <View style={[styles.previewStat, { backgroundColor: theme.colors.amber[50], borderColor: theme.colors.amber[100] }]}>
               <Text variant="caption" weight="bold" color={theme.colors.amber[700]}>Outstanding Balance</Text>
-              <Text variant="h2" color={theme.colors.amber[700]} style={{ marginTop: 4 }}>
+              <Text variant="h2" color={theme.colors.amber[700]} style={{ marginTop: theme.spacing[1] }}>
                 {formatINR(state.previewData.outstanding ?? 0, { fromPaise: true, decimals: 0 })}
               </Text>
-              <Text variant="caption" color={theme.colors.amber[700]} style={{ marginTop: 2 }}>
+              <Text variant="caption" color={theme.colors.amber[700]} style={{ marginTop: theme.spacing[0.5] }}>
                 To be collected
               </Text>
             </View>
@@ -362,10 +363,10 @@ export function FeeImportWizard() {
           <View style={[styles.doneCircle, { backgroundColor: theme.colors.emerald[100] }]}>
             <CheckCircle2 size={36} color={theme.colors.emerald[600]} />
           </View>
-          <Text variant="h2" align="center" style={{ marginTop: 14 }}>
+          <Text variant="h2" align="center" style={{ marginTop: theme.spacing[3.5] }}>
             Import Successful!
           </Text>
-          <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ marginTop: 6, marginBottom: 18 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[1.5], marginBottom: theme.spacing[4.5] }}>
             All fee records and payments have been permanently saved to the database.
           </Text>
           <Button
@@ -389,48 +390,48 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   dropzone: {
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderRadius: 18,
-    padding: 24,
+    borderRadius: radii.xl,
+    padding: spacing[6],
     alignItems: 'center',
   },
   dropIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: spacing[14],
+    height: spacing[14],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   amberBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   ambRowCard: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   previewStat: {
-    padding: 16,
-    borderRadius: 14,
+    padding: spacing[4],
+    borderRadius: radii.xl,
     borderWidth: 1,
     alignItems: 'center',
   },
   completedWrap: {
     alignItems: 'center',
-    paddingVertical: 24,
+    paddingVertical: spacing[6],
   },
   doneCircle: {
     width: 68,
     height: 68,
-    borderRadius: 34,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

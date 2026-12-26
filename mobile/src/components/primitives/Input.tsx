@@ -10,12 +10,14 @@ import {
 } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { Text } from './Text';
 
 export interface InputProps extends TextInputProps {
   label?: string;
   required?: boolean;
   error?: string;
+  warning?: boolean;
   helperText?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -28,6 +30,7 @@ export function Input({
   label,
   required = false,
   error,
+  warning = false,
   helperText,
   leftIcon,
   rightIcon,
@@ -47,9 +50,13 @@ export function Input({
   const effectiveSecure = isPassword ? passwordHidden : secureTextEntry;
   const borderColor = error
     ? theme.colors.red[500]
-    : isFocused
-      ? theme.blue[500]
-      : theme.colors.gray[200];
+    : warning
+      ? theme.colors.amber[400]
+      : isFocused
+        ? theme.blue[500]
+        : theme.semantic.border;
+
+  const backgroundColor = warning ? theme.colors.amber[50] : theme.semantic.surface;
 
   return (
     <View style={containerStyle}>
@@ -71,25 +78,23 @@ export function Input({
         style={[
           styles.inputWrapper,
           {
-            backgroundColor: theme.colors.white,
+            backgroundColor,
             borderColor,
             borderRadius: theme.radii.lg,
             paddingHorizontal: theme.spacing[3.5],
           },
           isFocused && !error && {
-            shadowColor: theme.blue[500],
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: 0.16,
-            shadowRadius: 4,
+            shadowColor: warning ? theme.colors.amber[500] : theme.blue[500],
+            ...theme.shadows.inputFocus,
           },
-          theme.shadows.sm,
+          theme.shadows.surface,
         ]}
       >
         {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}
 
         <TextInput
           ref={inputRef}
-          placeholderTextColor={theme.colors.gray[400]}
+          placeholderTextColor={theme.semantic.textSubtle}
           secureTextEntry={effectiveSecure}
           onFocus={(e) => {
             setIsFocused(true);
@@ -102,7 +107,7 @@ export function Input({
           style={[
             styles.input,
             {
-              color: theme.colors.gray[900],
+              color: theme.semantic.textPrimary,
               fontSize: theme.typography.sizes.sm,
             },
             style,
@@ -119,9 +124,9 @@ export function Input({
             style={styles.rightIcon}
           >
             {passwordHidden ? (
-              <Eye size={18} color={theme.colors.gray[400]} />
+              <Eye size={18} color={theme.semantic.textSubtle} />
             ) : (
-              <EyeOff size={18} color={theme.colors.gray[600]} />
+              <EyeOff size={18} color={theme.semantic.textSecondary} />
             )}
           </Pressable>
         ) : rightIcon ? (
@@ -155,12 +160,12 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: spacing[2.5],
   },
   leftIcon: {
-    marginRight: 10,
+    marginRight: spacing[2.5],
   },
   rightIcon: {
-    marginLeft: 10,
+    marginLeft: spacing[2.5],
   },
 });

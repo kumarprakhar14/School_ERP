@@ -12,6 +12,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import {
   DEFAULT_SCHOOL_THEME_COLOR,
+  THEME_COLOR_PRESETS,
   normalizeHexColor,
   type UploadFileInput,
 } from '@schoolchakra/shared';
@@ -21,16 +22,7 @@ import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-
-const THEME_PRESETS = [
-  '#3b82f6',
-  '#10b981',
-  '#dc2626',
-  '#4f46e5',
-  '#d97706',
-  '#0f766e',
-  '#7c3aed',
-] as const;
+import { overlays, radii, spacing } from '@/theme/tokens';
 
 interface SchoolSettingsResponseShape {
   name?: string;
@@ -153,37 +145,39 @@ export default function SchoolSettingsScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="h2">School Settings</Text>
-            <Text variant="caption" color={theme.colors.gray[500]}>
+            <Text variant="caption" color={theme.semantic.textMuted}>
               Update your school&apos;s branding and UPI details
             </Text>
           </View>
         </View>
 
         <Card>
-          <View style={{ gap: 18 }}>
+          <View style={{ gap: theme.spacing[4.5] }}>
             <View>
               <Input label="School Name" value={schoolName} editable={false} />
-              <Text variant="caption" color={theme.colors.amber[700]} style={{ marginTop: 4 }}>
+              <Text variant="caption" color={theme.colors.amber[700]} style={{ marginTop: theme.spacing[1] }}>
                 Please contact super admin to update your school&apos;s name.
               </Text>
             </View>
 
             {/* Theme Color */}
             <View>
-              <Text variant="label" style={{ marginBottom: 8 }}>Theme Color</Text>
+              <Text variant="label" style={{ marginBottom: theme.spacing[2] }}>Theme Color</Text>
               <View style={styles.presetsRow}>
-                {THEME_PRESETS.map((hex) => {
+                {THEME_COLOR_PRESETS.map((preset) => {
+                  const hex = preset.value;
                   const selected =
                     normalizeHexColor(themeColor).toLowerCase() === hex.toLowerCase();
                   return (
                     <Pressable
                       key={hex}
+                      accessibilityLabel={preset.name}
                       onPress={() => setThemeColor(hex)}
                       style={[
                         styles.colorSwatch,
                         { backgroundColor: hex },
                         selected && {
-                          borderColor: theme.colors.gray[900],
+                          borderColor: theme.semantic.textPrimary,
                           borderWidth: 3,
                         },
                       ]}
@@ -195,13 +189,13 @@ export default function SchoolSettingsScreen() {
                 <View
                   style={[
                     styles.hexPreview,
-                    { backgroundColor: normalizeHexColor(themeColor), borderColor: theme.colors.gray[200] },
+                    { backgroundColor: normalizeHexColor(themeColor), borderColor: theme.semantic.border },
                   ]}
                 />
                 <Input
                   value={themeColor}
                   onChangeText={setThemeColor}
-                  placeholder="#3b82f6"
+                  placeholder={DEFAULT_SCHOOL_THEME_COLOR}
                   autoCapitalize="none"
                   containerStyle={{ flex: 1 }}
                 />
@@ -210,23 +204,23 @@ export default function SchoolSettingsScreen() {
 
             {/* School Logo */}
             <View>
-              <Text variant="label" style={{ marginBottom: 8 }}>School Logo</Text>
+              <Text variant="label" style={{ marginBottom: theme.spacing[2] }}>School Logo</Text>
               <View style={styles.logoRow}>
                 <Pressable
                   onPress={handlePickLogo}
                   style={[
                     styles.logoBox,
-                    { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[300] },
+                    { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.borderStrong },
                   ]}
                 >
                   {logoUrl ? (
                     <Image source={{ uri: logoUrl }} style={styles.logoImg} resizeMode="contain" />
                   ) : (
-                    <Upload size={26} color={theme.colors.gray[400]} />
+                    <Upload size={26} color={theme.semantic.textSubtle} />
                   )}
                 </Pressable>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Text variant="caption" color={theme.colors.gray[600]}>
+                <View style={{ flex: 1, gap: theme.spacing[1.5] }}>
+                  <Text variant="caption" color={theme.semantic.textSecondary}>
                     Upload a high-resolution logo (256x256px, max 2MB PNG/JPG).
                   </Text>
                   <View style={styles.logoActions}>
@@ -263,7 +257,7 @@ export default function SchoolSettingsScreen() {
               style={{ minHeight: 88, textAlignVertical: 'top' }}
             />
 
-            <View style={[styles.upiBlock, { borderTopColor: theme.colors.gray[100] }]}>
+            <View style={[styles.upiBlock, { borderTopColor: theme.semantic.borderSubtle }]}>
               <Input
                 label="Merchant Name (UPI)"
                 placeholder="e.g., ABC Public School"
@@ -300,21 +294,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 64,
+    paddingVertical: spacing[16],
   },
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -322,42 +316,42 @@ const styles = StyleSheet.create({
   presetsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 10,
+    gap: spacing[2.5],
+    marginBottom: spacing[2.5],
   },
   colorSwatch: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: spacing[8],
+    height: spacing[8],
+    borderRadius: radii.full,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
+    borderColor: overlays.borderTranslucent,
   },
   hexRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing[2.5],
   },
   hexPreview: {
-    width: 42,
-    height: 42,
-    borderRadius: 10,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: spacing[3.5],
   },
   logoBox: {
     width: 84,
     height: 84,
-    borderRadius: 16,
+    borderRadius: radii.xl,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    padding: 6,
+    padding: spacing[1.5],
   },
   logoImg: {
     width: '100%',
@@ -365,11 +359,11 @@ const styles = StyleSheet.create({
   },
   logoActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   upiBlock: {
-    paddingTop: 14,
+    paddingTop: spacing[3.5],
     borderTopWidth: 1,
-    gap: 14,
+    gap: spacing[3.5],
   },
 });

@@ -3,13 +3,13 @@
     "name": "SchoolChakra",
     "slug": "schoolchakra",
     "scheme": "schoolchakra",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/App_logo_light.png",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.schoolchakra.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/App_logo_light.png",
         "backgroundColor": "#ffffff"
@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/App_logo_light.png",
+          "image": "./assets/images/splash-icon.png",
           "backgroundColor": "#f9fafb",
           "imageWidth": 120
         }

@@ -32,12 +32,16 @@ import {
   UploadCloud,
 } from 'lucide-react-native';
 import { Badge, Card, Text, type BadgeVariant } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, semanticColors, spacing } from '@/theme/tokens';
 import { CollectionTrendChart } from './Charts';
 import { FallbackDashboard } from './FallbackDashboard';
 import { CalendarStatusPill } from './NoticeCards';
+
+const ACTIVITY_FOLD_COUNT = 5;
 
 export function AccountsDashboard() {
   const theme = useTheme();
@@ -48,6 +52,7 @@ export function AccountsDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
+  const [isActivitiesExpanded, setIsActivitiesExpanded] = useState(false);
 
   const fetchDashboardStats = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -132,21 +137,21 @@ export function AccountsDashboard() {
         <Text variant="h2">
           {getGreeting(new Date(), 17)}, {user?.name || 'Accounts Officer'}
         </Text>
-        <Text variant="bodySmall" color={theme.colors.gray[500]} weight="semibold" style={{ marginTop: 4 }}>
+        <Text variant="bodySmall" color={theme.semantic.textMuted} weight="semibold" style={{ marginTop: theme.spacing[1] }}>
           Welcome back to{' '}
           <Text variant="bodySmall" weight="bold" color={theme.blue[600]}>
             {user?.schoolName || 'Demo School'}
           </Text>
           .
         </Text>
-        <View style={[styles.bannerMeta, { borderTopColor: theme.colors.gray[100] }]}>
+        <View style={[styles.bannerMeta, { borderTopColor: theme.semantic.borderSubtle }]}>
           <CalendarStatusPill calendarStatus={calendarStatus} />
           <Text variant="bodySmall" weight="bold">
             {getCurrentDateText()}
           </Text>
-          <View style={[styles.rowCenter, { marginTop: 3 }]}>
-            <Clock size={12} color={theme.colors.gray[400]} />
-            <Text variant="caption" color={theme.colors.gray[400]} style={{ marginLeft: 4 }}>
+          <View style={[styles.rowCenter, { marginTop: theme.spacing[0.5] }]}>
+            <Clock size={12} color={theme.semantic.textSubtle} />
+            <Text variant="caption" color={theme.semantic.textSubtle} style={{ marginLeft: theme.spacing[1] }}>
               Fee Collection Workspace
             </Text>
           </View>
@@ -159,10 +164,10 @@ export function AccountsDashboard() {
           <View style={[styles.kpiIconBox, { backgroundColor: theme.colors.emerald[50] }]}>
             <TrendingUp size={18} color={theme.colors.emerald[600]} />
           </View>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             Total Collected
           </Text>
-          <Text variant="h3" style={{ marginTop: 4 }}>
+          <Text variant="h3" style={{ marginTop: theme.spacing[1] }}>
             {formatINR(data.kpis.totalCollected, { fromPaise: true, decimals: 0 })}
           </Text>
         </Card>
@@ -171,10 +176,10 @@ export function AccountsDashboard() {
           <View style={[styles.kpiIconBox, { backgroundColor: theme.blue[50] }]}>
             <Clock size={18} color={theme.blue[600]} />
           </View>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             Total Outstanding
           </Text>
-          <Text variant="h3" style={{ marginTop: 4 }}>
+          <Text variant="h3" style={{ marginTop: theme.spacing[1] }}>
             {formatINR(data.kpis.totalOutstanding, { fromPaise: true, decimals: 0 })}
           </Text>
         </Card>
@@ -183,10 +188,10 @@ export function AccountsDashboard() {
           <View style={[styles.kpiIconBox, { backgroundColor: theme.colors.red[50] }]}>
             <AlertCircle size={18} color={theme.colors.red[600]} />
           </View>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             Overdue Invoices
           </Text>
-          <Text variant="h3" style={{ marginTop: 4 }}>
+          <Text variant="h3" style={{ marginTop: theme.spacing[1] }}>
             {data.kpis.overdueCount}
           </Text>
         </Card>
@@ -196,11 +201,11 @@ export function AccountsDashboard() {
             <View style={[styles.kpiIconBox, { backgroundColor: theme.colors.indigo[50] }]}>
               <CreditCard size={18} color={theme.colors.indigo[600]} />
             </View>
-            <Text variant="caption" color={theme.colors.gray[400]} style={{ fontSize: 10 }}>
+            <Text variant="caption" color={theme.semantic.textSubtle} style={{ fontSize: theme.typography.sizes['2xs'] }}>
               This Month
             </Text>
           </View>
-          <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
             Payments Received
           </Text>
           <View style={styles.paymentsBottomRow}>
@@ -214,11 +219,11 @@ export function AccountsDashboard() {
       <Card>
         <View style={styles.rowCenter}>
           <Activity size={18} color={theme.colors.emerald[500]} />
-          <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>Collection Health</Text>
+          <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>Collection Health</Text>
         </View>
-        <View style={{ gap: 10, marginTop: 14 }}>
-          <View style={[styles.healthRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-            <Text variant="bodySmall" color={theme.colors.gray[600]}>
+        <View style={{ gap: theme.spacing[2.5], marginTop: theme.spacing[3.5] }}>
+          <View style={[styles.healthRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+            <Text variant="bodySmall" color={theme.semantic.textSecondary}>
               Collection Rate ({data.health.collectionRate}%)
             </Text>
             <Badge
@@ -226,8 +231,8 @@ export function AccountsDashboard() {
               variant={getHealthBadgeVariant(data.health.collectionRateStatus)}
             />
           </View>
-          <View style={[styles.healthRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-            <Text variant="bodySmall" color={theme.colors.gray[600]}>
+          <View style={[styles.healthRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+            <Text variant="bodySmall" color={theme.semantic.textSecondary}>
               Outstanding Invoices
             </Text>
             <Badge
@@ -235,8 +240,8 @@ export function AccountsDashboard() {
               variant={getHealthBadgeVariant(data.health.outstandingInvoicesStatus)}
             />
           </View>
-          <View style={[styles.healthRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-            <Text variant="bodySmall" color={theme.colors.gray[600]}>
+          <View style={[styles.healthRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+            <Text variant="bodySmall" color={theme.semantic.textSecondary}>
               Recent Activity
             </Text>
             <Badge
@@ -251,9 +256,9 @@ export function AccountsDashboard() {
       <Card>
         <View style={styles.rowCenter}>
           <CheckCircle2 size={18} color={theme.colors.amber[500]} />
-          <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>Today&apos;s Priorities</Text>
+          <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>Today&apos;s Priorities</Text>
         </View>
-        <View style={{ gap: 10, marginTop: 14 }}>
+        <View style={{ gap: theme.spacing[2.5], marginTop: theme.spacing[3.5] }}>
           <Pressable
             onPress={() => router.push('/fees' as never)}
             style={[styles.priorityRow, { backgroundColor: theme.colors.red[50], borderColor: theme.colors.red[100] }]}
@@ -264,7 +269,7 @@ export function AccountsDashboard() {
                   {data.priorities.overdueInvoices}
                 </Text>
               </View>
-              <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]}>
+              <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary}>
                 Overdue Invoices
               </Text>
             </View>
@@ -281,7 +286,7 @@ export function AccountsDashboard() {
                   {data.priorities.invoicesDueToday}
                 </Text>
               </View>
-              <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]}>
+              <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary}>
                 Invoices Due Today
               </Text>
             </View>
@@ -298,7 +303,7 @@ export function AccountsDashboard() {
                   {data.priorities.paymentsReceivedToday}
                 </Text>
               </View>
-              <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]}>
+              <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary}>
                 Payments Received Today
               </Text>
             </View>
@@ -311,8 +316,8 @@ export function AccountsDashboard() {
       <Card>
         <Text variant="body" weight="bold">Collection Snapshot</Text>
         {snapSegments.total > 0 ? (
-          <View style={{ marginTop: 14, gap: 14 }}>
-            <View style={[styles.stackedTrack, { backgroundColor: theme.colors.gray[100] }]}>
+          <View style={{ marginTop: theme.spacing[3.5], gap: theme.spacing[3.5] }}>
+            <View style={[styles.stackedTrack, { backgroundColor: theme.semantic.surfaceMuted }]}>
               {snapSegments.paidPct > 0 ? (
                 <View style={{ width: `${snapSegments.paidPct}%`, backgroundColor: theme.colors.emerald[500] }} />
               ) : null}
@@ -328,9 +333,9 @@ export function AccountsDashboard() {
               <View style={styles.snapLegendCol}>
                 <View style={styles.rowCenter}>
                   <View style={[styles.dot, { backgroundColor: theme.colors.emerald[500] }]} />
-                  <Text variant="caption" color={theme.colors.gray[500]}>Paid</Text>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Paid</Text>
                 </View>
-                <Text variant="bodySmall" weight="bold" style={{ marginTop: 4 }}>
+                <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[1] }}>
                   {formatINRCompact(data.collectionSnapshot.paidAmount, { fromPaise: true, includeThousands: true })}
                 </Text>
               </View>
@@ -338,9 +343,9 @@ export function AccountsDashboard() {
               <View style={styles.snapLegendCol}>
                 <View style={styles.rowCenter}>
                   <View style={[styles.dot, { backgroundColor: theme.colors.amber[500] }]} />
-                  <Text variant="caption" color={theme.colors.gray[500]}>Pending</Text>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Pending</Text>
                 </View>
-                <Text variant="bodySmall" weight="bold" style={{ marginTop: 4 }}>
+                <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[1] }}>
                   {formatINRCompact(data.collectionSnapshot.outstandingAmount, { fromPaise: true, includeThousands: true })}
                 </Text>
               </View>
@@ -348,16 +353,16 @@ export function AccountsDashboard() {
               <View style={styles.snapLegendCol}>
                 <View style={styles.rowCenter}>
                   <View style={[styles.dot, { backgroundColor: theme.colors.red[500] }]} />
-                  <Text variant="caption" color={theme.colors.gray[500]}>Overdue</Text>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Overdue</Text>
                 </View>
-                <Text variant="bodySmall" weight="bold" style={{ marginTop: 4 }}>
+                <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[1] }}>
                   {formatINRCompact(data.collectionSnapshot.overdueAmount, { fromPaise: true, includeThousands: true })}
                 </Text>
               </View>
             </View>
           </View>
         ) : (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ paddingVertical: 14 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[3.5] }}>
             No collection data yet.
           </Text>
         )}
@@ -365,44 +370,44 @@ export function AccountsDashboard() {
 
       {/* 6. Quick Actions */}
       <Card>
-        <Text variant="body" weight="bold" style={{ marginBottom: 12 }}>Quick Actions</Text>
+        <Text variant="body" weight="bold" style={{ marginBottom: theme.spacing[3] }}>Quick Actions</Text>
         <View style={styles.quickActionsGrid}>
           <Pressable
             onPress={() => router.push('/fees' as never)}
-            style={[styles.quickTile, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}
+            style={[styles.quickTile, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
           >
             <DollarSign size={22} color={theme.colors.emerald[500]} />
-            <Text variant="caption" weight="semibold" color={theme.colors.gray[700]} style={{ marginTop: 8 }}>
+            <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[2] }}>
               Record Payment
             </Text>
           </Pressable>
 
           <Pressable
             onPress={() => router.push('/fees' as never)}
-            style={[styles.quickTile, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}
+            style={[styles.quickTile, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
           >
             <Clock size={22} color={theme.colors.amber[500]} />
-            <Text variant="caption" weight="semibold" color={theme.colors.gray[700]} style={{ marginTop: 8 }}>
+            <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[2] }}>
               View Outstanding
             </Text>
           </Pressable>
 
           <Pressable
             onPress={() => router.push('/fees' as never)}
-            style={[styles.quickTile, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}
+            style={[styles.quickTile, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
           >
             <FileText size={22} color={theme.blue[500]} />
-            <Text variant="caption" weight="semibold" color={theme.colors.gray[700]} style={{ marginTop: 8 }}>
+            <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[2] }}>
               Generate Invoice
             </Text>
           </Pressable>
 
           <Pressable
             onPress={() => router.push('/admin/import' as never)}
-            style={[styles.quickTile, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}
+            style={[styles.quickTile, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
           >
             <UploadCloud size={22} color={theme.colors.indigo[600]} />
-            <Text variant="caption" weight="semibold" color={theme.colors.gray[700]} style={{ marginTop: 8 }}>
+            <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[2] }}>
               Import Data
             </Text>
           </Pressable>
@@ -422,21 +427,21 @@ export function AccountsDashboard() {
         </View>
 
         {data.pendingInvoices.length > 0 ? (
-          <View style={{ gap: 10, marginTop: 14 }}>
+          <View style={{ gap: theme.spacing[2.5], marginTop: theme.spacing[3.5] }}>
             {data.pendingInvoices.map((inv) => (
               <View
                 key={inv.id}
                 style={[
                   styles.invoiceMobileCard,
-                  { borderColor: theme.colors.gray[100], backgroundColor: theme.colors.white },
+                  { borderColor: theme.semantic.border, backgroundColor: theme.semantic.surface },
                 ]}
               >
-                <View style={[styles.invoiceTop, { borderBottomColor: theme.colors.gray[100] }]}>
+                <View style={[styles.invoiceTop, { borderBottomColor: theme.semantic.borderSubtle }]}>
                   <View style={{ flex: 1 }}>
                     <Text variant="bodySmall" weight="bold">
                       {inv.studentName || 'Student'}
                     </Text>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>
                       ID: {inv.erpId || '—'}
                     </Text>
                   </View>
@@ -448,14 +453,14 @@ export function AccountsDashboard() {
 
                 <View style={styles.invoiceMetrics}>
                   <View style={{ flex: 1 }}>
-                    <Text variant="caption" color={theme.colors.gray[500]}>Invoice Amount</Text>
-                    <Text variant="bodySmall" weight="semibold" color={theme.colors.gray[700]} style={{ marginTop: 2 }}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>Invoice Amount</Text>
+                    <Text variant="bodySmall" weight="semibold" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[0.5] }}>
                       {formatINR(inv.totalAmount, { fromPaise: true, decimals: 0 })}
                     </Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text variant="caption" color={theme.colors.gray[500]}>Outstanding</Text>
-                    <Text variant="bodySmall" weight="bold" style={{ marginTop: 2 }}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>Outstanding</Text>
+                    <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[0.5] }}>
                       {formatINR(inv.outstandingAmount, { fromPaise: true, decimals: 0 })}
                     </Text>
                   </View>
@@ -464,7 +469,7 @@ export function AccountsDashboard() {
             ))}
           </View>
         ) : (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ paddingVertical: 18 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[4.5] }}>
             No pending invoices at the moment.
           </Text>
         )}
@@ -476,38 +481,38 @@ export function AccountsDashboard() {
           <View style={styles.rowCenter}>
             <Bell
               size={18}
-              color={data.notices.length > 0 ? theme.colors.indigo[600] : theme.colors.gray[400]}
+              color={data.notices.length > 0 ? theme.colors.indigo[600] : theme.semantic.textSubtle}
             />
-            <Text variant="body" weight="bold" style={{ marginLeft: 10 }}>Notices</Text>
+            <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2.5] }}>Notices</Text>
           </View>
           <View style={styles.rowCenter}>
             {data.notices.length > 0 && !isNoticeOpen ? (
-              <Badge label={`${data.notices.length} New`} variant="brand" style={{ marginRight: 8 }} />
+              <Badge label={`${data.notices.length} New`} variant="brand" style={{ marginRight: theme.spacing[2] }} />
             ) : null}
             <ChevronRight
               size={16}
-              color={theme.colors.gray[400]}
+              color={theme.semantic.textSubtle}
               style={{ transform: [{ rotate: isNoticeOpen ? '90deg' : '0deg' }] }}
             />
           </View>
         </Pressable>
 
         {isNoticeOpen ? (
-          <View style={{ gap: 8, marginTop: 12 }}>
+          <View style={{ gap: theme.spacing[2], marginTop: theme.spacing[3] }}>
             {data.notices.length > 0 ? (
               data.notices.map((notice) => (
                 <View
                   key={notice.id}
-                  style={[styles.peekNotice, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}
+                  style={[styles.peekNotice, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
                 >
                   <Text variant="bodySmall" weight="semibold">{notice.title}</Text>
-                  <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+                  <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
                     {formatDateIST(notice.createdAt, 'medium')}
                   </Text>
                 </View>
               ))
             ) : (
-              <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ paddingVertical: 10 }}>
+              <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[2.5] }}>
                 No recent notices published.
               </Text>
             )}
@@ -517,36 +522,52 @@ export function AccountsDashboard() {
 
       {/* 9. Recent Financial Activity */}
       <Card>
-        <Text variant="body" weight="bold" style={{ marginBottom: 14 }}>Recent Activity</Text>
+        <Text variant="body" weight="bold" style={{ marginBottom: theme.spacing[3.5] }}>Recent Activity</Text>
         {data.recentActivity.length > 0 ? (
-          <View style={{ gap: 14 }}>
-            {data.recentActivity.map((act) => {
-              const styleMeta =
-                act.type === 'PAYMENT_RECEIVED'
-                  ? { bg: theme.colors.emerald[100], icon: <DollarSign size={14} color={theme.colors.emerald[600]} /> }
-                  : act.type === 'INVOICE_GENERATED'
-                    ? { bg: theme.blue[100], icon: <FileText size={14} color={theme.blue[600]} /> }
-                    : { bg: '#f3e8ff', icon: <Activity size={14} color="#9333ea" /> };
+          <View>
+            <View style={{ gap: theme.spacing[3.5] }}>
+              {(isActivitiesExpanded
+                ? data.recentActivity
+                : data.recentActivity.slice(0, ACTIVITY_FOLD_COUNT)
+              ).map((act) => {
+                const styleMeta =
+                  act.type === 'PAYMENT_RECEIVED'
+                    ? { bg: theme.colors.emerald[100], icon: <DollarSign size={14} color={theme.colors.emerald[600]} /> }
+                    : act.type === 'INVOICE_GENERATED'
+                      ? { bg: theme.blue[100], icon: <FileText size={14} color={theme.blue[600]} /> }
+                      : { bg: theme.colors.purple[100], icon: <Activity size={14} color={theme.colors.purple[600]} /> };
 
-              return (
-                <View key={act.id} style={styles.timelineRow}>
-                  <View style={[styles.actDot, { backgroundColor: styleMeta.bg }]}>
-                    {styleMeta.icon}
+                return (
+                  <View key={act.id} style={styles.timelineRow}>
+                    <View style={[styles.actDot, { backgroundColor: styleMeta.bg }]}>
+                      {styleMeta.icon}
+                    </View>
+                    <View style={{ flex: 1, marginLeft: theme.spacing[2.5] }}>
+                      <Text variant="bodySmall" color={theme.semantic.textPrimary}>
+                        {act.description}
+                      </Text>
+                      <Text
+                        variant="caption"
+                        color={theme.semantic.textMuted}
+                        style={{ marginTop: theme.spacing[0.5], fontSize: theme.typography.sizes['2xs'] }}
+                      >
+                        {formatDateIST(act.timestamp, 'datetime')}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text variant="bodySmall" color={theme.colors.gray[800]}>
-                      {act.description}
-                    </Text>
-                    <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2, fontSize: 11 }}>
-                      {formatDateIST(act.timestamp, 'datetime')}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
+            <FoldToggle
+              isExpanded={isActivitiesExpanded}
+              onToggle={() => setIsActivitiesExpanded((prev) => !prev)}
+              totalCount={data.recentActivity.length}
+              visibleCount={ACTIVITY_FOLD_COUNT}
+              noun="activities"
+            />
           </View>
         ) : (
-          <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ paddingVertical: 12 }}>
+          <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[3] }}>
             No recent activity recorded.
           </Text>
         )}
@@ -560,15 +581,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 64,
+    paddingVertical: spacing[16],
   },
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   bannerMeta: {
-    marginTop: 12,
-    paddingTop: 12,
+    marginTop: spacing[3],
+    paddingTop: spacing[3],
     borderTopWidth: 1,
   },
   rowCenter: {
@@ -578,16 +599,16 @@ const styles = StyleSheet.create({
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: spacing[2.5],
   },
   kpiCard: {
     width: '48.5%',
     justifyContent: 'space-between',
   },
   kpiIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: spacing[9],
+    height: spacing[9],
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -600,37 +621,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: 4,
+    marginTop: spacing[1],
   },
   healthRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   priorityRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   countBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
+    width: spacing[8],
+    height: spacing[8],
+    borderRadius: radii.md,
+    backgroundColor: semanticColors.surface,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginRight: spacing[2.5],
   },
   stackedTrack: {
-    height: 12,
-    borderRadius: 999,
+    height: spacing[3],
+    borderRadius: radii.full,
     overflow: 'hidden',
     flexDirection: 'row',
   },
@@ -643,45 +664,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 5,
+    width: spacing[2],
+    height: spacing[2],
+    borderRadius: radii.full,
+    marginRight: spacing[1],
   },
   quickActionsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: spacing[2.5],
   },
   quickTile: {
     width: '48.3%',
-    paddingVertical: 16,
-    paddingHorizontal: 10,
-    borderRadius: 12,
+    paddingVertical: spacing[4],
+    paddingHorizontal: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   invoiceMobileCard: {
-    padding: 14,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 10,
+    gap: spacing[2.5],
   },
   invoiceTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingBottom: 10,
+    paddingBottom: spacing[2.5],
     borderBottomWidth: 1,
   },
   invoiceMetrics: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing[3],
   },
   peekNotice: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   timelineRow: {
@@ -689,11 +710,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   actDot: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: spacing[7],
+    height: spacing[7],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
+    marginTop: spacing[0.5],
   },
 });

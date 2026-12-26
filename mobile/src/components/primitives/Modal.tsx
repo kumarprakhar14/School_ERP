@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeProvider';
+import { overlays, spacing } from '@/theme/tokens';
 import { Text } from './Text';
 
 export interface ModalProps {
@@ -54,9 +55,9 @@ export function Modal({
             styles.dialog,
             {
               maxWidth,
-              backgroundColor: theme.colors.white,
+              backgroundColor: theme.semantic.surface,
               borderRadius: theme.radii.xl,
-              borderColor: theme.colors.gray[100],
+              borderColor: theme.semantic.border,
               ...theme.shadows.modal,
             },
           ]}
@@ -66,7 +67,7 @@ export function Modal({
               style={[
                 styles.header,
                 {
-                  borderBottomColor: theme.colors.gray[100],
+                  borderBottomColor: theme.semantic.borderSubtle,
                   paddingHorizontal: theme.spacing[5],
                   paddingVertical: theme.spacing[4],
                 },
@@ -83,10 +84,10 @@ export function Modal({
                 style={({ pressed }) => [
                   styles.closeBtn,
                   { borderRadius: theme.radii.md },
-                  pressed && { backgroundColor: theme.colors.gray[100] },
+                  pressed && { backgroundColor: theme.semantic.surfaceMuted },
                 ]}
               >
-                <X size={20} color={theme.colors.gray[500]} />
+                <X size={20} color={theme.semantic.textMuted} />
               </Pressable>
             </View>
           ) : null}
@@ -112,10 +113,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
+    padding: spacing[4],
   },
   backdrop: {
-    backgroundColor: 'rgba(17, 24, 39, 0.5)',
+    backgroundColor: overlays.backdrop,
   },
   dialog: {
     width: '100%',
@@ -129,6 +130,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   closeBtn: {
-    padding: 4,
+    padding: spacing[1],
   },
 });

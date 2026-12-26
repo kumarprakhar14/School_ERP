@@ -20,6 +20,7 @@ import { apis } from '@/lib/api';
 import { buildInvoiceHtml } from '@/lib/feeDocuments';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 const MONTH_NAMES = [
   'January',
@@ -121,7 +122,7 @@ export default function InvoiceDetailScreen() {
           title="Back to Fees"
           variant="secondary"
           onPress={() => router.replace('/fees')}
-          style={{ marginTop: 14 }}
+          style={{ marginTop: theme.spacing[3.5] }}
         />
       </Card>
     );
@@ -142,7 +143,7 @@ export default function InvoiceDetailScreen() {
             title="Back"
             size="sm"
             variant="secondary"
-            leftIcon={<ArrowLeft size={15} color={theme.colors.gray[700]} />}
+            leftIcon={<ArrowLeft size={15} color={theme.semantic.textSecondary} />}
             onPress={() => router.back()}
           />
           <View style={styles.toolbarRight}>
@@ -172,7 +173,7 @@ export default function InvoiceDetailScreen() {
           <View style={{ flex: 1 }}>
             <Text variant="h3">{data.school?.name || 'School Name'}</Text>
             {data.school?.settings?.contactInfo ? (
-              <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+              <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
                 {data.school.settings.contactInfo}
               </Text>
             ) : null}
@@ -185,42 +186,42 @@ export default function InvoiceDetailScreen() {
           />
         </View>
 
-        <View style={[styles.metaBlock, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
+        <View style={[styles.metaBlock, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Invoice No</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Invoice No</Text>
             <Text variant="caption" weight="bold">{data.invoiceNumber}</Text>
           </View>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Generated On</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Generated On</Text>
             <Text variant="caption" weight="semibold">
               {formatDateIST(data.createdAt || new Date().toISOString(), 'datetime')}
             </Text>
           </View>
           {data.dueDate ? (
             <View style={styles.metaRow}>
-              <Text variant="caption" color={theme.colors.gray[500]}>Due Date</Text>
+              <Text variant="caption" color={theme.semantic.textMuted}>Due Date</Text>
               <Text variant="caption" weight="bold" color={theme.colors.red[600]}>
                 {formatDateIST(data.dueDate, 'medium')}
               </Text>
             </View>
           ) : null}
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Student</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Student</Text>
             <Text variant="caption" weight="bold">
               {data.student?.name || 'N/A'} ({data.student?.erpId || 'N/A'})
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Period</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Period</Text>
             <Text variant="caption" weight="semibold">
               {MONTH_NAMES[(data.month || 1) - 1] ?? ''} {data.year}
             </Text>
           </View>
         </View>
 
-        <View style={[styles.summaryBox, { borderTopColor: theme.colors.gray[100] }]}>
+        <View style={[styles.summaryBox, { borderTopColor: theme.semantic.borderSubtle }]}>
           <View style={styles.metaRow}>
-            <Text variant="bodySmall" color={theme.colors.gray[600]}>Subtotal</Text>
+            <Text variant="bodySmall" color={theme.semantic.textSecondary}>Subtotal</Text>
             <Text variant="bodySmall" weight="bold">
               {formatINR(balance.totalPaise, { fromPaise: true, decimals: 2 })}
             </Text>
@@ -231,7 +232,7 @@ export default function InvoiceDetailScreen() {
               -{formatINR(balance.paidPaise, { fromPaise: true, decimals: 2 })}
             </Text>
           </View>
-          <View style={[styles.totalBox, { backgroundColor: theme.colors.gray[50] }]}>
+          <View style={[styles.totalBox, { backgroundColor: theme.semantic.surfaceSubtle }]}>
             <Text variant="body" weight="bold">Balance Due</Text>
             <Text variant="h3">{formatINR(balance.duePaise, { fromPaise: true, decimals: 2 })}</Text>
           </View>
@@ -246,15 +247,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 64,
+    paddingVertical: spacing[16],
   },
   errorCard: {
     alignItems: 'center',
-    paddingVertical: 28,
+    paddingVertical: spacing[7],
   },
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   toolbar: {
     flexDirection: 'row',
@@ -263,39 +264,39 @@ const styles = StyleSheet.create({
   },
   toolbarRight: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   docHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: spacing[2.5],
   },
   metaBlock: {
-    padding: 14,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 8,
-    marginTop: 16,
+    gap: spacing[2],
+    marginTop: spacing[4],
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   summaryBox: {
-    marginTop: 16,
-    paddingTop: 14,
+    marginTop: spacing[4],
+    paddingTop: spacing[3.5],
     borderTopWidth: 1,
-    gap: 8,
+    gap: spacing[2],
   },
   totalBox: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
-    marginTop: 4,
+    padding: spacing[3],
+    borderRadius: radii.lg,
+    marginTop: spacing[1],
   },
 });

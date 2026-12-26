@@ -44,9 +44,20 @@ describe('mobile design tokens and navigation config', () => {
     expect(css.toLowerCase()).toContain(`--color-brand-chakra-blue: ${designTokens.colors.brand.chakraBlue.toLowerCase()};`);
     expect(css.toLowerCase()).toContain(`--color-brand-upi: ${designTokens.colors.brand.upi.toLowerCase()};`);
     expect(css.toLowerCase()).toContain(`--color-auth-accent: ${designTokens.colors.auth.accent.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-canvas: ${designTokens.colors.warm.canvas.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-rail: ${designTokens.colors.warm.rail.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-ink: ${designTokens.colors.warm.ink.toLowerCase()};`);
+    expect(css.toLowerCase()).toContain(`--color-hairline: ${designTokens.colors.warm.hairline.toLowerCase()};`);
     expect(css.toLowerCase()).toContain(`--color-gray-900: ${designTokens.colors.gray[900].toLowerCase()};`);
     expect(css).toContain(`--shadow-card: ${designTokens.cssShadows.card};`);
+    expect(css).toContain(`--shadow-surface: ${designTokens.cssShadows.surface};`);
+    expect(css).toContain(`--shadow-elevated: ${designTokens.cssShadows.elevated};`);
+    expect(css).toContain(`--shadow-popover: ${designTokens.cssShadows.popover};`);
     expect(css).toContain(`--tracking-brand: ${designTokens.typography.tracking.brand};`);
+    expect(css).toContain(`--tracking-brand-compact: ${designTokens.typography.tracking.brandCompact};`);
+    expect(css).toContain(`--tracking-hero-h1: ${designTokens.typography.tracking.heroH1};`);
+    expect(css).toContain(`--tracking-hero-card: ${designTokens.typography.tracking.heroCard};`);
+    expect(tokens.radii.authCard).toBe(22);
   });
 
   it('computes full 50..950 shade scale for school theme switching', () => {

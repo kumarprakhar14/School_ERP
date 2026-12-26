@@ -68,8 +68,8 @@ export function Select<T extends string = string>({
         style={[
           styles.trigger,
           {
-            backgroundColor: theme.colors.white,
-            borderColor: error ? theme.colors.red[500] : theme.colors.gray[200],
+            backgroundColor: theme.semantic.surface,
+            borderColor: error ? theme.colors.red[500] : theme.semantic.border,
             borderRadius: theme.radii.lg,
             paddingHorizontal: theme.spacing[3.5],
           },
@@ -78,13 +78,13 @@ export function Select<T extends string = string>({
       >
         <Text
           variant="bodySmall"
-          color={selectedOption ? theme.colors.gray[900] : theme.colors.gray[400]}
+          color={selectedOption ? theme.semantic.textPrimary : theme.semantic.textSubtle}
           numberOfLines={1}
           style={{ flex: 1 }}
         >
           {selectedOption ? selectedOption.label : placeholder}
         </Text>
-        <ChevronDown size={18} color={theme.colors.gray[400]} />
+        <ChevronDown size={18} color={theme.semantic.textSubtle} />
       </Pressable>
 
       {error ? (
@@ -104,7 +104,7 @@ export function Select<T extends string = string>({
             placeholder="Search..."
             value={query}
             onChangeText={setQuery}
-            leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+            leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
             containerStyle={{ marginBottom: theme.spacing[3] }}
           />
         ) : null}
@@ -133,7 +133,7 @@ export function Select<T extends string = string>({
                       backgroundColor: isSelected
                         ? theme.blue[50]
                         : pressed
-                          ? theme.colors.gray[50]
+                          ? theme.semantic.surfaceSubtle
                           : 'transparent',
                     },
                   ]}
@@ -142,7 +142,7 @@ export function Select<T extends string = string>({
                     <Text
                       variant="bodySmall"
                       weight={isSelected ? 'semibold' : 'medium'}
-                      color={isSelected ? theme.blue[700] : theme.colors.gray[900]}
+                      color={isSelected ? theme.blue[700] : theme.semantic.textPrimary}
                     >
                       {item.label}
                     </Text>

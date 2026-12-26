@@ -32,6 +32,7 @@ import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { apiClient, useAuthStore } from '@/lib/auth';
 import { useNetworkMonitor } from '@/lib/networkStatus';
 import { useTheme } from '@/theme/ThemeProvider';
+import { colors, layout, overlays, radii, semanticColors, spacing, typography } from '@/theme/tokens';
 import { ROLE_NAV_ITEMS } from './NavConfig';
 
 interface NotificationSummary {
@@ -218,16 +219,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: theme.colors.gray[50] }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.root, { backgroundColor: theme.semantic.background }]} edges={['top', 'bottom']}>
       {/* Top Navbar */}
       <View
         style={[
           styles.navbar,
           {
-            backgroundColor: theme.colors.white,
-            borderBottomColor: theme.colors.gray[200],
+            backgroundColor: theme.semantic.surface,
+            borderBottomColor: theme.semantic.border,
             paddingHorizontal: theme.spacing[4],
-            ...theme.shadows.sm,
+            ...theme.shadows.surface,
           },
         ]}
       >
@@ -240,10 +241,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             style={({ pressed }) => [
               styles.iconButton,
               { borderRadius: theme.radii.md },
-              pressed && { backgroundColor: theme.colors.gray[100] },
+              pressed && { backgroundColor: theme.semantic.surfaceMuted },
             ]}
           >
-            <Menu size={22} color={theme.colors.gray[700]} />
+            <Menu size={22} color={theme.semantic.textSecondary} />
           </Pressable>
 
           <Pressable
@@ -253,15 +254,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             style={[
               styles.searchPill,
               {
-                backgroundColor: theme.colors.gray[50],
-                borderColor: theme.colors.gray[200],
+                backgroundColor: theme.semantic.surfaceSubtle,
+                borderColor: theme.semantic.border,
                 borderRadius: theme.radii.lg,
                 paddingHorizontal: theme.spacing[3],
               },
             ]}
           >
-            <Search size={16} color={theme.colors.gray[400]} />
-            <Text variant="caption" color={theme.colors.gray[400]} numberOfLines={1} style={{ marginLeft: 8, flex: 1 }}>
+            <Search size={16} color={theme.semantic.textSubtle} />
+            <Text variant="caption" color={theme.semantic.textSubtle} numberOfLines={1} style={{ marginLeft: theme.spacing[2], flex: 1 }}>
               Search names, ERP ID...
             </Text>
           </Pressable>
@@ -276,10 +277,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             style={({ pressed }) => [
               styles.iconButton,
               { borderRadius: theme.radii.full },
-              pressed && { backgroundColor: theme.colors.gray[100] },
+              pressed && { backgroundColor: theme.semantic.surfaceMuted },
             ]}
           >
-            <Bell size={20} color={theme.colors.gray[600]} />
+            <Bell size={20} color={theme.semantic.textSecondary} />
             {unreadCount > 0 ? (
               <View style={[styles.unreadBadge, { backgroundColor: theme.colors.red[500] }]}>
                 <Text style={styles.unreadText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
@@ -295,7 +296,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               styles.profileTrigger,
               {
                 borderRadius: theme.radii.full,
-                backgroundColor: pressed ? theme.colors.gray[100] : 'transparent',
+                backgroundColor: pressed ? theme.semantic.surfaceMuted : theme.colors.transparent,
               },
             ]}
           >
@@ -314,7 +315,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <UserIcon size={16} color={theme.blue[600]} />
               )}
             </View>
-            <ChevronDown size={16} color={theme.colors.gray[400]} />
+            <ChevronDown size={16} color={theme.semantic.textSubtle} />
           </Pressable>
         </View>
       </View>
@@ -340,9 +341,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               styles.drawerPanel,
               {
                 transform: [{ translateX: slideAnim }],
-                backgroundColor: theme.colors.white,
-                borderRightColor: theme.colors.gray[200],
-                paddingTop: Platform.OS === 'android' ? 32 : 16,
+                backgroundColor: theme.semantic.rail,
+                borderRightColor: theme.semantic.border,
+                paddingTop: Platform.OS === 'android' ? theme.spacing[8] : theme.spacing[4],
               },
             ]}
           >
@@ -352,7 +353,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 styles.drawerHeader,
                 {
                   backgroundColor: theme.blue[50],
-                  borderBottomColor: theme.colors.gray[100],
+                  borderBottomColor: theme.semantic.border,
                 },
               ]}
             >
@@ -377,7 +378,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           { backgroundColor: theme.blue[600], borderRadius: theme.radii.md },
                         ]}
                       >
-                        <Text weight="bold" color={theme.colors.white} style={{ fontSize: 16 }}>
+                        <Text weight="bold" color={theme.colors.white} style={{ fontSize: theme.typography.sizes.base }}>
                           {user?.schoolName ? user.schoolName.charAt(0).toUpperCase() : 'S'}
                         </Text>
                       </View>
@@ -385,7 +386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Text
                       variant="label"
                       numberOfLines={1}
-                      style={{ marginLeft: 10, flex: 1 }}
+                      style={{ marginLeft: theme.spacing[2.5], flex: 1 }}
                     >
                       {user?.schoolName || 'SchoolChakra'}
                     </Text>
@@ -393,12 +394,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </View>
               <Pressable onPress={() => setDrawerOpen(false)} hitSlop={8}>
-                <X size={20} color={theme.colors.gray[500]} />
+                <X size={20} color={theme.semantic.textMuted} />
               </Pressable>
             </View>
 
             {/* Drawer Nav Links */}
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.spacing[4], gap: 6 }}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[1.5] }}>
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive =
@@ -419,10 +420,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {
                         borderRadius: theme.radii.lg,
                         backgroundColor: isActive
-                          ? theme.blue[50]
+                          ? theme.semantic.surface
                           : pressed
-                            ? theme.colors.gray[50]
-                            : 'transparent',
+                            ? theme.semantic.surfaceMuted
+                            : theme.colors.transparent,
+                        ...(isActive ? theme.shadows.surface : null),
                       },
                     ]}
                   >
@@ -436,13 +438,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ) : null}
                     <Icon
                       size={20}
-                      color={isActive ? theme.blue[600] : theme.colors.gray[500]}
-                      style={{ marginRight: 12 }}
+                      color={isActive ? theme.blue[600] : theme.semantic.textMuted}
+                      style={{ marginRight: theme.spacing[3] }}
                     />
                     <Text
                       variant="bodySmall"
                       weight={isActive ? 'semibold' : 'medium'}
-                      color={isActive ? theme.blue[700] : theme.colors.gray[600]}
+                      color={isActive ? theme.blue[700] : theme.semantic.textSecondary}
                     >
                       {item.label}
                     </Text>
@@ -456,7 +458,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               style={[
                 styles.drawerFooter,
                 {
-                  borderTopColor: theme.colors.gray[100],
+                  borderTopColor: theme.semantic.border,
                   padding: theme.spacing[4],
                   gap: theme.spacing[3],
                 },
@@ -473,13 +475,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   },
                 ]}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing[1] }}>
                   <Bug size={13} color={theme.blue[800]} />
                   <Text
                     variant="caption"
                     weight="semibold"
                     color={theme.blue[800]}
-                    style={{ marginLeft: 4 }}
+                    style={{ marginLeft: theme.spacing[1] }}
                   >
                     Found a bug?
                   </Text>
@@ -487,7 +489,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Text
                   variant="caption"
                   color={theme.blue[600]}
-                  style={{ fontSize: 11, marginBottom: theme.spacing[2.5] }}
+                  style={{ fontSize: theme.typography.sizes['2xs'], marginBottom: theme.spacing[2.5] }}
                 >
                   Help us improve the app by reporting any issues.
                 </Text>
@@ -499,7 +501,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   style={[
                     styles.bugButton,
                     {
-                      backgroundColor: theme.colors.white,
+                      backgroundColor: theme.semantic.surface,
                       borderColor: theme.blue[100],
                       borderRadius: theme.radii.md,
                     },
@@ -516,14 +518,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 style={[
                   styles.guideButton,
                   {
-                    backgroundColor: theme.colors.gray[50],
-                    borderColor: theme.colors.gray[200],
+                    backgroundColor: theme.semantic.surface,
+                    borderColor: theme.semantic.border,
                     borderRadius: theme.radii.lg,
                   },
                 ]}
               >
-                <BookOpen size={16} color={theme.colors.gray[500]} />
-                <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]} style={{ marginLeft: 8 }}>
+                <BookOpen size={16} color={theme.semantic.textMuted} />
+                <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary} style={{ marginLeft: theme.spacing[2] }}>
                   User Guide
                 </Text>
               </Pressable>
@@ -545,8 +547,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             }
             style={styles.menuRow}
           >
-            <UserIcon size={18} color={theme.colors.gray[500]} />
-            <Text variant="bodySmall" weight="medium" style={{ marginLeft: 12 }}>
+            <UserIcon size={18} color={theme.semantic.textMuted} />
+            <Text variant="bodySmall" weight="medium" style={{ marginLeft: theme.spacing[3] }}>
               My Profile
             </Text>
           </Pressable>
@@ -556,8 +558,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onPress={() => navigateTo('/admin/settings')}
               style={styles.menuRow}
             >
-              <Settings size={18} color={theme.colors.gray[500]} />
-              <Text variant="bodySmall" weight="medium" style={{ marginLeft: 12 }}>
+              <Settings size={18} color={theme.semantic.textMuted} />
+              <Text variant="bodySmall" weight="medium" style={{ marginLeft: theme.spacing[3] }}>
                 School Settings
               </Text>
             </Pressable>
@@ -567,13 +569,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onPress={() => navigateTo('/notifications')}
             style={styles.menuRow}
           >
-            <Bell size={18} color={theme.colors.gray[500]} />
-            <Text variant="bodySmall" weight="medium" style={{ marginLeft: 12 }}>
+            <Bell size={18} color={theme.semantic.textMuted} />
+            <Text variant="bodySmall" weight="medium" style={{ marginLeft: theme.spacing[3] }}>
               Notification History
             </Text>
           </Pressable>
 
-          <View style={{ height: 1, backgroundColor: theme.colors.gray[100], marginVertical: 4 }} />
+          <View style={{ height: 1, backgroundColor: theme.semantic.borderSubtle, marginVertical: theme.spacing[1] }} />
 
           <Pressable
             onPress={() => {
@@ -583,7 +585,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             style={styles.menuRow}
           >
             <LogOut size={18} color={theme.colors.red[600]} />
-            <Text variant="bodySmall" weight="semibold" color={theme.colors.red[600]} style={{ marginLeft: 12 }}>
+            <Text variant="bodySmall" weight="semibold" color={theme.colors.red[600]} style={{ marginLeft: theme.spacing[3] }}>
               Log out
             </Text>
           </Pressable>
@@ -599,7 +601,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {notifications.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: theme.spacing[6] }}>
-            <Bell size={32} color={theme.colors.gray[300]} />
+            <Bell size={32} color={theme.semantic.textSubtle} />
             <Text variant="bodySmall" style={{ marginTop: theme.spacing[2] }}>
               No notifications yet.
             </Text>
@@ -615,9 +617,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 style={[
                   styles.notifRow,
                   {
-                    borderColor: theme.colors.gray[100],
+                    borderColor: theme.semantic.border,
                     borderRadius: theme.radii.lg,
-                    backgroundColor: !n.isRead ? theme.blue[50] : theme.colors.white,
+                    backgroundColor: !n.isRead ? theme.blue[50] : theme.semantic.surface,
                     padding: theme.spacing[3],
                   },
                 ]}
@@ -625,10 +627,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Text variant="label" numberOfLines={1}>
                   {n.title}
                 </Text>
-                <Text variant="caption" numberOfLines={2} style={{ marginTop: 2 }}>
+                <Text variant="caption" numberOfLines={2} style={{ marginTop: theme.spacing[0.5] }}>
                   {n.body}
                 </Text>
-                <Text variant="overline" style={{ marginTop: 6 }}>
+                <Text variant="overline" style={{ marginTop: theme.spacing[1.5] }}>
                   {formatRelativeTime(n.createdAt)}
                 </Text>
               </Pressable>
@@ -658,7 +660,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             styles.searchInputWrap,
             {
               borderColor: theme.blue[300],
-              backgroundColor: theme.colors.gray[50],
+              backgroundColor: theme.semantic.surfaceSubtle,
               borderRadius: theme.radii.lg,
               paddingHorizontal: theme.spacing[3],
             },
@@ -670,12 +672,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             value={searchQuery}
             onChangeText={handleSearchChange}
             placeholder="Type at least 3 characters..."
-            placeholderTextColor={theme.colors.gray[400]}
-            style={[styles.searchInput, { color: theme.colors.gray[900] }]}
+            placeholderTextColor={theme.semantic.textSubtle}
+            style={[styles.searchInput, { color: theme.semantic.textPrimary }]}
           />
           {searchQuery ? (
             <Pressable onPress={() => handleSearchChange('')}>
-              <X size={16} color={theme.colors.gray[400]} />
+              <X size={16} color={theme.semantic.textSubtle} />
             </Pressable>
           ) : null}
         </View>
@@ -744,7 +746,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   navbar: {
-    height: 60,
+    height: layout.navbarHeight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -754,17 +756,17 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginRight: 12,
+    gap: spacing[2.5],
+    marginRight: spacing[3],
   },
   navRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   iconButton: {
-    width: 40,
-    height: 40,
+    width: spacing[10],
+    height: spacing[10],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -777,30 +779,30 @@ const styles = StyleSheet.create({
   },
   unreadBadge: {
     position: 'absolute',
-    top: 4,
-    right: 4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    top: spacing[1],
+    right: spacing[1],
+    minWidth: spacing[4],
+    height: spacing[4],
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: spacing[0.5],
   },
   unreadText: {
-    color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '700',
+    color: colors.white,
+    fontSize: typography.sizes['2xs'],
+    fontWeight: typography.weights.bold,
   },
   profileTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 4,
-    gap: 4,
+    padding: spacing[1],
+    gap: spacing[1],
   },
   avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: spacing[8],
+    height: spacing[8],
+    borderRadius: radii.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -818,7 +820,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   drawerBackdrop: {
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: overlays.drawerBackdrop,
   },
   drawerPanel: {
     width: 280,
@@ -826,8 +828,8 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
   },
   drawerHeader: {
-    height: 64,
-    paddingHorizontal: 18,
+    height: layout.navbarHeight,
+    paddingHorizontal: spacing[4.5],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -837,35 +839,35 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 8,
+    marginRight: spacing[2],
   },
   schoolLogo: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: spacing[8],
+    height: spacing[8],
+    borderRadius: radii.md,
   },
   schoolInitial: {
-    width: 32,
-    height: 32,
+    width: spacing[8],
+    height: spacing[8],
     alignItems: 'center',
     justifyContent: 'center',
   },
   drawerItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 11,
-    paddingHorizontal: 14,
+    paddingVertical: spacing[2.5],
+    paddingHorizontal: spacing[3.5],
     position: 'relative',
     overflow: 'hidden',
   },
   activeIndicator: {
     position: 'absolute',
     left: 0,
-    top: 4,
-    bottom: 4,
-    width: 4,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
+    top: spacing[1],
+    bottom: spacing[1],
+    width: spacing[1],
+    borderTopRightRadius: radii.xs,
+    borderBottomRightRadius: radii.xs,
   },
   drawerFooter: {
     borderTopWidth: 1,
@@ -874,7 +876,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   bugButton: {
-    paddingVertical: 7,
+    paddingVertical: spacing[1.5],
     alignItems: 'center',
     borderWidth: 1,
   },
@@ -882,14 +884,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: spacing[2.5],
     borderWidth: 1,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingVertical: spacing[2.5],
+    paddingHorizontal: spacing[1],
   },
   notifRow: {
     borderWidth: 1,
@@ -898,15 +900,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    height: 44,
+    height: spacing[11],
   },
   searchInput: {
     flex: 1,
-    marginLeft: 8,
-    fontSize: 14,
+    marginLeft: spacing[2],
+    fontSize: typography.sizes.sm,
   },
   searchResultRow: {
-    backgroundColor: '#f9fafb',
-    marginBottom: 4,
+    backgroundColor: semanticColors.surfaceSubtle,
+    marginBottom: spacing[1],
   },
 });

@@ -32,7 +32,7 @@ export function ConfirmDialog({
 
   return (
     <Modal visible={isOpen} onClose={onCancel} title={title} maxWidth={400} scrollable={false}>
-      <Text variant="bodySmall" color={theme.colors.gray[600]} style={{ marginBottom: theme.spacing[5] }}>
+      <Text variant="bodySmall" color={theme.semantic.textSecondary} style={{ marginBottom: theme.spacing[5] }}>
         {message}
       </Text>
 

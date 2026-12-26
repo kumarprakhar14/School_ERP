@@ -24,9 +24,13 @@ import {
   Select,
   Text,
 } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const PLAN_FEATURE_FOLD_COUNT = 8;
 
 export default function PlanFeaturesScreen() {
   const { planId } = useLocalSearchParams<{ planId: string }>();
@@ -38,6 +42,7 @@ export default function PlanFeaturesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isPlanFeaturesExpanded, setIsPlanFeaturesExpanded] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [featureId, setFeatureId] = useState('');
@@ -198,7 +203,7 @@ export default function PlanFeaturesScreen() {
             title="Back to Plans"
             variant="secondary"
             onPress={() => router.back()}
-            style={{ marginTop: 12 }}
+            style={{ marginTop: theme.spacing[3] }}
           />
         </Card>
       </View>
@@ -230,7 +235,7 @@ export default function PlanFeaturesScreen() {
             title="Back to Plans"
             size="sm"
             variant="secondary"
-            leftIcon={<ArrowLeft size={15} color={theme.colors.gray[700]} />}
+            leftIcon={<ArrowLeft size={15} color={theme.semantic.textSecondary} />}
             onPress={() => router.back()}
           />
         </View>
@@ -241,7 +246,7 @@ export default function PlanFeaturesScreen() {
               <Text variant="h2">{plan.name} Features</Text>
               {plan.badge ? <Badge label={plan.badge} variant="brand" /> : null}
             </View>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Configure limits and toggle features for this plan
             </Text>
           </View>
@@ -254,70 +259,82 @@ export default function PlanFeaturesScreen() {
         </View>
 
         {planFeatures.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <Text variant="bodySmall" color={theme.semantic.textMuted}>
               No features mapped to this plan yet.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 10 }}>
-            {planFeatures.map((pf) => (
-              <Card key={pf.id}>
-                <View style={styles.headerRow}>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.titleRow}>
-                      <Text variant="h4">{pf.feature.name}</Text>
-                      {pf.feature.isCore ? (
-                        <ShieldAlert size={15} color={theme.colors.indigo[600]} />
-                      ) : null}
+          <View>
+            <View style={{ gap: theme.spacing[2.5] }}>
+              {(isPlanFeaturesExpanded
+                ? planFeatures
+                : planFeatures.slice(0, PLAN_FEATURE_FOLD_COUNT)
+              ).map((pf) => (
+                <Card key={pf.id}>
+                  <View style={styles.headerRow}>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.titleRow}>
+                        <Text variant="h4">{pf.feature.name}</Text>
+                        {pf.feature.isCore ? (
+                          <ShieldAlert size={15} color={theme.colors.indigo[600]} />
+                        ) : null}
+                      </View>
+                      <Text variant="caption" color={theme.semantic.textMuted}>
+                        {pf.feature.key}
+                      </Text>
                     </View>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
-                      {pf.feature.key}
-                    </Text>
-                  </View>
 
-                  <Pressable
-                    onPress={() => void handleToggle(pf)}
-                    disabled={Boolean(pf.feature.isCore)}
-                    style={{ opacity: pf.feature.isCore ? 0.7 : 1 }}
-                  >
-                    <Badge
-                      label={pf.isEnabled ? 'Enabled' : 'Disabled'}
-                      variant={pf.isEnabled ? 'success' : 'neutral'}
-                    />
-                  </Pressable>
-                </View>
-
-                <View style={[styles.footerRow, { borderTopColor: theme.colors.gray[100] }]}>
-                  <Text variant="caption" weight="semibold" color={theme.colors.gray[600]}>
-                    {pf.limitValue !== null && pf.limitValue !== undefined
-                      ? `Limit: ${pf.limitValue} ${pf.limitUnit || 'UNITS'}`
-                      : 'Limit: Unlimited'}
-                  </Text>
-                  <View style={styles.iconActions}>
                     <Pressable
-                      onPress={() => openModal(pf)}
-                      style={[styles.miniBtn, { backgroundColor: theme.blue[50] }]}
-                    >
-                      <Edit2 size={15} color={theme.blue[600]} />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => setDeleteTarget(pf)}
+                      onPress={() => void handleToggle(pf)}
                       disabled={Boolean(pf.feature.isCore)}
-                      style={[
-                        styles.miniBtn,
-                        {
-                          backgroundColor: theme.colors.red[50],
-                          opacity: pf.feature.isCore ? 0.4 : 1,
-                        },
-                      ]}
+                      style={{ opacity: pf.feature.isCore ? 0.7 : 1 }}
                     >
-                      <Trash2 size={15} color={theme.colors.red[600]} />
+                      <Badge
+                        label={pf.isEnabled ? 'Enabled' : 'Disabled'}
+                        variant={pf.isEnabled ? 'success' : 'neutral'}
+                      />
                     </Pressable>
                   </View>
-                </View>
-              </Card>
-            ))}
+
+                  <View style={[styles.footerRow, { borderTopColor: theme.semantic.borderSubtle }]}>
+                    <Text variant="caption" weight="semibold" color={theme.semantic.textSecondary}>
+                      {pf.limitValue !== null && pf.limitValue !== undefined
+                        ? `Limit: ${pf.limitValue} ${pf.limitUnit || 'UNITS'}`
+                        : 'Limit: Unlimited'}
+                    </Text>
+                    <View style={styles.iconActions}>
+                      <Pressable
+                        onPress={() => openModal(pf)}
+                        style={[styles.miniBtn, { backgroundColor: theme.blue[50] }]}
+                      >
+                        <Edit2 size={15} color={theme.blue[600]} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setDeleteTarget(pf)}
+                        disabled={Boolean(pf.feature.isCore)}
+                        style={[
+                          styles.miniBtn,
+                          {
+                            backgroundColor: theme.colors.red[50],
+                            opacity: pf.feature.isCore ? 0.4 : 1,
+                          },
+                        ]}
+                      >
+                        <Trash2 size={15} color={theme.colors.red[600]} />
+                      </Pressable>
+                    </View>
+                  </View>
+                </Card>
+              ))}
+            </View>
+            <FoldToggle
+              isExpanded={isPlanFeaturesExpanded}
+              onToggle={() => setIsPlanFeaturesExpanded((prev) => !prev)}
+              totalCount={planFeatures.length}
+              visibleCount={PLAN_FEATURE_FOLD_COUNT}
+              noun="plan features"
+            />
           </View>
         )}
       </ScrollView>
@@ -328,7 +345,7 @@ export default function PlanFeaturesScreen() {
         title="Map Feature"
         maxWidth={430}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Select
             label="Select Feature"
             placeholder="-- Choose Feature --"
@@ -367,8 +384,8 @@ export default function PlanFeaturesScreen() {
             style={[
               styles.toggleBox,
               {
-                borderColor: isEnabled ? theme.blue[300] : theme.colors.gray[200],
-                backgroundColor: isEnabled ? theme.blue[50] : theme.colors.gray[50],
+                borderColor: isEnabled ? theme.blue[300] : theme.semantic.border,
+                backgroundColor: isEnabled ? theme.blue[50] : theme.semantic.surfaceSubtle,
               },
             ]}
           >
@@ -410,9 +427,9 @@ export default function PlanFeaturesScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   center: {
     flex: 1,
@@ -426,12 +443,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
     flexWrap: 'wrap',
   },
   footerRow: {
@@ -439,32 +456,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 10,
-    marginTop: 12,
+    paddingTop: spacing[2.5],
+    marginTop: spacing[3],
   },
   iconActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   miniBtn: {
-    padding: 8,
-    borderRadius: 8,
+    padding: spacing[2],
+    borderRadius: radii.md,
   },
   twoCol: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   toggleBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

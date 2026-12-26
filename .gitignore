@@ -34,8 +34,7 @@ google-services.json
 GoogleService-Info.plist
 
 # Editor / OS
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea/
 .DS_Store
 *.sw?

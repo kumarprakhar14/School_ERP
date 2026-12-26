@@ -9,6 +9,7 @@ import { ReportFilterBar } from '@/components/reports/ReportFilterBar';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, semanticColors, spacing } from '@/theme/tokens';
 
 export default function ReportsScreen() {
   const theme = useTheme();
@@ -30,10 +31,10 @@ export default function ReportsScreen() {
         <View style={[styles.deniedCircle, { backgroundColor: theme.colors.red[50] }]}>
           <AlertTriangle size={28} color={theme.colors.red[500]} />
         </View>
-        <Text variant="h3" align="center" style={{ marginTop: 12 }}>
+        <Text variant="h3" align="center" style={{ marginTop: theme.spacing[3] }}>
           Access Denied
         </Text>
-        <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ marginTop: 6 }}>
+        <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[1.5] }}>
           You do not have permission to view reports.
         </Text>
       </Card>
@@ -51,13 +52,13 @@ export default function ReportsScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <Text variant="h2">Reports &amp; Insights</Text>
-          <Text variant="caption" color={theme.colors.gray[500]}>
+          <Text variant="caption" color={theme.semantic.textMuted}>
             Analyze school performance and financials
           </Text>
         </View>
       </View>
 
-      <View style={[styles.tabsWrap, { backgroundColor: theme.colors.gray[100] }]}>
+      <View style={[styles.tabsWrap, { backgroundColor: theme.semantic.surfaceMuted }]}>
         {user.role === 'ADMIN' ? (
           <Pressable
             onPress={() => setTabOverride('attendance')}
@@ -66,7 +67,7 @@ export default function ReportsScreen() {
             <Text
               variant="bodySmall"
               weight="bold"
-              color={activeTab === 'attendance' ? theme.blue[700] : theme.colors.gray[500]}
+              color={activeTab === 'attendance' ? theme.blue[700] : theme.semantic.textMuted}
             >
               Attendance Insights
             </Text>
@@ -80,7 +81,7 @@ export default function ReportsScreen() {
           <Text
             variant="bodySmall"
             weight="bold"
-            color={activeTab === 'fees' ? theme.blue[700] : theme.colors.gray[500]}
+            color={activeTab === 'fees' ? theme.blue[700] : theme.semantic.textMuted}
           >
             Fee Insights
           </Text>
@@ -100,46 +101,46 @@ export default function ReportsScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: spacing[7],
+    gap: spacing[4],
   },
   deniedCard: {
     alignItems: 'center',
-    paddingVertical: 36,
+    paddingVertical: spacing[9],
   },
   deniedCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: spacing[14],
+    height: spacing[14],
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabsWrap: {
     flexDirection: 'row',
-    padding: 4,
-    borderRadius: 12,
-    gap: 4,
+    padding: spacing[1],
+    borderRadius: radii.lg,
+    gap: spacing[1],
   },
   tabPill: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 9,
-    borderRadius: 9,
+    paddingVertical: spacing[2],
+    borderRadius: radii.md,
   },
   tabPillActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: semanticColors.surface,
   },
 });

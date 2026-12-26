@@ -23,6 +23,7 @@ import {
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 export default function SubscriptionPlansScreen() {
   const theme = useTheme();
@@ -211,7 +212,7 @@ export default function SubscriptionPlansScreen() {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text variant="h2">Subscription Plans</Text>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Manage base plans and their pricing intervals
             </Text>
           </View>
@@ -228,19 +229,19 @@ export default function SubscriptionPlansScreen() {
             <ActivityIndicator size="large" color={theme.blue[600]} />
           </View>
         ) : plans.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <Text variant="bodySmall" color={theme.colors.gray[500]}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <Text variant="bodySmall" color={theme.semantic.textMuted}>
               No subscription plans found.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: theme.spacing[3.5] }}>
             {plans.map((plan) => (
               <Card
                 key={plan.id}
                 style={{
                   borderColor:
-                    plan.isActive === false ? theme.colors.red[200] : theme.colors.gray[200],
+                    plan.isActive === false ? theme.colors.red[200] : theme.semantic.border,
                 }}
               >
                 <View style={styles.planTop}>
@@ -251,7 +252,7 @@ export default function SubscriptionPlansScreen() {
                       {plan.isPublic === false ? <Badge label="Hidden" variant="neutral" /> : null}
                       {plan.badge ? <Badge label={plan.badge} variant="brand" /> : null}
                     </View>
-                    <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 4 }}>
+                    <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
                       {plan.description || 'No description'}
                     </Text>
                   </View>
@@ -272,7 +273,15 @@ export default function SubscriptionPlansScreen() {
                   </View>
                 </View>
 
-                <View style={[styles.pricingSection, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
+                <View
+                  style={[
+                    styles.pricingSection,
+                    {
+                      backgroundColor: theme.semantic.surfaceSubtle,
+                      borderColor: theme.semantic.borderSubtle,
+                    },
+                  ]}
+                >
                   <View style={styles.pricingHeader}>
                     <Text variant="label">Pricing Tiers</Text>
                     <Button
@@ -290,18 +299,24 @@ export default function SubscriptionPlansScreen() {
                   </View>
 
                   {!plan.pricing || plan.pricing.length === 0 ? (
-                    <Text variant="caption" color={theme.colors.gray[400]}>
+                    <Text variant="caption" color={theme.semantic.textSubtle}>
                       No pricing added yet
                     </Text>
                   ) : (
-                    <View style={{ gap: 8 }}>
+                    <View style={{ gap: theme.spacing[2] }}>
                       {plan.pricing.map((tier) => (
                         <View
                           key={tier.id}
-                          style={[styles.tierRow, { borderColor: theme.colors.gray[200], backgroundColor: theme.colors.white }]}
+                          style={[
+                            styles.tierRow,
+                            {
+                              borderColor: theme.semantic.border,
+                              backgroundColor: theme.semantic.surface,
+                            },
+                          ]}
                         >
                           <View style={styles.tierLeft}>
-                            <Tag size={14} color={theme.colors.gray[400]} />
+                            <Tag size={14} color={theme.semantic.textSubtle} />
                             <Text variant="bodySmall" weight="semibold">
                               {tier.interval}
                             </Text>
@@ -333,7 +348,7 @@ export default function SubscriptionPlansScreen() {
                   onPress={() =>
                     router.push(`/super-admin/plans/${plan.id}/features` as never)
                   }
-                  style={{ marginTop: 12 }}
+                  style={{ marginTop: theme.spacing[3] }}
                   fullWidth
                 />
               </Card>
@@ -349,7 +364,7 @@ export default function SubscriptionPlansScreen() {
         title={editingPlan ? 'Edit Plan' : 'Create Plan'}
         maxWidth={440}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Input label="Name" required value={planName} onChangeText={setPlanName} />
           <Input
             label="Description"
@@ -389,15 +404,15 @@ export default function SubscriptionPlansScreen() {
                 style={[
                   styles.flagChip,
                   {
-                    backgroundColor: item.val ? theme.blue[50] : theme.colors.gray[50],
-                    borderColor: item.val ? theme.blue[500] : theme.colors.gray[200],
+                    backgroundColor: item.val ? theme.blue[50] : theme.semantic.surfaceSubtle,
+                    borderColor: item.val ? theme.blue[500] : theme.semantic.border,
                   },
                 ]}
               >
                 <Text
                   variant="caption"
                   weight="semibold"
-                  color={item.val ? theme.blue[700] : theme.colors.gray[600]}
+                  color={item.val ? theme.blue[700] : theme.semantic.textSecondary}
                 >
                   {item.label}: {item.val ? 'Yes' : 'No'}
                 </Text>
@@ -429,7 +444,7 @@ export default function SubscriptionPlansScreen() {
         title={`Add Pricing to ${pricingModalPlan?.name ?? ''}`}
         maxWidth={400}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <Select
             label="Interval"
             value={interval}
@@ -503,46 +518,46 @@ export default function SubscriptionPlansScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: spacing[3],
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   planTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   badgesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing[1.5],
   },
   iconActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing[2],
   },
   miniBtn: {
-    padding: 8,
-    borderRadius: 8,
+    padding: spacing[2],
+    borderRadius: radii.md,
   },
   pricingSection: {
-    marginTop: 14,
-    padding: 12,
-    borderRadius: 12,
+    marginTop: spacing[3.5],
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 10,
+    gap: spacing[2.5],
   },
   pricingHeader: {
     flexDirection: 'row',
@@ -553,39 +568,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    borderRadius: 10,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[2.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   tierLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   tierRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing[3],
   },
   twoCol: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   togglesWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing[2],
   },
   flagChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[2],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

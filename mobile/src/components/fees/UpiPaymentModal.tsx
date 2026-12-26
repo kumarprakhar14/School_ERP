@@ -19,6 +19,7 @@ import { Button, Input, Modal, Text } from '@/components/primitives';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { pdfTokens, radii, semanticColors, spacing } from '@/theme/tokens';
 
 export interface UpiPaymentModalProps {
   invoiceId: string;
@@ -128,7 +129,7 @@ export function UpiPaymentModal({
           <ActivityIndicator size="large" color={theme.colors.emerald[600]} />
         </View>
       ) : step === 1 && qrData ? (
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <View
             style={[
               styles.infoBanner,
@@ -141,7 +142,7 @@ export function UpiPaymentModal({
             <Text variant="bodySmall" weight="bold" color={theme.colors.emerald[700]} align="center">
               Pay securely using any UPI app on your device
             </Text>
-            <Text variant="caption" color={theme.colors.emerald[700]} align="center" style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.colors.emerald[700]} align="center" style={{ marginTop: theme.spacing[0.5] }}>
               Amount and details are pre-filled.
             </Text>
           </View>
@@ -150,52 +151,72 @@ export function UpiPaymentModal({
             title="Pay Now with UPI App"
             onPress={handleLaunchUpiApp}
             leftIcon={<QrCode size={18} color={theme.colors.white} />}
-            style={{ backgroundColor: '#00A15D' }}
+            style={{ backgroundColor: theme.colors.brand.upi }}
             fullWidth
           />
 
           <View style={styles.dividerRow}>
-            <View style={[styles.dividerLine, { backgroundColor: theme.colors.gray[200] }]} />
-            <Text variant="caption" weight="bold" color={theme.colors.gray[400]} style={{ fontSize: 10 }}>
+            <View style={[styles.dividerLine, { backgroundColor: theme.semantic.border }]} />
+            <Text
+              variant="caption"
+              weight="bold"
+              color={theme.semantic.textSubtle}
+              style={{ fontSize: theme.typography.sizes['2xs'] }}
+            >
               OR SCAN QR
             </Text>
-            <View style={[styles.dividerLine, { backgroundColor: theme.colors.gray[200] }]} />
+            <View style={[styles.dividerLine, { backgroundColor: theme.semantic.border }]} />
           </View>
 
-          <View style={[styles.qrWrap, { borderColor: theme.colors.gray[100] }]}>
-            <QRCode value={qrData.uri} size={156} color="#111827" backgroundColor="#ffffff" />
+          <View style={[styles.qrWrap, { borderColor: theme.semantic.border }]}>
+            <QRCode
+              value={qrData.uri}
+              size={156}
+              color={pdfTokens.qrColors.dark}
+              backgroundColor={pdfTokens.qrColors.light}
+            />
           </View>
 
           <View
             style={[
               styles.summaryCard,
               {
-                backgroundColor: theme.colors.gray[50],
-                borderColor: theme.colors.gray[100],
+                backgroundColor: theme.semantic.surfaceSubtle,
+                borderColor: theme.semantic.border,
               },
             ]}
           >
             <View style={styles.summaryRow}>
-              <Text variant="caption" color={theme.colors.gray[500]}>Amount Due</Text>
+              <Text variant="caption" color={theme.semantic.textMuted}>Amount Due</Text>
               <Text variant="bodySmall" weight="bold">
                 {formatINR(qrData.amount, { fromPaise: true, decimals: 2 })}
               </Text>
             </View>
             {qrData.merchantName ? (
               <View style={styles.summaryRow}>
-                <Text variant="caption" color={theme.colors.gray[500]}>Merchant</Text>
+                <Text variant="caption" color={theme.semantic.textMuted}>Merchant</Text>
                 <Text variant="caption" weight="semibold">{qrData.merchantName}</Text>
               </View>
             ) : null}
             {qrData.invoiceNumber ? (
               <View style={styles.summaryRow}>
-                <Text variant="caption" color={theme.colors.gray[500]}>Invoice No</Text>
+                <Text variant="caption" color={theme.semantic.textMuted}>Invoice No</Text>
                 <Text variant="caption" weight="semibold">{qrData.invoiceNumber}</Text>
               </View>
             ) : null}
             {qrData.upiId ? (
-              <View style={[styles.summaryRow, { borderTopWidth: 1, borderTopColor: theme.colors.gray[200], paddingTop: 8, marginTop: 4 }]}>
-                <Text variant="caption" color={theme.colors.gray[500]}>UPI ID</Text>
+              <View
+                style={[
+                  styles.summaryRow,
+                  {
+                    borderTopWidth: 1,
+                    borderTopColor: theme.semantic.border,
+                    paddingTop: theme.spacing[2],
+                    marginTop: theme.spacing[1],
+                  },
+                ]}
+              >
+                <Text variant="caption" color={theme.semantic.textMuted}>UPI ID</Text>
                 <Text variant="caption" weight="semibold" style={{ maxWidth: '65%', textAlign: 'right' }}>
                   {qrData.upiId}
                 </Text>
@@ -211,15 +232,15 @@ export function UpiPaymentModal({
           />
         </View>
       ) : step === 2 ? (
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: theme.spacing[3.5] }}>
           <View
             style={[
               styles.alertBox,
               { backgroundColor: theme.blue[50], borderColor: theme.blue[100] },
             ]}
           >
-            <AlertCircle size={18} color={theme.blue[700]} style={{ marginTop: 1 }} />
-            <Text variant="caption" color={theme.blue[700]} style={{ flex: 1, marginLeft: 8 }}>
+            <AlertCircle size={18} color={theme.blue[700]} style={{ marginTop: theme.spacing[0.5] }} />
+            <Text variant="caption" color={theme.blue[700]} style={{ flex: 1, marginLeft: theme.spacing[2] }}>
               Please enter the 12-digit UTR/Reference number of your successful UPI transaction.
             </Text>
           </View>
@@ -234,7 +255,7 @@ export function UpiPaymentModal({
           />
 
           <View>
-            <Text variant="label" style={{ marginBottom: 6 }}>
+            <Text variant="label" style={{ marginBottom: theme.spacing[1.5] }}>
               Payment Screenshot (Optional)
             </Text>
             <Pressable
@@ -242,25 +263,25 @@ export function UpiPaymentModal({
               style={[
                 styles.uploadDropzone,
                 {
-                  backgroundColor: theme.colors.gray[50],
-                  borderColor: theme.colors.gray[300],
+                  backgroundColor: theme.semantic.surfaceSubtle,
+                  borderColor: theme.semantic.borderStrong,
                 },
               ]}
             >
               {screenshot ? (
-                <View style={{ alignItems: 'center', gap: 6 }}>
+                <View style={{ alignItems: 'center', gap: theme.spacing[1.5] }}>
                   <Image
                     source={{ uri: screenshot.uri }}
-                    style={{ width: 64, height: 64, borderRadius: 8 }}
+                    style={{ width: theme.spacing[16], height: theme.spacing[16], borderRadius: theme.radii.md }}
                   />
                   <Text variant="caption" weight="bold" color={theme.colors.emerald[600]}>
                     {screenshot.name} (Tap to change)
                   </Text>
                 </View>
               ) : (
-                <View style={{ alignItems: 'center', gap: 6 }}>
-                  <Upload size={22} color={theme.colors.gray[400]} />
-                  <Text variant="caption" color={theme.colors.gray[500]}>
+                <View style={{ alignItems: 'center', gap: theme.spacing[1.5] }}>
+                  <Upload size={22} color={theme.semantic.textSubtle} />
+                  <Text variant="caption" color={theme.semantic.textMuted}>
                     Tap to upload screenshot
                   </Text>
                 </View>
@@ -293,18 +314,18 @@ export function UpiPaymentModal({
 
 const styles = StyleSheet.create({
   loadingWrap: {
-    paddingVertical: 40,
+    paddingVertical: spacing[10],
     alignItems: 'center',
   },
   infoBanner: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing[2.5],
   },
   dividerLine: {
     flex: 1,
@@ -312,16 +333,16 @@ const styles = StyleSheet.create({
   },
   qrWrap: {
     alignSelf: 'center',
-    padding: 12,
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    padding: spacing[3],
+    backgroundColor: semanticColors.surface,
+    borderRadius: radii.xl,
     borderWidth: 1,
   },
   summaryCard: {
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 6,
+    gap: spacing[1.5],
   },
   summaryRow: {
     flexDirection: 'row',
@@ -331,21 +352,21 @@ const styles = StyleSheet.create({
   alertBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   uploadDropzone: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderRadius: 12,
-    padding: 18,
+    borderRadius: radii.lg,
+    padding: spacing[4.5],
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

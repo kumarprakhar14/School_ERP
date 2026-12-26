@@ -22,6 +22,7 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
   fullWidth?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  gradientColors?: readonly [string, string, ...string[]];
   style?: ViewStyle;
 }
 
@@ -34,6 +35,7 @@ export function Button({
   fullWidth = false,
   leftIcon,
   rightIcon,
+  gradientColors,
   style,
   ...rest
 }: ButtonProps) {
@@ -56,7 +58,7 @@ export function Button({
       case 'outline':
         return theme.blue[700];
       case 'secondary':
-        return theme.colors.gray[700];
+        return theme.semantic.textSecondary;
       case 'ghost':
         return theme.blue[600];
     }
@@ -78,10 +80,10 @@ export function Button({
         };
       case 'secondary':
         return {
-          backgroundColor: theme.colors.white,
-          borderColor: theme.colors.gray[200],
+          backgroundColor: theme.semantic.surface,
+          borderColor: theme.semantic.border,
           borderWidth: 1,
-          ...theme.shadows.sm,
+          ...theme.shadows.surface,
         };
       case 'outline':
         return {
@@ -145,7 +147,7 @@ export function Button({
     >
       {variant === 'gradient' ? (
         <LinearGradient
-          colors={[theme.blue[600], theme.colors.cyan[500]]}
+          colors={gradientColors ?? [theme.blue[600], theme.colors.cyan[500]]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[

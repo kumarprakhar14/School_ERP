@@ -11,6 +11,7 @@ import {
 import { Badge, Button, Card, Text } from '@/components/primitives';
 import { apis } from '@/lib/api';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
 
 interface FeeCollectionSummary {
   expectedAmount?: number; // already INR on ReportDTO
@@ -106,54 +107,54 @@ export function FeeReportTab({
   const barColors = [
     theme.blue[500],
     theme.colors.emerald[500],
-    '#a855f7',
+    theme.colors.purple[500],
     theme.colors.amber[500],
     theme.colors.red[500],
   ];
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: theme.spacing[4] }}>
       {/* Summary KPIs */}
       <View style={styles.kpiGrid}>
         <Card padding={4} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Expected</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Expected</Text>
             <Banknote size={17} color={theme.blue[500]} />
           </View>
-          <Text variant="h3" style={{ marginTop: 8 }}>
+          <Text variant="h3" style={{ marginTop: theme.spacing[2] }}>
             {formatINR(summary.expectedAmount ?? 0, { fromPaise: false, decimals: 2 })}
           </Text>
         </Card>
 
         <Card padding={4} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Collected</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Collected</Text>
             <TrendingUp size={17} color={theme.colors.emerald[500]} />
           </View>
-          <Text variant="h3" style={{ marginTop: 8 }}>
+          <Text variant="h3" style={{ marginTop: theme.spacing[2] }}>
             {formatINR(summary.collectedAmount ?? 0, { fromPaise: false, decimals: 2 })}
           </Text>
         </Card>
 
         <Card padding={4} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Outstanding</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Outstanding</Text>
             <TrendingDown size={17} color={theme.colors.red[500]} />
           </View>
-          <Text variant="h3" style={{ marginTop: 8 }}>
+          <Text variant="h3" style={{ marginTop: theme.spacing[2] }}>
             {formatINR(summary.outstandingAmount ?? 0, { fromPaise: false, decimals: 2 })}
           </Text>
         </Card>
 
         <Card padding={4} style={styles.kpiCard}>
           <View style={styles.kpiTop}>
-            <Text variant="caption" color={theme.colors.gray[500]}>Rate</Text>
+            <Text variant="caption" color={theme.semantic.textMuted}>Rate</Text>
             <TrendingUp size={16} color={theme.colors.indigo[600]} />
           </View>
-          <Text variant="h3" color={theme.colors.indigo[600]} style={{ marginTop: 8 }}>
+          <Text variant="h3" color={theme.colors.indigo[600]} style={{ marginTop: theme.spacing[2] }}>
             {ratePct}%
           </Text>
-          <View style={[styles.progressTrack, { backgroundColor: theme.colors.gray[100] }]}>
+          <View style={[styles.progressTrack, { backgroundColor: theme.semantic.surfaceMuted }]}>
             <View
               style={[
                 styles.progressFill,
@@ -172,34 +173,34 @@ export function FeeReportTab({
         <View
           style={[
             styles.cardHeader,
-            { backgroundColor: theme.colors.gray[50], borderBottomColor: theme.colors.gray[100] },
+            { backgroundColor: theme.semantic.surfaceSubtle, borderBottomColor: theme.semantic.borderSubtle },
           ]}
         >
           <View style={styles.rowCenter}>
             <CreditCard size={17} color={theme.blue[600]} />
-            <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>Payment Methods</Text>
+            <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>Payment Methods</Text>
           </View>
         </View>
 
-        <View style={{ padding: 16, gap: 14 }}>
+        <View style={{ padding: theme.spacing[4], gap: theme.spacing[3.5] }}>
           {sortedMethods.length === 0 ? (
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center">
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
               No payment data available.
             </Text>
           ) : (
             sortedMethods.map((pm, idx) => {
               const pct = totalMethodAmt > 0 ? (pm.amount / totalMethodAmt) * 100 : 0;
               return (
-                <View key={pm.method} style={{ gap: 5 }}>
+                <View key={pm.method} style={{ gap: theme.spacing[1] }}>
                   <View style={styles.kpiTop}>
-                    <Text variant="bodySmall" weight="medium" color={theme.colors.gray[700]}>
+                    <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary}>
                       {pm.method}
                     </Text>
                     <Text variant="bodySmall" weight="bold">
                       {formatINR(pm.amount, { fromPaise: false, decimals: 2 })}
                     </Text>
                   </View>
-                  <View style={[styles.progressTrack, { backgroundColor: theme.colors.gray[100] }]}>
+                  <View style={[styles.progressTrack, { backgroundColor: theme.semantic.surfaceMuted }]}>
                     <View
                       style={[
                         styles.progressFill,
@@ -227,14 +228,14 @@ export function FeeReportTab({
         >
           <View style={styles.rowCenter}>
             <AlertOctagon size={17} color={theme.colors.red[600]} />
-            <Text variant="body" weight="bold" style={{ marginLeft: 8 }}>Fee Defaulters</Text>
+            <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>Fee Defaulters</Text>
           </View>
           <Badge label={`${defaulters.length} Record(s)`} variant="danger" />
         </View>
 
-        <View style={{ padding: 14, gap: 10 }}>
+        <View style={{ padding: theme.spacing[3.5], gap: theme.spacing[2.5] }}>
           {defaulters.length === 0 ? (
-            <Text variant="bodySmall" color={theme.colors.gray[500]} align="center" style={{ paddingVertical: 16 }}>
+            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[4] }}>
               No fee defaulters found for this period.
             </Text>
           ) : (
@@ -242,15 +243,15 @@ export function FeeReportTab({
               {defaulters.map((d) => (
                 <View
                   key={d.invoiceId}
-                  style={[styles.defRow, { borderColor: theme.colors.gray[100] }]}
+                  style={[styles.defRow, { borderColor: theme.semantic.border }]}
                 >
                   <View style={{ flex: 1 }}>
                     <Text variant="bodySmall" weight="bold">{d.studentName}</Text>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>
                       {d.className || ''} {d.sectionName ? `- ${d.sectionName}` : ''}
                     </Text>
                   </View>
-                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                  <View style={{ alignItems: 'flex-end', gap: theme.spacing[1] }}>
                     <Text variant="bodySmall" weight="bold" color={theme.colors.red[600]}>
                       {formatINR(d.pendingAmount, { fromPaise: false, decimals: 2 })}
                     </Text>
@@ -284,7 +285,7 @@ const styles = StyleSheet.create({
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: spacing[2.5],
   },
   kpiCard: {
     width: '48.5%',
@@ -296,21 +297,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   progressTrack: {
-    height: 8,
-    borderRadius: 999,
+    height: spacing[2],
+    borderRadius: radii.full,
     overflow: 'hidden',
-    marginTop: 6,
+    marginTop: spacing[1.5],
   },
   progressFill: {
     height: '100%',
-    borderRadius: 999,
+    borderRadius: radii.full,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
     borderBottomWidth: 1,
   },
   rowCenter: {
@@ -321,9 +322,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 8,
+    gap: spacing[2],
   },
 });

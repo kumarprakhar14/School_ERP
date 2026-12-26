@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import { ArrowLeft, Layers } from 'lucide-react-native';
 import { Badge, Button, Card, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 
 export default function PhasePlaceholderScreen() {
   const theme = useTheme();
@@ -20,15 +21,15 @@ export default function PhasePlaceholderScreen() {
         >
           <Layers size={26} color={theme.blue[600]} />
         </View>
-        <Badge label="Phase 1 Route Shell" variant="brand" style={{ marginBottom: 10 }} />
+        <Badge label="Phase 1 Route Shell" variant="brand" style={{ marginBottom: theme.spacing[2.5] }} />
         <Text variant="h3" align="center">
           {pathname}
         </Text>
         <Text
           variant="bodySmall"
           align="center"
-          color={theme.colors.gray[500]}
-          style={{ marginTop: 6, marginBottom: 20 }}
+          color={theme.semantic.textMuted}
+          style={{ marginTop: theme.spacing[1.5], marginBottom: theme.spacing[5] }}
         >
           This route is wired inside the protected App Shell and role navigation. Full screen parity
           will be built in Phases 3–5.
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: spacing[5],
   },
   card: {
     width: '100%',
@@ -57,10 +58,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconCircle: {
-    width: 56,
-    height: 56,
+    width: spacing[14],
+    height: spacing[14],
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: spacing[3.5],
   },
 });

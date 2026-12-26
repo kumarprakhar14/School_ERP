@@ -23,9 +23,13 @@ import {
   Select,
   Text,
 } from '@/components/primitives';
+import { FoldToggle } from '@/components/ui/FoldToggle';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radii, spacing } from '@/theme/tokens';
+
+const FLAG_FOLD_COUNT = 8;
 
 export default function GlobalFeatureFlagsScreen() {
   const theme = useTheme();
@@ -34,6 +38,7 @@ export default function GlobalFeatureFlagsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
+  const [isFlagsExpanded, setIsFlagsExpanded] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [featureId, setFeatureId] = useState('');
@@ -154,7 +159,7 @@ export default function GlobalFeatureFlagsScreen() {
               <ShieldAlert size={20} color={theme.colors.red[600]} />
               <Text variant="h2">Global Feature Flags</Text>
             </View>
-            <Text variant="caption" color={theme.colors.gray[500]} style={{ marginTop: 2 }}>
+            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
               Emergency kill switches superseding all school plans and overrides
             </Text>
           </View>
@@ -171,7 +176,7 @@ export default function GlobalFeatureFlagsScreen() {
           placeholder="Search flags..."
           value={search}
           onChangeText={setSearch}
-          leftIcon={<Search size={16} color={theme.colors.gray[400]} />}
+          leftIcon={<Search size={16} color={theme.semantic.textSubtle} />}
         />
 
         {loading ? (
@@ -179,52 +184,64 @@ export default function GlobalFeatureFlagsScreen() {
             <ActivityIndicator size="large" color={theme.blue[600]} />
           </View>
         ) : filteredFlags.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <ShieldAlert size={34} color={theme.colors.gray[300]} />
-            <Text variant="bodySmall" color={theme.colors.gray[500]} style={{ marginTop: 10 }}>
+          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
+            <ShieldAlert size={34} color={theme.semantic.textSubtle} />
+            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
               No global feature flags found.
             </Text>
           </Card>
         ) : (
-          <View style={{ gap: 10 }}>
-            {filteredFlags.map((f) => (
-              <Card key={f.id} style={{ opacity: f.isActive ? 1 : 0.65 }}>
-                <View style={styles.headerRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="h4">{f.feature.name}</Text>
-                    <Text variant="caption" color={theme.colors.gray[500]}>
-                      {f.feature.key}
-                    </Text>
-                  </View>
-                  <Badge
-                    label={f.isEnabled ? 'Globally Enabled' : 'Globally Disabled'}
-                    variant={f.isEnabled ? 'success' : 'danger'}
-                  />
-                </View>
-
-                <Text variant="bodySmall" color={theme.colors.gray[700]} style={{ marginTop: 8 }}>
-                  {f.reason || 'No reason provided'}
-                </Text>
-
-                <View style={[styles.footerRow, { borderTopColor: theme.colors.gray[100] }]}>
-                  <View>
-                    <Text variant="caption" color={theme.colors.gray[600]}>
-                      By {f.updatedBy?.name || 'System'} · {formatDateIST(f.createdAt)}
-                    </Text>
-                    {!f.isActive ? <Badge label="Archived" variant="neutral" style={{ marginTop: 4 }} /> : null}
-                  </View>
-                  {f.isActive ? (
-                    <Button
-                      title="Archive"
-                      size="sm"
-                      variant="secondary"
-                      leftIcon={<Archive size={14} color={theme.colors.gray[600]} />}
-                      onPress={() => setArchiveTargetId(f.id)}
+          <View>
+            <View style={{ gap: theme.spacing[2.5] }}>
+              {(isFlagsExpanded
+                ? filteredFlags
+                : filteredFlags.slice(0, FLAG_FOLD_COUNT)
+              ).map((f) => (
+                <Card key={f.id} style={{ opacity: f.isActive ? 1 : 0.65 }}>
+                  <View style={styles.headerRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="h4">{f.feature.name}</Text>
+                      <Text variant="caption" color={theme.semantic.textMuted}>
+                        {f.feature.key}
+                      </Text>
+                    </View>
+                    <Badge
+                      label={f.isEnabled ? 'Globally Enabled' : 'Globally Disabled'}
+                      variant={f.isEnabled ? 'success' : 'danger'}
                     />
-                  ) : null}
-                </View>
-              </Card>
-            ))}
+                  </View>
+
+                  <Text variant="bodySmall" color={theme.semantic.textSecondary} style={{ marginTop: theme.spacing[2] }}>
+                    {f.reason || 'No reason provided'}
+                  </Text>
+
+                  <View style={[styles.footerRow, { borderTopColor: theme.semantic.borderSubtle }]}>
+                    <View>
+                      <Text variant="caption" color={theme.semantic.textSecondary}>
+                        By {f.updatedBy?.name || 'System'} · {formatDateIST(f.createdAt)}
+                      </Text>
+                      {!f.isActive ? <Badge label="Archived" variant="neutral" style={{ marginTop: theme.spacing[1] }} /> : null}
+                    </View>
+                    {f.isActive ? (
+                      <Button
+                        title="Archive"
+                        size="sm"
+                        variant="secondary"
+                        leftIcon={<Archive size={14} color={theme.semantic.textSecondary} />}
+                        onPress={() => setArchiveTargetId(f.id)}
+                      />
+                    ) : null}
+                  </View>
+                </Card>
+              ))}
+            </View>
+            <FoldToggle
+              isExpanded={isFlagsExpanded}
+              onToggle={() => setIsFlagsExpanded((prev) => !prev)}
+              totalCount={filteredFlags.length}
+              visibleCount={FLAG_FOLD_COUNT}
+              noun="flags"
+            />
           </View>
         )}
       </ScrollView>
@@ -235,7 +252,7 @@ export default function GlobalFeatureFlagsScreen() {
         title="Set Global Flag"
         maxWidth={440}
       >
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: theme.spacing[3] }}>
           <View
             style={[
               styles.warnBox,
@@ -273,7 +290,7 @@ export default function GlobalFeatureFlagsScreen() {
               <Text variant="bodySmall" weight="bold">
                 {isEnabled ? 'Force Enabled' : 'Force Disabled'}
               </Text>
-              <Text variant="caption" color={theme.colors.gray[600]}>
+              <Text variant="caption" color={theme.semantic.textSecondary}>
                 {isEnabled
                   ? 'All schools gain access immediately'
                   : 'All schools lose access immediately'}
@@ -326,23 +343,23 @@ export default function GlobalFeatureFlagsScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 14,
+    padding: spacing[4],
+    paddingBottom: spacing[8],
+    gap: spacing[3.5],
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: spacing[2.5],
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing[2],
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: spacing[12],
     alignItems: 'center',
   },
   footerRow: {
@@ -350,29 +367,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    paddingTop: 10,
-    marginTop: 10,
+    paddingTop: spacing[2.5],
+    marginTop: spacing[2.5],
   },
   warnBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
+    gap: spacing[2],
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   toggleBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing[3],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    gap: 10,
+    gap: spacing[2.5],
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing[2.5],
+    marginTop: spacing[1],
   },
 });

@@ -34,6 +34,7 @@ import { Badge, Button, Card, Input, Select, Text } from '@/components/primitive
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
+import { overlays, radii, spacing } from '@/theme/tokens';
 
 interface RawTeacherProfile {
   designation?: string;
@@ -258,9 +259,9 @@ export default function AdminUserProfileScreen() {
           title="Back to Users"
           size="sm"
           variant="secondary"
-          leftIcon={<ArrowLeft size={14} color={theme.colors.gray[700]} />}
+          leftIcon={<ArrowLeft size={14} color={theme.semantic.textSecondary} />}
           onPress={() => router.back()}
-          style={{ alignSelf: 'flex-start', marginBottom: 12 }}
+          style={{ alignSelf: 'flex-start', marginBottom: theme.spacing[3] }}
         />
 
         <Card padding={0} style={{ overflow: 'hidden' }}>
@@ -278,7 +279,7 @@ export default function AdminUserProfileScreen() {
                   onPress={() => {
                     if (previewPicUrl) setShowImageModal(true);
                   }}
-                  style={[styles.avatarOuter, { backgroundColor: theme.colors.white }, theme.shadows.md]}
+                  style={[styles.avatarOuter, { backgroundColor: theme.semantic.surface }, theme.shadows.md]}
                 >
                   <View style={[styles.avatarInner, { backgroundColor: theme.blue[100] }]}>
                     {previewPicUrl ? (
@@ -291,7 +292,7 @@ export default function AdminUserProfileScreen() {
 
                 <Pressable
                   onPress={handlePickPhoto}
-                  style={[styles.cameraBtn, { backgroundColor: theme.blue[600], borderColor: theme.colors.white }]}
+                  style={[styles.cameraBtn, { backgroundColor: theme.blue[600], borderColor: theme.semantic.surface }]}
                 >
                   <Camera size={15} color={theme.colors.white} />
                 </Pressable>
@@ -305,13 +306,13 @@ export default function AdminUserProfileScreen() {
               ]}
             >
               <Shield size={15} color={theme.blue[700]} />
-              <Text variant="caption" weight="semibold" color={theme.blue[700]} style={{ marginLeft: 8, flex: 1 }}>
+              <Text variant="caption" weight="semibold" color={theme.blue[700]} style={{ marginLeft: theme.spacing[2], flex: 1 }}>
                 Admin Mode: You can edit this user&apos;s details inline.
               </Text>
             </View>
 
             {/* Name & Status */}
-            <View style={{ marginTop: 14 }}>
+            <View style={{ marginTop: theme.spacing[3.5] }}>
               {editingField === 'name' ? (
                 <Input
                   value={nameInput}
@@ -332,7 +333,7 @@ export default function AdminUserProfileScreen() {
                 {user.role === 'ADMIN' && user.isPrimary ? (
                   <View style={[styles.primaryPill, { backgroundColor: theme.colors.amber[100] }]}>
                     <Star size={12} color={theme.colors.amber[700]} />
-                    <Text variant="caption" weight="bold" color={theme.colors.amber[800]} style={{ marginLeft: 4 }}>
+                    <Text variant="caption" weight="bold" color={theme.colors.amber[800]} style={{ marginLeft: theme.spacing[1] }}>
                       Primary
                     </Text>
                   </View>
@@ -359,27 +360,27 @@ export default function AdminUserProfileScreen() {
             </View>
 
             {/* Account Details */}
-            <View style={{ marginTop: 20, gap: 10 }}>
-              <Text variant="overline" color={theme.colors.gray[500]}>
+            <View style={{ marginTop: theme.spacing[5], gap: theme.spacing[2.5] }}>
+              <Text variant="overline" color={theme.semantic.textMuted}>
                 Account Details
               </Text>
 
-              <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-                <User size={17} color={theme.colors.gray[400]} />
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>ERP ID (Read-only)</Text>
-                  <Text variant="bodySmall" color={theme.colors.gray[600]} weight="semibold">
+              <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+                <User size={17} color={theme.semantic.textSubtle} />
+                <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>ERP ID (Read-only)</Text>
+                  <Text variant="bodySmall" color={theme.semantic.textSecondary} weight="semibold">
                     {user.erpId}
                   </Text>
                 </View>
               </View>
 
               {user.school?.name ? (
-                <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-                  <School size={17} color={theme.colors.gray[400]} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text variant="caption" color={theme.colors.gray[500]}>School &amp; Code (Read-only)</Text>
-                    <Text variant="bodySmall" color={theme.colors.gray[600]} weight="semibold">
+                <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+                  <School size={17} color={theme.semantic.textSubtle} />
+                  <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>School &amp; Code (Read-only)</Text>
+                    <Text variant="bodySmall" color={theme.semantic.textSecondary} weight="semibold">
                       {user.school.name} ({user.school.code || 'N/A'})
                     </Text>
                   </View>
@@ -400,22 +401,22 @@ export default function AdminUserProfileScreen() {
             </View>
 
             {/* Contact & Profile */}
-            <View style={{ marginTop: 20, gap: 10 }}>
-              <Text variant="overline" color={theme.colors.gray[500]}>
+            <View style={{ marginTop: theme.spacing[5], gap: theme.spacing[2.5] }}>
+              <Text variant="overline" color={theme.semantic.textMuted}>
                 Contact &amp; Profile
               </Text>
 
-              <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-                <Phone size={17} color={theme.colors.gray[400]} />
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text variant="caption" color={theme.colors.gray[500]}>Phone / Contact</Text>
+              <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+                <Phone size={17} color={theme.semantic.textSubtle} />
+                <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Phone / Contact</Text>
                   {editingField === 'contact' ? (
                     <Input
                       value={contactInput}
                       onChangeText={setContactInput}
                       onBlur={() => setEditingField(null)}
                       autoFocus
-                      containerStyle={{ marginTop: 4 }}
+                      containerStyle={{ marginTop: theme.spacing[1] }}
                     />
                   ) : (
                     <View style={styles.valueRow}>
@@ -432,17 +433,17 @@ export default function AdminUserProfileScreen() {
 
               {roleInput === 'TEACHER' ? (
                 <>
-                  <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100] }]}>
-                    <Briefcase size={17} color={theme.colors.gray[400]} />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text variant="caption" color={theme.colors.gray[500]}>Designation</Text>
+                  <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+                    <Briefcase size={17} color={theme.semantic.textSubtle} />
+                    <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                      <Text variant="caption" color={theme.semantic.textMuted}>Designation</Text>
                       {editingField === 'designation' ? (
                         <Input
                           value={designationInput}
                           onChangeText={setDesignationInput}
                           onBlur={() => setEditingField(null)}
                           autoFocus
-                          containerStyle={{ marginTop: 4 }}
+                          containerStyle={{ marginTop: theme.spacing[1] }}
                         />
                       ) : (
                         <View style={styles.valueRow}>
@@ -457,11 +458,20 @@ export default function AdminUserProfileScreen() {
                     </View>
                   </View>
 
-                  <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100], alignItems: 'flex-start' }]}>
-                    <Layers size={17} color={theme.colors.gray[400]} style={{ marginTop: 2 }} />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
+                  <View
+                    style={[
+                      styles.detailRow,
+                      {
+                        backgroundColor: theme.semantic.surfaceSubtle,
+                        borderColor: theme.semantic.border,
+                        alignItems: 'flex-start',
+                      },
+                    ]}
+                  >
+                    <Layers size={17} color={theme.semantic.textSubtle} style={{ marginTop: theme.spacing[0.5] }} />
+                    <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
                       <View style={styles.valueRow}>
-                        <Text variant="caption" color={theme.colors.gray[500]}>Assigned Sections</Text>
+                        <Text variant="caption" color={theme.semantic.textMuted}>Assigned Sections</Text>
                         <Pressable
                           onPress={() =>
                             setEditingField(editingField === 'sections' ? null : 'sections')
@@ -473,10 +483,10 @@ export default function AdminUserProfileScreen() {
                       </View>
 
                       {editingField === 'sections' ? (
-                        <View style={{ marginTop: 8, gap: 8 }}>
+                        <View style={{ marginTop: theme.spacing[2], gap: theme.spacing[2] }}>
                           {classes.map((cls) => (
                             <View key={cls.id}>
-                              <Text variant="caption" weight="bold" color={theme.colors.gray[500]}>
+                              <Text variant="caption" weight="bold" color={theme.semantic.textMuted}>
                                 CLASS {cls.name}
                               </Text>
                               <View style={styles.secChipsWrap}>
@@ -491,17 +501,17 @@ export default function AdminUserProfileScreen() {
                                         {
                                           backgroundColor: selected
                                             ? theme.blue[50]
-                                            : theme.colors.white,
+                                            : theme.semantic.surface,
                                           borderColor: selected
                                             ? theme.blue[500]
-                                            : theme.colors.gray[200],
+                                            : theme.semantic.border,
                                         },
                                       ]}
                                     >
                                       <Text
                                         variant="caption"
                                         weight="semibold"
-                                        color={selected ? theme.blue[700] : theme.colors.gray[600]}
+                                        color={selected ? theme.blue[700] : theme.semantic.textSecondary}
                                       >
                                         Section {sec.name}
                                       </Text>
@@ -524,7 +534,7 @@ export default function AdminUserProfileScreen() {
                           })}
                         </View>
                       ) : (
-                        <Text variant="bodySmall" weight="semibold" style={{ marginTop: 2 }}>
+                        <Text variant="bodySmall" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
                           None
                         </Text>
                       )}
@@ -534,11 +544,20 @@ export default function AdminUserProfileScreen() {
               ) : null}
 
               {roleInput === 'STUDENT' ? (
-                <View style={[styles.detailRow, { backgroundColor: theme.colors.gray[50], borderColor: theme.colors.gray[100], alignItems: 'flex-start' }]}>
-                  <BookOpen size={17} color={theme.colors.gray[400]} style={{ marginTop: 2 }} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
+                <View
+                  style={[
+                    styles.detailRow,
+                    {
+                      backgroundColor: theme.semantic.surfaceSubtle,
+                      borderColor: theme.semantic.border,
+                      alignItems: 'flex-start',
+                    },
+                  ]}
+                >
+                  <BookOpen size={17} color={theme.semantic.textSubtle} style={{ marginTop: theme.spacing[0.5] }} />
+                  <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
                     <View style={styles.valueRow}>
-                      <Text variant="caption" color={theme.colors.gray[500]}>Class &amp; Section</Text>
+                      <Text variant="caption" color={theme.semantic.textMuted}>Class &amp; Section</Text>
                       <Pressable
                         onPress={() =>
                           setEditingField(editingField === 'studentClass' ? null : 'studentClass')
@@ -550,7 +569,7 @@ export default function AdminUserProfileScreen() {
                     </View>
 
                     {editingField === 'studentClass' ? (
-                      <View style={{ gap: 8, marginTop: 8 }}>
+                      <View style={{ gap: theme.spacing[2], marginTop: theme.spacing[2] }}>
                         <Select
                           placeholder="Class"
                           value={classIdInput}
@@ -569,7 +588,7 @@ export default function AdminUserProfileScreen() {
                         />
                       </View>
                     ) : (
-                      <Text variant="bodySmall" weight="semibold" style={{ marginTop: 2 }}>
+                      <Text variant="bodySmall" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
                         {classIdInput
                           ? `${classes.find((c) => c.id === classIdInput)?.name || 'Unknown'}${
                               sectionIdInput
@@ -585,7 +604,7 @@ export default function AdminUserProfileScreen() {
             </View>
 
             {/* Lifecycle + Update Footer */}
-            <View style={[styles.footerActions, { borderTopColor: theme.colors.gray[100] }]}>
+            <View style={[styles.footerActions, { borderTopColor: theme.semantic.borderSubtle }]}>
               {!user.isPrimary ? (
                 <View style={styles.lifecycleRow}>
                   {user.isArchived ? (
@@ -664,21 +683,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 64,
+    paddingVertical: spacing[16],
   },
   scrollContent: {
-    paddingBottom: 28,
+    paddingBottom: spacing[7],
   },
   bannerGradient: {
     height: 108,
     width: '100%',
   },
   body: {
-    paddingHorizontal: 18,
-    paddingBottom: 24,
+    paddingHorizontal: spacing[4.5],
+    paddingBottom: spacing[6],
   },
   avatarRow: {
-    marginTop: -50,
+    marginTop: -spacing[12],
     flexDirection: 'row',
   },
   avatarWrap: {
@@ -687,13 +706,13 @@ const styles = StyleSheet.create({
   avatarOuter: {
     width: 100,
     height: 100,
-    borderRadius: 50,
-    padding: 5,
+    borderRadius: radii.full,
+    padding: spacing[1],
   },
   avatarInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 46,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -706,9 +725,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: spacing[8],
+    height: spacing[8],
+    borderRadius: radii.full,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -716,77 +735,77 @@ const styles = StyleSheet.create({
   adminNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    borderRadius: 10,
+    padding: spacing[2.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
-    marginTop: 14,
+    marginTop: spacing[3.5],
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing[2.5],
   },
   badgesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 8,
+    gap: spacing[1.5],
+    marginTop: spacing[2],
   },
   primaryPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[0.5],
+    borderRadius: radii.full,
   },
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 13,
-    borderRadius: 12,
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   valueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 2,
-    gap: 8,
+    marginTop: spacing[0.5],
+    gap: spacing[2],
   },
   secChipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 6,
+    gap: spacing[1.5],
+    marginTop: spacing[1.5],
   },
   secChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: spacing[2.5],
+    paddingVertical: spacing[1.5],
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   footerActions: {
-    marginTop: 22,
-    paddingTop: 16,
+    marginTop: spacing[5],
+    paddingTop: spacing[4],
     borderTopWidth: 1,
-    gap: 12,
+    gap: spacing[3],
   },
   lifecycleRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing[2.5],
   },
   imageOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.85)',
+    backgroundColor: overlays.backdropDark,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing[5],
   },
   imageCloseBtn: {
     position: 'absolute',
-    top: 48,
-    right: 24,
-    padding: 8,
+    top: spacing[12],
+    right: spacing[6],
+    padding: spacing[2],
   },
   fullImage: {
     width: '100%',
