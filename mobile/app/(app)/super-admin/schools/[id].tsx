@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,7 +16,6 @@ import {
 } from '@schoolchakra/shared';
 import {
   Activity,
-  ArrowLeft,
   Building2,
   Calendar,
   CreditCard,
@@ -40,6 +38,9 @@ import {
 } from '@/components/primitives';
 import { SchoolBillingTab } from '@/components/super-admin/SchoolBillingTab';
 import { SchoolSubscriptionTab } from '@/components/super-admin/SchoolSubscriptionTab';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
@@ -282,11 +283,7 @@ export default function SchoolDetailScreen() {
   };
 
   if (loading || !school || !id) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   const isExpired = new Date(school.validUntil).getTime() < nowMs;
@@ -306,51 +303,33 @@ export default function SchoolDetailScreen() {
           />
         }
       >
-        <View style={styles.backRow}>
-          <Button
-            title="All Schools"
-            size="sm"
-            variant="secondary"
-            leftIcon={<ArrowLeft size={15} color={theme.semantic.textSecondary} />}
-            onPress={() => router.back()}
-          />
-        </View>
+        <PageHeader
+          backTo="/super-admin/schools"
+          backLabel="All Schools"
+          title={school.name}
+          subtitle={`School Code: ${school.code}`}
+          badge={
+            school.isArchived ? (
+              <Badge label="Archived" variant="neutral" />
+            ) : isExpired ? (
+              <Badge label="Expired" variant="danger" dot />
+            ) : school.status === 'INACTIVE' ? (
+              <Badge label="Inactive" variant="danger" dot />
+            ) : (
+              <Badge label="Active" variant="success" dot />
+            )
+          }
+        />
 
-        {/* Tabs */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
-          {[
-            { id: 'overview' as const, label: 'General Overview', Icon: Settings },
-            { id: 'subscription' as const, label: 'Subscriptions & Access', Icon: Activity },
-            { id: 'billing' as const, label: 'Billing', Icon: CreditCard },
-          ].map(({ id: tabId, label, Icon }) => {
-            const active = activeTab === tabId;
-            return (
-              <Pressable
-                key={tabId}
-                onPress={() => setActiveTab(tabId)}
-                style={[
-                  styles.tabChip,
-                  {
-                    backgroundColor: active ? theme.colors.indigo[50] : theme.semantic.surface,
-                    borderColor: active ? theme.colors.indigo[600] : theme.semantic.border,
-                  },
-                ]}
-              >
-                <Icon
-                  size={15}
-                  color={active ? theme.colors.indigo[600] : theme.semantic.textMuted}
-                />
-                <Text
-                  variant="bodySmall"
-                  weight={active ? 'bold' : 'medium'}
-                  color={active ? theme.colors.indigo[600] : theme.semantic.textSecondary}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <SegmentedTabs
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { value: 'overview', label: 'General Overview', icon: Settings },
+            { value: 'subscription', label: 'Subscriptions & Access', icon: Activity },
+            { value: 'billing', label: 'Billing', icon: CreditCard },
+          ]}
+        />
 
         {activeTab === 'overview' ? (
           <View style={{ gap: theme.spacing[4] }}>

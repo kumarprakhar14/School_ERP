@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,6 +16,9 @@ import {
   XCircle,
 } from 'lucide-react-native';
 import { Badge, Card, Text } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -75,26 +77,19 @@ export default function SubscriptionCatalogScreen() {
         />
       }
     >
-      <View>
-        <View style={styles.titleRow}>
-          <Package size={22} color={theme.colors.indigo[600]} />
-          <Text variant="h2">Product Catalog</Text>
-        </View>
-        <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
-          Comprehensive view of subscription plans, feature entitlements, and pricing tiers
-        </Text>
-      </View>
+      <PageHeader
+        title="Product Catalog"
+        subtitle="Comprehensive view of subscription plans, feature entitlements, and pricing tiers."
+      />
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.blue[600]} />
-        </View>
+        <CardGridSkeleton count={3} />
       ) : plans.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-          <Text variant="bodySmall" color={theme.semantic.textMuted}>
-            No subscription plans exist.
-          </Text>
-        </Card>
+        <EmptyState
+          icon={Package}
+          title="No subscription plans exist"
+          description="Create subscription plans to publish catalog pricing tiers."
+        />
       ) : (
         <View style={{ gap: theme.spacing[3] }}>
           {plans.map((plan) => {

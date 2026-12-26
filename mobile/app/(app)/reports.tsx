@@ -1,15 +1,17 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { ReportFilterParams } from '@schoolchakra/shared';
-import { AlertTriangle, TrendingUp } from 'lucide-react-native';
+import { AlertTriangle, Calendar, DollarSign } from 'lucide-react-native';
 import { Card, Text } from '@/components/primitives';
 import { AttendanceReportTab } from '@/components/reports/AttendanceReportTab';
 import { FeeReportTab } from '@/components/reports/FeeReportTab';
 import { ReportFilterBar } from '@/components/reports/ReportFilterBar';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedTabs, type SegmentedTabItem } from '@/components/ui/SegmentedTabs';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, semanticColors, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 
 export default function ReportsScreen() {
   const theme = useTheme();
@@ -44,49 +46,28 @@ export default function ReportsScreen() {
   const activeTab =
     user.role === 'ACCOUNTS' ? 'fees' : (tabOverride ?? 'attendance');
 
+  const reportTabs: SegmentedTabItem<'attendance' | 'fees'>[] = [
+    ...(user.role === 'ADMIN'
+      ? [{ value: 'attendance' as const, label: 'Attendance Insights', icon: Calendar }]
+      : []),
+    { value: 'fees' as const, label: 'Fee Insights', icon: DollarSign },
+  ];
+
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>
-      <View style={styles.headerRow}>
-        <View style={[styles.headerIcon, { backgroundColor: theme.blue[100], borderColor: theme.blue[200] }]}>
-          <TrendingUp size={20} color={theme.blue[600]} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="h2">Reports &amp; Insights</Text>
-          <Text variant="caption" color={theme.semantic.textMuted}>
-            Analyze school performance and financials
-          </Text>
-        </View>
-      </View>
+      <PageHeader
+        title="Reports & Insights"
+        subtitle="Analyze attendance trends, collection efficiency, and defaulters across classes."
+      />
 
-      <View style={[styles.tabsWrap, { backgroundColor: theme.semantic.surfaceMuted }]}>
-        {user.role === 'ADMIN' ? (
-          <Pressable
-            onPress={() => setTabOverride('attendance')}
-            style={[styles.tabPill, activeTab === 'attendance' && styles.tabPillActive]}
-          >
-            <Text
-              variant="bodySmall"
-              weight="bold"
-              color={activeTab === 'attendance' ? theme.blue[700] : theme.semantic.textMuted}
-            >
-              Attendance Insights
-            </Text>
-          </Pressable>
-        ) : null}
-
-        <Pressable
-          onPress={() => setTabOverride('fees')}
-          style={[styles.tabPill, activeTab === 'fees' && styles.tabPillActive]}
-        >
-          <Text
-            variant="bodySmall"
-            weight="bold"
-            color={activeTab === 'fees' ? theme.blue[700] : theme.semantic.textMuted}
-          >
-            Fee Insights
-          </Text>
-        </Pressable>
-      </View>
+      {reportTabs.length > 0 ? (
+        <SegmentedTabs
+          tabs={reportTabs}
+          value={activeTab}
+          onChange={setTabOverride}
+          fullWidth={reportTabs.length === 2}
+        />
+      ) : null}
 
       <ReportFilterBar onFilterChange={setFilters} isLoading={loading} />
 
@@ -114,33 +95,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-  },
-  headerIcon: {
-    width: spacing[10],
-    height: spacing[10],
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabsWrap: {
-    flexDirection: 'row',
-    padding: spacing[1],
-    borderRadius: radii.lg,
-    gap: spacing[1],
-  },
-  tabPill: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing[2],
-    borderRadius: radii.md,
-  },
-  tabPillActive: {
-    backgroundColor: semanticColors.surface,
   },
 });

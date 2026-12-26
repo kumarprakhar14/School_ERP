@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -23,7 +22,10 @@ import {
   Select,
   Text,
 } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -153,24 +155,19 @@ export default function GlobalFeatureFlagsScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.titleRow}>
-              <ShieldAlert size={20} color={theme.colors.red[600]} />
-              <Text variant="h2">Global Feature Flags</Text>
-            </View>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Emergency kill switches superseding all school plans and overrides
-            </Text>
-          </View>
-          <Button
-            title="Add Flag"
-            size="sm"
-            variant="danger"
-            leftIcon={<Power size={15} color={theme.colors.white} />}
-            onPress={() => setModalOpen(true)}
-          />
-        </View>
+        <PageHeader
+          title="Global Feature Flags"
+          subtitle="Emergency kill switches superseding all school plans and overrides."
+          actions={
+            <Button
+              title="Add Flag"
+              size="sm"
+              variant="danger"
+              leftIcon={<Power size={15} color={theme.colors.white} />}
+              onPress={() => setModalOpen(true)}
+            />
+          }
+        />
 
         <Input
           placeholder="Search flags..."
@@ -180,16 +177,13 @@ export default function GlobalFeatureFlagsScreen() {
         />
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={5} columns={3} />
         ) : filteredFlags.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <ShieldAlert size={34} color={theme.semantic.textSubtle} />
-            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-              No global feature flags found.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={ShieldAlert}
+            title="No global feature flags"
+            description="Add a global flag to override module availability platform-wide."
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[2.5] }}>

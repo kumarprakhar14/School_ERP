@@ -20,7 +20,10 @@ import {
 import { BookOpen, Calendar, Check, FileText, Plus, Upload } from 'lucide-react-native';
 import { Button, Card, Input, Modal, Select, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -235,49 +238,29 @@ export default function AssignmentsScreen() {
           />
         }
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.headerIcon,
-                {
-                  backgroundColor: theme.colors.indigo[100],
-                  borderColor: theme.colors.indigo[100],
-                },
-              ]}
-            >
-              <BookOpen size={20} color={theme.colors.indigo[600]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="h2">Assignments</Text>
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                Manage classwork and homework
-              </Text>
-            </View>
-          </View>
-
-          {canCreate ? (
-            <Button
-              title="New"
-              size="sm"
-              variant="gradient"
-              leftIcon={<Plus size={15} color={theme.colors.white} />}
-              onPress={() => setShowAddModal(true)}
-            />
-          ) : null}
-        </View>
+        <PageHeader
+          title="Assignments"
+          subtitle="Track coursework, deadlines, and student submissions."
+          actions={
+            canCreate ? (
+              <Button
+                title="New"
+                size="sm"
+                leftIcon={<Plus size={15} color={theme.colors.white} />}
+                onPress={() => setShowAddModal(true)}
+              />
+            ) : null
+          }
+        />
 
         {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <CardGridSkeleton count={4} />
         ) : assignments.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
-              No assignments found.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={BookOpen}
+            title="No assignments found"
+            description={canCreate ? 'Tap "New" to post a class assignment.' : 'New classwork and homework will appear here.'}
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[3.5] }}>

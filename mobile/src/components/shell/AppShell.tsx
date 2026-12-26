@@ -33,7 +33,7 @@ import { apiClient, useAuthStore } from '@/lib/auth';
 import { useNetworkMonitor } from '@/lib/networkStatus';
 import { useTheme } from '@/theme/ThemeProvider';
 import { colors, layout, overlays, radii, semanticColors, spacing, typography } from '@/theme/tokens';
-import { ROLE_NAV_ITEMS } from './NavConfig';
+import { ROLE_NAV_GROUPS } from './NavConfig';
 
 interface NotificationSummary {
   id: string;
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.replace('/login');
   };
 
-  const navItems = user ? (ROLE_NAV_ITEMS[user.role] ?? []) : [];
+  const navGroups = user ? (ROLE_NAV_GROUPS[user.role] ?? []) : [];
 
   const navigateTo = (path: string) => {
     setDrawerOpen(false);
@@ -225,10 +225,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         style={[
           styles.navbar,
           {
-            backgroundColor: theme.semantic.surface,
+            backgroundColor: theme.semantic.background,
             borderBottomColor: theme.semantic.border,
             paddingHorizontal: theme.spacing[4],
-            ...theme.shadows.surface,
           },
         ]}
       >
@@ -244,7 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               pressed && { backgroundColor: theme.semantic.surfaceMuted },
             ]}
           >
-            <Menu size={22} color={theme.semantic.textSecondary} />
+            <Menu size={22} color={theme.semantic.textMuted} />
           </Pressable>
 
           <Pressable
@@ -254,7 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             style={[
               styles.searchPill,
               {
-                backgroundColor: theme.semantic.surfaceSubtle,
+                backgroundColor: theme.semantic.surface,
                 borderColor: theme.semantic.border,
                 borderRadius: theme.radii.lg,
                 paddingHorizontal: theme.spacing[3],
@@ -352,7 +351,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               style={[
                 styles.drawerHeader,
                 {
-                  backgroundColor: theme.blue[50],
+                  backgroundColor: theme.semantic.rail,
                   borderBottomColor: theme.semantic.border,
                 },
               ]}
@@ -369,7 +368,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {user?.schoolSettings?.logoUrl ? (
                       <Image
                         source={{ uri: user.schoolSettings.logoUrl }}
-                        style={styles.schoolLogo}
+                        style={[styles.schoolLogo, { borderColor: theme.semantic.border, backgroundColor: theme.semantic.surface }]}
                       />
                     ) : (
                       <View
@@ -378,155 +377,150 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           { backgroundColor: theme.blue[600], borderRadius: theme.radii.md },
                         ]}
                       >
-                        <Text weight="bold" color={theme.colors.white} style={{ fontSize: theme.typography.sizes.base }}>
+                        <Text variant="h4" color={theme.colors.white}>
                           {user?.schoolName ? user.schoolName.charAt(0).toUpperCase() : 'S'}
                         </Text>
                       </View>
                     )}
                     <Text
-                      variant="label"
+                      variant="h4"
                       numberOfLines={1}
-                      style={{ marginLeft: theme.spacing[2.5], flex: 1 }}
+                      style={{ marginLeft: theme.spacing[3], flex: 1, fontSize: theme.typography.sizes.sm }}
                     >
                       {user?.schoolName || 'SchoolChakra'}
                     </Text>
                   </>
                 )}
               </View>
-              <Pressable onPress={() => setDrawerOpen(false)} hitSlop={8}>
+              <Pressable
+                onPress={() => setDrawerOpen(false)}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.drawerCloseBtn,
+                  { borderRadius: theme.radii.md },
+                  pressed && { backgroundColor: theme.semantic.surfaceMuted },
+                ]}
+              >
                 <X size={20} color={theme.semantic.textMuted} />
               </Pressable>
             </View>
 
-            {/* Drawer Nav Links */}
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[1.5] }}>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  pathname === item.path ||
-                  (item.path !== '/' &&
-                    item.path !== '/super-admin' &&
-                    pathname.startsWith(item.path));
-
-                return (
-                  <Pressable
-                    key={item.path}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.label}
-                    accessibilityState={{ selected: isActive }}
-                    onPress={() => navigateTo(item.path)}
-                    style={({ pressed }) => [
-                      styles.drawerItem,
-                      {
-                        borderRadius: theme.radii.lg,
-                        backgroundColor: isActive
-                          ? theme.semantic.surface
-                          : pressed
-                            ? theme.semantic.surfaceMuted
-                            : theme.colors.transparent,
-                        ...(isActive ? theme.shadows.surface : null),
-                      },
-                    ]}
+            {/* Drawer Nav Groups */}
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                paddingHorizontal: theme.spacing[3],
+                paddingVertical: theme.spacing[4],
+                gap: theme.spacing[5],
+              }}
+            >
+              {navGroups.map((group) => (
+                <View key={group.label} style={{ gap: theme.spacing[1] }}>
+                  <Text
+                    variant="overline"
+                    color={theme.semantic.textSubtle}
+                    style={{ paddingHorizontal: theme.spacing[2.5], paddingBottom: theme.spacing[1] }}
                   >
-                    {isActive ? (
-                      <View
-                        style={[
-                          styles.activeIndicator,
-                          { backgroundColor: theme.blue[600] },
+                    {group.label}
+                  </Text>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive =
+                      pathname === item.path ||
+                      (item.path !== '/' &&
+                        item.path !== '/super-admin' &&
+                        pathname.startsWith(item.path));
+
+                    return (
+                      <Pressable
+                        key={item.path}
+                        accessibilityRole="button"
+                        accessibilityLabel={item.label}
+                        accessibilityState={{ selected: isActive }}
+                        onPress={() => navigateTo(item.path)}
+                        style={({ pressed }) => [
+                          styles.drawerItem,
+                          {
+                            borderRadius: theme.radii.lg,
+                            borderWidth: 1,
+                            borderColor: isActive ? theme.semantic.border : theme.colors.transparent,
+                            backgroundColor: isActive
+                              ? theme.semantic.surface
+                              : pressed
+                                ? theme.semantic.surfaceMuted
+                                : theme.colors.transparent,
+                            ...(isActive ? theme.shadows.surface : null),
+                          },
                         ]}
-                      />
-                    ) : null}
-                    <Icon
-                      size={20}
-                      color={isActive ? theme.blue[600] : theme.semantic.textMuted}
-                      style={{ marginRight: theme.spacing[3] }}
-                    />
-                    <Text
-                      variant="bodySmall"
-                      weight={isActive ? 'semibold' : 'medium'}
-                      color={isActive ? theme.blue[700] : theme.semantic.textSecondary}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      >
+                        <Icon
+                          size={18}
+                          color={isActive ? theme.blue[600] : theme.semantic.textMuted}
+                          style={{ marginRight: theme.spacing[3] }}
+                        />
+                        <Text
+                          variant="bodySmall"
+                          weight={isActive ? 'semibold' : 'medium'}
+                          color={isActive ? theme.blue[700] : theme.semantic.textSecondary}
+                        >
+                          {item.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
             </ScrollView>
 
-            {/* Drawer Footer */}
+            {/* Compact Utility Footer */}
             <View
               style={[
                 styles.drawerFooter,
                 {
                   borderTopColor: theme.semantic.border,
-                  padding: theme.spacing[4],
-                  gap: theme.spacing[3],
+                  padding: theme.spacing[3],
+                  gap: theme.spacing[1.5],
                 },
               ]}
             >
-              <View
-                style={[
-                  styles.bugCard,
-                  {
-                    backgroundColor: theme.blue[50],
-                    borderColor: theme.blue[100],
-                    borderRadius: theme.radii.xl,
-                    padding: theme.spacing[3.5],
-                  },
-                ]}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing[1] }}>
-                  <Bug size={13} color={theme.blue[800]} />
-                  <Text
-                    variant="caption"
-                    weight="semibold"
-                    color={theme.blue[800]}
-                    style={{ marginLeft: theme.spacing[1] }}
-                  >
-                    Found a bug?
-                  </Text>
-                </View>
-                <Text
-                  variant="caption"
-                  color={theme.blue[600]}
-                  style={{ fontSize: theme.typography.sizes['2xs'], marginBottom: theme.spacing[2.5] }}
-                >
-                  Help us improve the app by reporting any issues.
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    setDrawerOpen(false);
-                    setBugModalOpen(true);
-                  }}
-                  style={[
-                    styles.bugButton,
-                    {
-                      backgroundColor: theme.semantic.surface,
-                      borderColor: theme.blue[100],
-                      borderRadius: theme.radii.md,
-                    },
-                  ]}
-                >
-                  <Text variant="caption" weight="semibold" color={theme.blue[700]}>
-                    Report an Issue
-                  </Text>
-                </Pressable>
-              </View>
-
               <Pressable
                 onPress={() => navigateTo('/user-guide')}
-                style={[
-                  styles.guideButton,
-                  {
-                    backgroundColor: theme.semantic.surface,
-                    borderColor: theme.semantic.border,
-                    borderRadius: theme.radii.lg,
-                  },
+                style={({ pressed }) => [
+                  styles.footerActionRow,
+                  { borderRadius: theme.radii.lg },
+                  pressed && { backgroundColor: theme.semantic.surface },
                 ]}
               >
                 <BookOpen size={16} color={theme.semantic.textMuted} />
-                <Text variant="bodySmall" weight="medium" color={theme.semantic.textSecondary} style={{ marginLeft: theme.spacing[2] }}>
+                <Text
+                  variant="bodySmall"
+                  weight="medium"
+                  color={theme.semantic.textSecondary}
+                  style={{ marginLeft: theme.spacing[2.5] }}
+                >
                   User Guide
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setDrawerOpen(false);
+                  setBugModalOpen(true);
+                }}
+                style={({ pressed }) => [
+                  styles.footerActionRow,
+                  { borderRadius: theme.radii.lg },
+                  pressed && { backgroundColor: theme.semantic.surface },
+                ]}
+              >
+                <Bug size={16} color={theme.semantic.textMuted} />
+                <Text
+                  variant="bodySmall"
+                  weight="medium"
+                  color={theme.semantic.textSecondary}
+                  style={{ marginLeft: theme.spacing[2.5] }}
+                >
+                  Report an Issue
                 </Text>
               </Pressable>
             </View>
@@ -845,6 +839,10 @@ const styles = StyleSheet.create({
     width: spacing[8],
     height: spacing[8],
     borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  drawerCloseBtn: {
+    padding: spacing[1.5],
   },
   schoolInitial: {
     width: spacing[8],
@@ -855,37 +853,17 @@ const styles = StyleSheet.create({
   drawerItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing[2.5],
-    paddingHorizontal: spacing[3.5],
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  activeIndicator: {
-    position: 'absolute',
-    left: 0,
-    top: spacing[1],
-    bottom: spacing[1],
-    width: spacing[1],
-    borderTopRightRadius: radii.xs,
-    borderBottomRightRadius: radii.xs,
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
   },
   drawerFooter: {
     borderTopWidth: 1,
   },
-  bugCard: {
-    borderWidth: 1,
-  },
-  bugButton: {
-    paddingVertical: spacing[1.5],
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  guideButton: {
+  footerActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing[2.5],
-    borderWidth: 1,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
   },
   menuRow: {
     flexDirection: 'row',

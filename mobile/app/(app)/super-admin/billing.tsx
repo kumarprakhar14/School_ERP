@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,9 @@ import {
 import { formatDateIST, type BillingOrderItem } from '@schoolchakra/shared';
 import { CreditCard, RefreshCw, Search } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Text } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -98,24 +100,19 @@ export default function BillingManagementScreen() {
         />
       }
     >
-      <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <View style={styles.titleRow}>
-            <CreditCard size={20} color={theme.colors.indigo[600]} />
-            <Text variant="h2">Billing & Payments</Text>
-          </View>
-          <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-            Global overview of payment orders across all schools
-          </Text>
-        </View>
-        <Button
-          title="Refresh"
-          size="sm"
-          variant="secondary"
-          leftIcon={<RefreshCw size={14} color={theme.semantic.textSecondary} />}
-          onPress={() => void loadOrders(1, false)}
-        />
-      </View>
+      <PageHeader
+        title="Billing & Payments"
+        subtitle="Global overview of payment orders across all schools."
+        actions={
+          <Button
+            title="Refresh"
+            size="sm"
+            variant="secondary"
+            leftIcon={<RefreshCw size={14} color={theme.semantic.textSecondary} />}
+            onPress={() => void loadOrders(1, false)}
+          />
+        }
+      />
 
       <Input
         placeholder="Search by school or order ID..."
@@ -125,16 +122,13 @@ export default function BillingManagementScreen() {
       />
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.blue[600]} />
-        </View>
+        <TableSkeleton rows={5} columns={3} />
       ) : filteredOrders.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-          <CreditCard size={34} color={theme.semantic.textSubtle} />
-          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-            No billing orders found.
-          </Text>
-        </Card>
+        <EmptyState
+          icon={CreditCard}
+          title="No billing orders found"
+          description="Payment orders across schools will appear here."
+        />
       ) : (
         <View style={{ gap: theme.spacing[2.5] }}>
           {filteredOrders.map((o) => {

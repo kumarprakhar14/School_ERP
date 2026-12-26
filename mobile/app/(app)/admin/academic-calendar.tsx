@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -26,7 +25,10 @@ import {
   type BadgeVariant,
 } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -219,25 +221,18 @@ export default function AcademicCalendarScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View style={[styles.headerIcon, { backgroundColor: theme.blue[100], borderColor: theme.blue[200] }]}>
-              <Calendar size={20} color={theme.blue[600]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="h2">Academic Calendar</Text>
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                Manage holidays, vacations, and working days
-              </Text>
-            </View>
-          </View>
-          <Button
-            title="Add"
-            size="sm"
-            leftIcon={<Plus size={15} color={theme.colors.white} />}
-            onPress={openAddModal}
-          />
-        </View>
+        <PageHeader
+          title="Academic Calendar"
+          subtitle="Manage school holidays, vacations, and custom working days."
+          actions={
+            <Button
+              title="Add"
+              size="sm"
+              leftIcon={<Plus size={15} color={theme.colors.white} />}
+              onPress={openAddModal}
+            />
+          }
+        />
 
         <View
           style={[
@@ -271,15 +266,13 @@ export default function AcademicCalendarScreen() {
         </Card>
 
         {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={5} columns={3} />
         ) : overrides.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
-              No calendar overrides found.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Calendar}
+            title="No calendar overrides found"
+            description="Tap Add to schedule a holiday, vacation, or special working day."
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[3] }}>

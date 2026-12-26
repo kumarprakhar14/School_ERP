@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,6 +17,9 @@ import {
 import { Building2, ChevronRight, Plus, Users } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Modal, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -145,32 +147,27 @@ export default function SchoolsManagementScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text variant="h2">Schools Directory</Text>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Detailed management of all tenant schools
-            </Text>
-          </View>
-          <Button
-            title="Add School"
-            size="sm"
-            leftIcon={<Plus size={16} color={theme.colors.white} />}
-            onPress={() => setShowAddModal(true)}
-          />
-        </View>
+        <PageHeader
+          title="Schools Directory"
+          subtitle="Detailed management of all tenant schools."
+          actions={
+            <Button
+              title="Add School"
+              size="sm"
+              leftIcon={<Plus size={16} color={theme.colors.white} />}
+              onPress={() => setShowAddModal(true)}
+            />
+          }
+        />
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <CardGridSkeleton count={6} />
         ) : schools.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <Building2 size={36} color={theme.semantic.textSubtle} />
-            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-              No schools found. Add a school to get started.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Building2}
+            title="No schools found"
+            description="Tap Add School to onboard your first tenant campus."
+          />
         ) : (
           <View style={{ gap: theme.spacing[2.5] }}>
             {schools.map((school) => {

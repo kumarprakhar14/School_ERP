@@ -20,45 +20,108 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-export const ROLE_NAV_ITEMS: Record<Role, NavItem[]> = {
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const ROLE_NAV_GROUPS: Record<Role, NavGroup[]> = {
   SUPER_ADMIN: [
-    { icon: Building2, label: 'Dashboard', path: '/super-admin' },
-    { icon: Building2, label: 'Schools', path: '/super-admin/schools' },
-    { icon: CreditCard, label: 'Plans', path: '/super-admin/plans' },
-    { icon: Layers, label: 'Features', path: '/super-admin/features' },
-    { icon: BookOpen, label: 'Catalog', path: '/super-admin/catalog' },
-    { icon: CreditCard, label: 'Billing', path: '/super-admin/billing' },
-    { icon: Users, label: 'Administrators', path: '/super-admin/managers' },
-    { icon: Bug, label: 'Bug Reports', path: '/super-admin/bugs' },
-    { icon: Settings, label: 'Global Flags', path: '/super-admin/global-flags' },
+    {
+      label: 'Platform',
+      items: [
+        { icon: Building2, label: 'Dashboard', path: '/super-admin' },
+        { icon: Building2, label: 'Schools', path: '/super-admin/schools' },
+        { icon: Users, label: 'Administrators', path: '/super-admin/managers' },
+      ],
+    },
+    {
+      label: 'Plans & Billing',
+      items: [
+        { icon: CreditCard, label: 'Plans', path: '/super-admin/plans' },
+        { icon: Layers, label: 'Features', path: '/super-admin/features' },
+        { icon: BookOpen, label: 'Catalog', path: '/super-admin/catalog' },
+        { icon: CreditCard, label: 'Billing', path: '/super-admin/billing' },
+      ],
+    },
+    {
+      label: 'Operations',
+      items: [
+        { icon: Bug, label: 'Bug Reports', path: '/super-admin/bugs' },
+        { icon: Settings, label: 'Global Flags', path: '/super-admin/global-flags' },
+      ],
+    },
   ],
   ADMIN: [
-    { icon: Home, label: 'Dashboard', path: '/' },
-    { icon: Users, label: 'Users', path: '/admin/users' },
-    { icon: FileText, label: 'Data Import', path: '/admin/import' },
-    { icon: Calendar, label: 'Academic Calendar', path: '/admin/academic-calendar' },
-    { icon: BookOpen, label: 'Academics', path: '/academics' },
-    { icon: Calendar, label: 'Time Table', path: '/timetable' },
-    { icon: FileText, label: 'Fees', path: '/fees' },
-    { icon: TrendingUp, label: 'Reports', path: '/reports' },
+    {
+      label: 'Overview',
+      items: [
+        { icon: Home, label: 'Dashboard', path: '/' },
+        { icon: TrendingUp, label: 'Reports', path: '/reports' },
+      ],
+    },
+    {
+      label: 'Campus & People',
+      items: [
+        { icon: Users, label: 'Users', path: '/admin/users' },
+        { icon: FileText, label: 'Data Import', path: '/admin/import' },
+        { icon: Calendar, label: 'Academic Calendar', path: '/admin/academic-calendar' },
+      ],
+    },
+    {
+      label: 'Academics & Finance',
+      items: [
+        { icon: BookOpen, label: 'Academics', path: '/academics' },
+        { icon: Calendar, label: 'Time Table', path: '/timetable' },
+        { icon: FileText, label: 'Fees', path: '/fees' },
+      ],
+    },
   ],
   TEACHER: [
-    { icon: Home, label: 'Dashboard', path: '/' },
-    { icon: Calendar, label: 'Attendance', path: '/attendance' },
-    { icon: Calendar, label: 'Time Table', path: '/timetable' },
-    { icon: BookOpen, label: 'Academics', path: '/academics' },
-    { icon: FileText, label: 'Assignments', path: '/assignments' },
+    {
+      label: 'Daily Work',
+      items: [
+        { icon: Home, label: 'Dashboard', path: '/' },
+        { icon: Calendar, label: 'Attendance', path: '/attendance' },
+        { icon: Calendar, label: 'Time Table', path: '/timetable' },
+      ],
+    },
+    {
+      label: 'Classroom',
+      items: [
+        { icon: BookOpen, label: 'Academics', path: '/academics' },
+        { icon: FileText, label: 'Assignments', path: '/assignments' },
+      ],
+    },
   ],
   ACCOUNTS: [
-    { icon: Home, label: 'Dashboard', path: '/' },
-    { icon: FileText, label: 'Fees', path: '/fees' },
-    { icon: TrendingUp, label: 'Reports', path: '/reports' },
+    {
+      label: 'Finance',
+      items: [
+        { icon: Home, label: 'Dashboard', path: '/' },
+        { icon: FileText, label: 'Fees', path: '/fees' },
+        { icon: TrendingUp, label: 'Reports', path: '/reports' },
+      ],
+    },
   ],
   STUDENT: [
-    { icon: Home, label: 'Dashboard', path: '/' },
-    { icon: BookOpen, label: 'Academics', path: '/academics' },
-    { icon: Calendar, label: 'Time Table', path: '/timetable' },
-    { icon: FileText, label: 'Assignments', path: '/assignments' },
-    { icon: FileText, label: 'Fees', path: '/fees' },
+    {
+      label: 'Campus',
+      items: [
+        { icon: Home, label: 'Dashboard', path: '/' },
+        { icon: BookOpen, label: 'Academics', path: '/academics' },
+        { icon: Calendar, label: 'Time Table', path: '/timetable' },
+        { icon: FileText, label: 'Assignments', path: '/assignments' },
+        { icon: FileText, label: 'Fees', path: '/fees' },
+      ],
+    },
   ],
+};
+
+export const ROLE_NAV_ITEMS: Record<Role, NavItem[]> = {
+  SUPER_ADMIN: ROLE_NAV_GROUPS.SUPER_ADMIN.flatMap((g) => g.items),
+  ADMIN: ROLE_NAV_GROUPS.ADMIN.flatMap((g) => g.items),
+  TEACHER: ROLE_NAV_GROUPS.TEACHER.flatMap((g) => g.items),
+  ACCOUNTS: ROLE_NAV_GROUPS.ACCOUNTS.flatMap((g) => g.items),
+  STUDENT: ROLE_NAV_GROUPS.STUDENT.flatMap((g) => g.items),
 };

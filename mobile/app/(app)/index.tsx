@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Redirect } from 'expo-router';
 import {
   resolveDashboardNoticeAudiencePayload,
@@ -14,11 +14,10 @@ import { AccountsDashboard } from '@/components/dashboard/AccountsDashboard';
 import { AdminDashboard } from '@/components/dashboard/AdminDashboard';
 import { FallbackDashboard } from '@/components/dashboard/FallbackDashboard';
 import { GeneralDashboard } from '@/components/dashboard/GeneralDashboard';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
-import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
 
 function normalizeAdminStats(raw: DashboardStatsResponse): AdminDashboardStats {
   return {
@@ -52,7 +51,6 @@ function normalizeAdminStats(raw: DashboardStatsResponse): AdminDashboardStats {
 }
 
 export default function DashboardScreen() {
-  const theme = useTheme();
   const user = useAuthStore((s) => s.user);
 
   const [notices, setNotices] = useState<NoticeItem[]>([]);
@@ -205,11 +203,7 @@ export default function DashboardScreen() {
   }
 
   if (loading) {
-    return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (!stats) {
@@ -276,12 +270,3 @@ export default function DashboardScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing[12],
-  },
-});

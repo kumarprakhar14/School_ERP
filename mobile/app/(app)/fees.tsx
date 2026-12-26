@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -21,7 +20,6 @@ import {
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  DollarSign,
   Edit2,
   FileText,
   Plus,
@@ -45,6 +43,10 @@ import {
 import { PaymentVerification } from '@/components/fees/PaymentVerification';
 import { UpiPaymentModal } from '@/components/fees/UpiPaymentModal';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedTabs, type SegmentedTabItem } from '@/components/ui/SegmentedTabs';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -552,86 +554,40 @@ export default function FeesScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefreshAll}
-            colors={[theme.colors.emerald[600]]}
+            colors={[theme.blue[600]]}
           />
         }
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.headerIcon,
-                {
-                  backgroundColor: theme.colors.emerald[100],
-                  borderColor: theme.colors.emerald[200],
-                },
-              ]}
-            >
-              <DollarSign size={22} color={theme.colors.emerald[600]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="h2">Accounts &amp; Fees</Text>
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                Manage student fee records and transactions
-              </Text>
-            </View>
-          </View>
+        <PageHeader
+          title="Accounts & Fees"
+          subtitle="Manage student fee summaries, invoices, manual receipts, and UPI verifications."
+          actions={
+            canManage ? (
+              <Button
+                title="Add Transaction"
+                size="sm"
+                leftIcon={<Plus size={15} color={theme.colors.white} />}
+                onPress={() => {
+                  resetForms();
+                  setTxType('INVOICE');
+                  setShowAddModal(true);
+                }}
+              />
+            ) : null
+          }
+        />
 
-          {canManage ? (
-            <Button
-              title="Add"
-              size="sm"
-              leftIcon={<Plus size={15} color={theme.colors.white} />}
-              onPress={() => {
-                resetForms();
-                setTxType('INVOICE');
-                setShowAddModal(true);
-              }}
-              style={{ backgroundColor: theme.colors.emerald[600] }}
-            />
-          ) : null}
-        </View>
-
-        {/* Top Tabs */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
-          {(
+        <SegmentedTabs
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={
             [
-              { id: 'summary', label: 'Fee Summary' },
-              { id: 'history', label: 'Transaction History' },
-              ...(canManage ? [{ id: 'verification', label: 'Verification' }] : []),
-            ] as { id: FeesTab; label: string }[]
-          ).map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <Pressable
-                key={tab.id}
-                onPress={() => setActiveTab(tab.id)}
-                style={[
-                  styles.tabBtn,
-                  {
-                    borderBottomColor: active ? theme.colors.emerald[500] : 'transparent',
-                  },
-                ]}
-              >
-                {tab.id === 'verification' ? (
-                  <ShieldCheck
-                    size={15}
-                    color={active ? theme.colors.emerald[700] : theme.semantic.textMuted}
-                    style={{ marginRight: theme.spacing[1] }}
-                  />
-                ) : null}
-                <Text
-                  variant="bodySmall"
-                  weight="bold"
-                  color={active ? theme.colors.emerald[700] : theme.semantic.textMuted}
-                >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+              { value: 'summary', label: 'Fee Summary' },
+              { value: 'history', label: 'Transaction History' },
+              ...(canManage ? [{ value: 'verification', label: 'Verification', icon: ShieldCheck }] : []),
+            ] as SegmentedTabItem<FeesTab>[]
+          }
+        />
 
         {/* TAB 1: STUDENT FEE SUMMARY */}
         {activeTab === 'summary' ? (
@@ -677,16 +633,13 @@ export default function FeesScreen() {
             </Card>
 
             {loadingSummary && summaryPage === 1 ? (
-              <View style={styles.loadingWrap}>
-                <ActivityIndicator size="large" color={theme.blue[600]} />
-              </View>
+              <TableSkeleton rows={6} columns={4} />
             ) : feeSummary.length === 0 ? (
-              <Card style={styles.emptyCard}>
-                <Search size={30} color={theme.semantic.textSubtle} />
-                <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-                  No student records found matching your search.
-                </Text>
-              </Card>
+              <EmptyState
+                icon={Search}
+                title="No matching records"
+                description="No student fee records match your search or status filter."
+              />
             ) : (
               <View style={{ gap: theme.spacing[3] }}>
                 {feeSummary.map((summary) => {
@@ -822,16 +775,13 @@ export default function FeesScreen() {
             </Card>
 
             {loadingHistory && historyPage === 1 ? (
-              <View style={styles.loadingWrap}>
-                <ActivityIndicator size="large" color={theme.blue[600]} />
-              </View>
+              <TableSkeleton rows={6} columns={4} />
             ) : filteredHistory.length === 0 ? (
-              <Card style={styles.emptyCard}>
-                <FileText size={30} color={theme.semantic.textSubtle} />
-                <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-                  No fee records found.
-                </Text>
-              </Card>
+              <EmptyState
+                icon={FileText}
+                title="No transactions yet"
+                description="Invoices and payments matching your filters will appear here."
+              />
             ) : (
               <View style={{ gap: theme.spacing[3] }}>
                 {filteredHistory.map((fee) => {
