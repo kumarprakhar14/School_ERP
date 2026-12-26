@@ -44,7 +44,7 @@ export function CalendarStatusPill({
 
   return (
     <View style={compactOnBanner ? { marginBottom: spacing[1] } : { marginBottom: spacing[1] }}>
-      <Badge label={labelText} variant={variant} />
+      <Badge label={labelText} variant={variant} dot />
     </View>
   );
 }

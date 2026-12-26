@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal as RNModal,
   Pressable,
@@ -14,9 +13,12 @@ import {
   type BugReportItem,
   type BugStatus,
 } from '@schoolchakra/shared';
-import { Bug, Building2, CheckCircle2, RefreshCcw, Search, X } from 'lucide-react-native';
+import { Building2, CheckCircle2, RefreshCcw, Search, X } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Select, Text } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -113,24 +115,19 @@ export default function BugReportsScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.titleRow}>
-              <Bug size={20} color={theme.blue[600]} />
-              <Text variant="h2">Bug Reports</Text>
-            </View>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Manage and track issues reported across all schools
-            </Text>
-          </View>
-          <Button
-            title="Refresh"
-            size="sm"
-            variant="secondary"
-            leftIcon={<RefreshCcw size={14} color={theme.semantic.textSecondary} />}
-            onPress={() => void loadBugs()}
-          />
-        </View>
+        <PageHeader
+          title="Bug Reports"
+          subtitle="Manage and track issues reported across all schools."
+          actions={
+            <Button
+              title="Refresh"
+              size="sm"
+              variant="secondary"
+              leftIcon={<RefreshCcw size={14} color={theme.semantic.textSecondary} />}
+              onPress={() => void loadBugs()}
+            />
+          }
+        />
 
         <Input
           placeholder="Search bugs, users, or schools..."
@@ -167,19 +164,13 @@ export default function BugReportsScreen() {
         </ScrollView>
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={5} columns={3} />
         ) : filteredBugs.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <CheckCircle2 size={36} color={theme.semantic.textSubtle} />
-            <Text variant="h4" style={{ marginTop: theme.spacing[2.5] }}>
-              No bugs found
-            </Text>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
-              No bug reports match the selected filter.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={CheckCircle2}
+            title="No bugs found"
+            description="No bug reports match the selected filter."
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[3] }}>

@@ -24,6 +24,8 @@ import {
 import { Calendar, CheckCircle2, Search, XCircle } from 'lucide-react-native';
 import { Badge, Button, Card, ConfirmDialog, Select, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -257,15 +259,11 @@ export default function AttendanceScreen() {
 
   if (user.role === 'STUDENT') {
     return (
-      <Card style={styles.studentCard}>
-        <Calendar size={32} color={theme.colors.emerald[600]} />
-        <Text variant="h3" align="center" style={{ marginTop: theme.spacing[3] }}>
-          Daily Attendance
-        </Text>
-        <Text variant="bodySmall" color={theme.semantic.textMuted} align="center" style={{ marginTop: theme.spacing[1.5] }}>
-          Student Attendance View Coming Soon
-        </Text>
-      </Card>
+      <EmptyState
+        icon={Calendar}
+        title="Student Attendance View Coming Soon"
+        description="Your daily attendance summary is currently visible on your dashboard."
+      />
     );
   }
 
@@ -288,22 +286,14 @@ export default function AttendanceScreen() {
                 void fetchStudentsAndAttendance();
               }
             }}
-            colors={[theme.colors.emerald[600]]}
+            colors={[theme.blue[600]]}
           />
         }
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={[styles.headerIcon, { backgroundColor: theme.colors.emerald[100], borderColor: theme.colors.emerald[200] }]}>
-            <Calendar size={20} color={theme.colors.emerald[600]} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="h2">Daily Attendance</Text>
-            <Text variant="caption" color={theme.semantic.textMuted}>
-              Mark and view student attendance
-            </Text>
-          </View>
-        </View>
+        <PageHeader
+          title="Daily Attendance"
+          subtitle="Select a class, section, and date to mark or finalize daily student attendance."
+        />
 
         {/* Calendar Holiday/Vacation Notice */}
         {calendarStatus && calendarStatus.status !== 'WORKING' ? (

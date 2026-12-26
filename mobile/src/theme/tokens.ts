@@ -115,6 +115,35 @@ export const shadows = {
   },
 } as const;
 
+export const fontFaces = {
+  sans: {
+    '400': 'Inter_400Regular',
+    '500': 'Inter_500Medium',
+    '600': 'Inter_600SemiBold',
+    '700': 'Inter_700Bold',
+    '800': 'Inter_700Bold',
+    '900': 'Inter_700Bold',
+  },
+  heading: {
+    '400': 'PlusJakartaSans_600SemiBold',
+    '500': 'PlusJakartaSans_600SemiBold',
+    '600': 'PlusJakartaSans_600SemiBold',
+    '700': 'PlusJakartaSans_700Bold',
+    '800': 'PlusJakartaSans_800ExtraBold',
+    '900': 'PlusJakartaSans_800ExtraBold',
+  },
+  mono: {
+    '400': 'JetBrainsMono_400Regular',
+    '500': 'JetBrainsMono_500Medium',
+    '600': 'JetBrainsMono_600SemiBold',
+    '700': 'JetBrainsMono_600SemiBold',
+    '800': 'JetBrainsMono_600SemiBold',
+    '900': 'JetBrainsMono_600SemiBold',
+  },
+} as const;
+
+export type FontFamilyKey = keyof typeof fontFaces;
+
 export const tokens = {
   colors,
   warmColors,
@@ -125,6 +154,7 @@ export const tokens = {
   semanticSpacing,
   radii,
   typography,
+  fontFaces,
   layout,
   overlays,
   shadows,

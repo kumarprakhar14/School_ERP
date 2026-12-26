@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   StyleSheet,
@@ -19,6 +18,8 @@ import {
   XCircle,
 } from 'lucide-react-native';
 import { Badge, Button, Card, ConfirmDialog, Input, Text } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -108,11 +109,7 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
   };
 
   if (loading && page === 1) {
-    return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={theme.colors.emerald[600]} />
-      </View>
-    );
+    return <TableSkeleton rows={5} columns={4} />;
   }
 
   return (
@@ -130,12 +127,11 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
       </Card>
 
       {filteredPayments.length === 0 ? (
-        <Card style={styles.emptyCard}>
-          <FileText size={32} color={theme.semantic.textSubtle} />
-          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-            No pending payments found.
-          </Text>
-        </Card>
+        <EmptyState
+          icon={FileText}
+          title="No pending verifications"
+          description="Submitted UPI payment proofs waiting for review will appear here."
+        />
       ) : (
         <View style={{ gap: theme.spacing[3] }}>
           {filteredPayments.map((p) => (

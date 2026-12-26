@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -13,7 +12,7 @@ import type {
   PlanFeatureMappingItem,
   SubscriptionPlanItem,
 } from '@schoolchakra/shared';
-import { ArrowLeft, Edit2, Plus, ShieldAlert, Trash2 } from 'lucide-react-native';
+import { Edit2, Plus, ShieldAlert, Trash2 } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -24,7 +23,10 @@ import {
   Select,
   Text,
 } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -186,8 +188,8 @@ export default function PlanFeaturesScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
+      <View style={styles.container}>
+        <TableSkeleton rows={5} columns={3} />
       </View>
     );
   }
@@ -230,40 +232,28 @@ export default function PlanFeaturesScreen() {
           />
         }
       >
-        <View style={styles.backRow}>
-          <Button
-            title="Back to Plans"
-            size="sm"
-            variant="secondary"
-            leftIcon={<ArrowLeft size={15} color={theme.semantic.textSecondary} />}
-            onPress={() => router.back()}
-          />
-        </View>
-
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.titleRow}>
-              <Text variant="h2">{plan.name} Features</Text>
-              {plan.badge ? <Badge label={plan.badge} variant="brand" /> : null}
-            </View>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Configure limits and toggle features for this plan
-            </Text>
-          </View>
-          <Button
-            title="Map Feature"
-            size="sm"
-            leftIcon={<Plus size={16} color={theme.colors.white} />}
-            onPress={() => openModal()}
-          />
-        </View>
+        <PageHeader
+          backTo="/super-admin/plans"
+          backLabel="Back to Plans"
+          title={`${plan.name} Features`}
+          subtitle="Configure limits and toggle features for this plan."
+          badge={plan.badge ? <Badge label={plan.badge} variant="brand" /> : undefined}
+          actions={
+            <Button
+              title="Map Feature"
+              size="sm"
+              leftIcon={<Plus size={16} color={theme.colors.white} />}
+              onPress={() => openModal()}
+            />
+          }
+        />
 
         {planFeatures.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted}>
-              No features mapped to this plan yet.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={ShieldAlert}
+            title="No features mapped yet"
+            description="Tap Map Feature to assign module limits and entitlements to this plan."
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[2.5] }}>

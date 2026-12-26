@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,7 +8,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import type { AuthUser, ClassSummary, Role } from '@schoolchakra/shared';
-import { Search, Star, User, UserPlus, Users as UsersIcon } from 'lucide-react-native';
+import { Search, Star, User, UserPlus } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -22,6 +21,9 @@ import {
   type BadgeVariant,
 } from '@/components/primitives';
 import { apis } from '@/lib/api';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -290,35 +292,21 @@ export default function UserManagementScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.headerIcon,
-                { backgroundColor: theme.colors.indigo[100], borderColor: theme.colors.indigo[100] },
-              ]}
-            >
-              <UsersIcon size={20} color={theme.colors.indigo[600]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="h2">User Management</Text>
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                Manage teachers, students, and staff
-              </Text>
-            </View>
-          </View>
-
-          <Button
-            title="Add"
-            size="sm"
-            variant="gradient"
-            leftIcon={<UserPlus size={15} color={theme.colors.white} />}
-            onPress={() => {
-              resetAddForm();
-              setShowAddModal(true);
-            }}
-          />
-        </View>
+        <PageHeader
+          title="User Management"
+          subtitle="Manage teachers, students, accounts staff, and administrators."
+          actions={
+            <Button
+              title="Add User"
+              size="sm"
+              leftIcon={<UserPlus size={15} color={theme.colors.white} />}
+              onPress={() => {
+                resetAddForm();
+                setShowAddModal(true);
+              }}
+            />
+          }
+        />
 
         <Card padding={3}>
           <Input
@@ -356,16 +344,13 @@ export default function UserManagementScreen() {
         </Card>
 
         {loading && page === 1 ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={6} columns={4} />
         ) : users.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Search size={30} color={theme.semantic.textSubtle} />
-            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-              No users found matching your search.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Search}
+            title="No users found"
+            description="No users match your current search or role filter."
+          />
         ) : (
           <View style={{ gap: theme.spacing[3] }}>
             {users.map((u) => {

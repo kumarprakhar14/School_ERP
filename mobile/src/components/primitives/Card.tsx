@@ -3,8 +3,11 @@ import { Pressable, View, type PressableProps, type ViewStyle } from 'react-nati
 import { useTheme } from '@/theme/ThemeProvider';
 import type { SpacingKey } from './Box';
 
+export type CardVariant = 'default' | 'subtle' | 'muted' | 'elevated';
+
 export interface CardProps {
   children: React.ReactNode;
+  variant?: CardVariant;
   padding?: SpacingKey;
   accentLeft?: boolean;
   style?: ViewStyle;
@@ -14,6 +17,7 @@ export interface CardProps {
 
 export function Card({
   children,
+  variant = 'default',
   padding = 5,
   accentLeft = false,
   style,
@@ -22,13 +26,41 @@ export function Card({
 }: CardProps) {
   const theme = useTheme();
 
+  const variantStyle: ViewStyle = (() => {
+    switch (variant) {
+      case 'subtle':
+        return {
+          backgroundColor: theme.semantic.surfaceSubtle,
+          borderWidth: 1,
+          borderColor: theme.semantic.border,
+        };
+      case 'muted':
+        return {
+          backgroundColor: theme.semantic.surfaceMuted,
+          borderWidth: 1,
+          borderColor: theme.semantic.border,
+        };
+      case 'elevated':
+        return {
+          backgroundColor: theme.semantic.surface,
+          borderWidth: 1,
+          borderColor: theme.semantic.border,
+          ...theme.shadows.elevated,
+        };
+      case 'default':
+      default:
+        return {
+          backgroundColor: theme.semantic.surface,
+          borderWidth: 1,
+          borderColor: theme.semantic.border,
+        };
+    }
+  })();
+
   const cardStyle: ViewStyle = {
-    backgroundColor: theme.semantic.surface,
     borderRadius: theme.radii.xl,
-    borderWidth: 1,
-    borderColor: theme.semantic.border,
     padding: theme.spacing[padding],
-    ...theme.shadows.surface,
+    ...variantStyle,
     ...(accentLeft
       ? {
           borderLeftWidth: 4,

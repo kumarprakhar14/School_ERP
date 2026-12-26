@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal as RNModal,
   Pressable,
@@ -10,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import {
   formatDateIST,
@@ -34,6 +32,7 @@ import {
   Input,
   Text,
 } from '@/components/primitives';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -188,11 +187,7 @@ export default function SuperAdminProfileScreen() {
   };
 
   if (loading || !profile) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -211,7 +206,14 @@ export default function SuperAdminProfileScreen() {
         }
       >
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          <LinearGradient colors={[theme.blue[600], theme.colors.purple[700]]} style={styles.banner} />
+          <View style={[styles.banner, { backgroundColor: theme.blue[600] }]}>
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: theme.overlays.borderTranslucent },
+              ]}
+            />
+          </View>
           <View style={styles.cardBody}>
             <View style={styles.avatarRow}>
               <View style={[styles.avatarOuter, { backgroundColor: theme.semantic.surface }]}>

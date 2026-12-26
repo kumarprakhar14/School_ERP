@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,6 +16,9 @@ import {
 } from '@schoolchakra/shared';
 import { Bell, CheckCheck, Clock } from 'lucide-react-native';
 import { Badge, Button, Card, Text } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -124,52 +126,35 @@ export default function NotificationsScreen() {
         />
       }
     >
-      {/* Header */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <View
-            style={[
-              styles.headerIcon,
-              { backgroundColor: theme.blue[100], borderColor: theme.blue[200] },
-            ]}
-          >
-            <Bell size={20} color={theme.blue[600]} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="h2">Notifications</Text>
-            <Text variant="caption" color={theme.semantic.textMuted}>
-              {unreadCount > 0
-                ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}`
-                : 'All caught up'}
-            </Text>
-          </View>
-        </View>
-
-        {unreadCount > 0 ? (
-          <Button
-            title="Mark all read"
-            size="sm"
-            variant="outline"
-            leftIcon={<CheckCheck size={14} color={theme.blue[700]} />}
-            onPress={handleMarkAllRead}
-          />
-        ) : null}
-      </View>
+      <PageHeader
+        backTo={-1}
+        title="Notification Center"
+        subtitle={
+          unreadCount > 0
+            ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}`
+            : 'Your recent alerts, notices, and campus reminders.'
+        }
+        actions={
+          unreadCount > 0 ? (
+            <Button
+              title="Mark all read"
+              size="sm"
+              variant="secondary"
+              leftIcon={<CheckCheck size={14} color={theme.colors.emerald[600]} />}
+              onPress={handleMarkAllRead}
+            />
+          ) : null
+        }
+      />
 
       {loading ? (
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={theme.blue[600]} />
-        </View>
+        <TableSkeleton rows={5} columns={3} />
       ) : notifications.length === 0 ? (
-        <Card style={styles.emptyCard}>
-          <Bell size={40} color={theme.semantic.textSubtle} />
-          <Text variant="h3" style={{ marginTop: theme.spacing[3] }}>
-            It&apos;s quiet here
-          </Text>
-          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
-            You don&apos;t have any notifications yet.
-          </Text>
-        </Card>
+        <EmptyState
+          icon={Bell}
+          title="It's quiet here"
+          description="You don't have any notifications yet. New notices, assignments, and fee updates will appear here."
+        />
       ) : (
         <Card padding={0} style={{ overflow: 'hidden' }}>
           {NOTIFICATION_GROUP_ORDER.map((label) => {

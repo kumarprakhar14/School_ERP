@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,6 +19,9 @@ import {
   Select,
   Text,
 } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -209,31 +211,27 @@ export default function SubscriptionPlansScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text variant="h2">Subscription Plans</Text>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Manage base plans and their pricing intervals
-            </Text>
-          </View>
-          <Button
-            title="Create Plan"
-            size="sm"
-            leftIcon={<Plus size={16} color={theme.colors.white} />}
-            onPress={() => openPlanModal()}
-          />
-        </View>
+        <PageHeader
+          title="Subscription Plans"
+          subtitle="Manage base plans and their pricing intervals."
+          actions={
+            <Button
+              title="Create Plan"
+              size="sm"
+              leftIcon={<Plus size={16} color={theme.colors.white} />}
+              onPress={() => openPlanModal()}
+            />
+          }
+        />
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <CardGridSkeleton count={3} />
         ) : plans.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted}>
-              No subscription plans found.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Layers}
+            title="No subscription plans found"
+            description="Create a base subscription plan to configure pricing intervals."
+          />
         ) : (
           <View style={{ gap: theme.spacing[3.5] }}>
             {plans.map((plan) => (

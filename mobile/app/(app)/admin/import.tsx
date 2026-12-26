@@ -11,6 +11,8 @@ import {
 } from 'lucide-react-native';
 import { Button, Card, Text } from '@/components/primitives';
 import { FeeImportWizard } from '@/components/admin/FeeImportWizard';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { apis } from '@/lib/api';
 import { shareCsvText } from '@/lib/csvFiles';
 import { triggerToast } from '@/lib/toast';
@@ -144,43 +146,21 @@ export default function BulkImportScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>
-      <View style={styles.headerRow}>
-        <View style={[styles.headerIcon, { backgroundColor: theme.blue[100], borderColor: theme.blue[200] }]}>
-          <FileSpreadsheet size={20} color={theme.blue[600]} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="h2">Bulk Data Import</Text>
-          <Text variant="caption" color={theme.semantic.textMuted}>
-            Onboard Excel (.xlsx) or CSV files following exact templates
-          </Text>
-        </View>
-      </View>
+      <PageHeader
+        title="Bulk Data Import"
+        subtitle="Onboard student, teacher, and fee records using Excel (.xlsx) or CSV templates."
+      />
 
-      {/* Tabs */}
-      <View style={[styles.tabsWrap, { backgroundColor: theme.semantic.surfaceMuted }]}>
-        {TABS.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => {
-                setActiveTab(tab.id);
-                setFile(null);
-                setResult(null);
-              }}
-              style={[styles.tabPill, active && styles.tabPillActive]}
-            >
-              <Text
-                variant="caption"
-                weight="bold"
-                color={active ? theme.blue[700] : theme.semantic.textMuted}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedTabs
+        fullWidth
+        value={activeTab}
+        onChange={(nextTab) => {
+          setActiveTab(nextTab);
+          setFile(null);
+          setResult(null);
+        }}
+        tabs={TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+      />
 
       {activeTab === 'fees' ? (
         <FeeImportWizard />

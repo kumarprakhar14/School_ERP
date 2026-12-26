@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,7 +17,10 @@ import {
   Modal,
   Text,
 } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -183,20 +185,18 @@ export default function FeaturesRegistryScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text variant="h2">Features Registry</Text>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Master list of sellable modules and add-ons
-            </Text>
-          </View>
-          <Button
-            title="New Feature"
-            size="sm"
-            leftIcon={<Plus size={16} color={theme.colors.white} />}
-            onPress={() => openModal()}
-          />
-        </View>
+        <PageHeader
+          title="Features Registry"
+          subtitle="Master list of sellable modules and add-ons."
+          actions={
+            <Button
+              title="New Feature"
+              size="sm"
+              leftIcon={<Plus size={16} color={theme.colors.white} />}
+              onPress={() => openModal()}
+            />
+          }
+        />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catRow}>
           {categories.map((cat) => {
@@ -226,16 +226,13 @@ export default function FeaturesRegistryScreen() {
         </ScrollView>
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={5} columns={3} />
         ) : filteredFeatures.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <Shield size={34} color={theme.semantic.textSubtle} />
-            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-              No features found in this category.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Shield}
+            title="No features found"
+            description="No features match this category."
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[2.5] }}>

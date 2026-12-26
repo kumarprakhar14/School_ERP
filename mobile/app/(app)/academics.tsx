@@ -24,6 +24,9 @@ import {
   Text,
 } from '@/components/primitives';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -281,50 +284,33 @@ export default function AcademicsScreen() {
           />
         }
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.headerIcon,
-                { backgroundColor: theme.blue[100], borderColor: theme.blue[200] },
-              ]}
-            >
-              <BookOpen size={20} color={theme.blue[600]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="h2">Academics</Text>
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                Manage classes, sections, and subjects
-              </Text>
-            </View>
-          </View>
-
-          {isAdmin ? (
-            <Button
-              title="Add Class"
-              size="sm"
-              variant="gradient"
-              leftIcon={<Plus size={15} color={theme.colors.white} />}
-              onPress={() => {
-                setClassNameInput('');
-                setShowAddClass(true);
-              }}
-            />
-          ) : null}
-        </View>
+        <PageHeader
+          title="Academics"
+          subtitle="Manage classes, sections, and assigned teachers."
+          actions={
+            isAdmin ? (
+              <Button
+                title="Add Class"
+                size="sm"
+                leftIcon={<Plus size={15} color={theme.colors.white} />}
+                onPress={() => {
+                  setClassNameInput('');
+                  setShowAddClass(true);
+                }}
+              />
+            ) : null
+          }
+        />
 
         {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <CardGridSkeleton count={6} />
         ) : user.role === 'STUDENT' ? (
           studentSubjects.length === 0 ? (
-            <Card style={styles.emptyCard}>
-              <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
-                No subjects or timetable assigned yet.
-              </Text>
-            </Card>
+            <EmptyState
+              icon={BookOpen}
+              title="No subjects assigned yet"
+              description="Your subjects and teachers will appear once your timetable is published."
+            />
           ) : (
             <View>
               <View style={{ gap: theme.spacing[3] }}>
@@ -368,11 +354,11 @@ export default function AcademicsScreen() {
             </View>
           )
         ) : visibleClasses.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
-              No classes found. {isAdmin ? 'Tap "Add Class" to get started.' : ''}
-            </Text>
-          </Card>
+          <EmptyState
+            icon={BookOpen}
+            title="No classes found"
+            description={isAdmin ? 'Tap "Add Class" to get started.' : 'Classes will appear here once configured.'}
+          />
         ) : (
           <View>
             <View style={{ gap: theme.spacing[3.5] }}>

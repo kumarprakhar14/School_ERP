@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -33,6 +32,7 @@ import {
 } from 'lucide-react-native';
 import { Badge, Card, Text, type BadgeVariant } from '@/components/primitives';
 import { FoldToggle } from '@/components/ui/FoldToggle';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -94,11 +94,7 @@ export function AccountsDashboard() {
   }, []);
 
   if (loading) {
-    return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={theme.colors.emerald[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (!data) {
@@ -128,7 +124,7 @@ export function AccountsDashboard() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => fetchDashboardStats(true)}
-          colors={[theme.colors.emerald[600]]}
+          colors={[theme.blue[600]]}
         />
       }
     >
@@ -137,24 +133,18 @@ export function AccountsDashboard() {
         <Text variant="h2">
           {getGreeting(new Date(), 17)}, {user?.name || 'Accounts Officer'}
         </Text>
-        <Text variant="bodySmall" color={theme.semantic.textMuted} weight="semibold" style={{ marginTop: theme.spacing[1] }}>
-          Welcome back to{' '}
-          <Text variant="bodySmall" weight="bold" color={theme.blue[600]}>
+        <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
+          Fee collection workspace for{' '}
+          <Text variant="bodySmall" weight="semibold" color={theme.blue[700]}>
             {user?.schoolName || 'Demo School'}
           </Text>
           .
         </Text>
         <View style={[styles.bannerMeta, { borderTopColor: theme.semantic.borderSubtle }]}>
           <CalendarStatusPill calendarStatus={calendarStatus} />
-          <Text variant="bodySmall" weight="bold">
+          <Text variant="bodySmall" weight="semibold">
             {getCurrentDateText()}
           </Text>
-          <View style={[styles.rowCenter, { marginTop: theme.spacing[0.5] }]}>
-            <Clock size={12} color={theme.semantic.textSubtle} />
-            <Text variant="caption" color={theme.semantic.textSubtle} style={{ marginLeft: theme.spacing[1] }}>
-              Fee Collection Workspace
-            </Text>
-          </View>
         </View>
       </Card>
 

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Modal as RNModal,
@@ -12,11 +11,9 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { AuthUser, ClassSummary, Role, UploadFileInput } from '@schoolchakra/shared';
 import {
-  ArrowLeft,
   BookOpen,
   Briefcase,
   Camera,
@@ -31,6 +28,8 @@ import {
   X,
 } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Select, Text } from '@/components/primitives';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -229,11 +228,7 @@ export default function AdminUserProfileScreen() {
   };
 
   if (loading || !user) {
-    return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -255,22 +250,17 @@ export default function AdminUserProfileScreen() {
           />
         }
       >
-        <Button
-          title="Back to Users"
-          size="sm"
-          variant="secondary"
-          leftIcon={<ArrowLeft size={14} color={theme.semantic.textSecondary} />}
-          onPress={() => router.back()}
-          style={{ alignSelf: 'flex-start', marginBottom: theme.spacing[3] }}
-        />
+        <PageHeader backTo="/admin/users" backLabel="Back to Users" title={user.name} />
 
         <Card padding={0} style={{ overflow: 'hidden' }}>
-          <LinearGradient
-            colors={[theme.blue[500], theme.colors.indigo[600]]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.bannerGradient}
-          />
+          <View style={[styles.bannerGradient, { backgroundColor: theme.blue[600] }]}>
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: theme.overlays.borderTranslucent },
+              ]}
+            />
+          </View>
 
           <View style={styles.body}>
             <View style={styles.avatarRow}>

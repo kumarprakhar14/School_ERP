@@ -27,7 +27,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
 
 ## 2. Design Tokens & Dynamic School Theming (`src/theme/`)
 
-- **`src/theme/tokens.ts`:** Re-exports `colors`, `spacing`, `radii`, and `typography` directly from `@schoolchakra/shared` (`packages/shared/src/theme/tokens.ts`) and adds React Native `shadows` (`none`, `sm`, `md`, `card`, `modal` with `elevation`).
+- **`src/theme/tokens.ts`:** Re-exports `colors`, `warmColors`, `semanticColors`, `themeColorPresets`, `pdfTokens`, `spacing`, `semanticSpacing`, `radii`, `typography`, and `layout` directly from `@schoolchakra/shared` (`packages/shared/src/theme/tokens.ts`), and adds RN `overlays`, `fontFaces`, and `shadows` (`none`, `sm`, `md`, `surface`, `elevated`, `popover`, `card`, `modal`, `inputFocus`, `authCard`, `authCta`).
 - **`src/theme/ThemeProvider.tsx`:** Uses `computeSchoolThemeVars` (`@schoolchakra/shared`) to derive `blue[50..950]` and `schoolTheme` (`primary`, `isDarkPrimary`, `contrastText`) dynamically from the signed-in school's `themeColor` (synced in `app/_layout.tsx`).
 - **Strict Rule:** Always read colors, spacing, radii, typography, and shadows via `useTheme()` (`theme.colors`, `theme.blue`, `theme.spacing`, `theme.radii`, `theme.typography`, `theme.shadows`) or primitive components (`Box`, `Text`, `Button`, `Card`, etc.). Never invent raw hex colors or arbitrary spacing.
 
@@ -52,14 +52,14 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
 
 ---
 
-## 4. Components (`src/components/` — 32 files)
+## 4. Components (`src/components/` — 37 files)
 
 - **Shell (`components/shell/`):**
-  - `AppShell.tsx`: Animated `-280 -> 0` slide drawer, Android `BackHandler` modal/drawer dismissal, debounced `/search` (`>= 3` chars, `AbortController`), mount `/notifications?limit=5` + mark-read, `ReportBugModal`, logout `ConfirmDialog`, `<OfflineBanner />`.
-  - `NavConfig.ts`: `ROLE_NAV_ITEMS` for all 5 roles.
+  - `AppShell.tsx`: Animated `-280 -> 0` slide drawer (grouped navigation + compact `User Guide` / `Report an Issue` footer on Warm Campus `rail`), Android `BackHandler` modal/drawer dismissal, debounced `/search` (`>= 3` chars, `AbortController`), mount `/notifications?limit=5` + mark-read, `ReportBugModal`, logout `ConfirmDialog`, `<OfflineBanner />`, preserving centered modal popups for Search, Notifications, and Account Menu.
+  - `NavConfig.ts`: `ROLE_NAV_GROUPS` (matching web `roleNavGroups`) and derived `ROLE_NAV_ITEMS` for all 5 roles.
   - `ErrorBoundary.tsx`, `SplashScreenView.tsx`.
-- **Primitives (`components/primitives/`):** `Box`, `Text`, `Button` (`expo-linear-gradient`), `Input` (password toggle), `Card`, `Badge`, `Modal`, `ConfirmDialog`, `Select` (searchable modal picker).
-- **UI & Modals:** `DatePickerField.tsx` (pure-RN IST calendar), `MarkdownView.tsx`, `OfflineBanner.tsx`, `modals/ReportBugModal.tsx` (3 images, 5MB client check), `Wordmark.tsx`.
+- **Primitives (`components/primitives/`):** `Box`, `Text` (`Plus Jakarta Sans` headings, `Inter` body, `JetBrains Mono` monospace, `tabularNums`), `Button` (`primary`, `gradient`, `secondary`, `soft`, `outline`, `ghost`, `danger`, `danger-soft`), `Input` (password toggle + `warning` state), `Card` (`default`, `subtle`, `muted`, `elevated`), `Badge` (with optional status `dot`), `Modal`, `ConfirmDialog`, `Select` (searchable modal picker).
+- **UI & Modals:** `PageHeader.tsx`, `SegmentedTabs.tsx`, `Skeleton.tsx` (`Skeleton`, `DashboardSkeleton`, `TableSkeleton`, `CardGridSkeleton`), `EmptyState.tsx`, `FoldToggle.tsx`, `DatePickerField.tsx` (pure-RN IST calendar), `MarkdownView.tsx`, `OfflineBanner.tsx`, `modals/ReportBugModal.tsx` (3 images, 5MB client check), `Wordmark.tsx`.
 - **Domain Widgets:**
   - `admin/FeeImportWizard.tsx` (4-step `feeImportWizardReducer` + `DocumentPicker` + `shareCsvText`; *gotcha: Step 2 `apis.users.list({ role: 'STUDENT' })` omits high `limit`*).
   - `fees/UpiPaymentModal.tsx` (`react-native-qrcode-svg`, `Linking.canOpenURL`/`openURL`, `ImagePicker`), `fees/PaymentVerification.tsx`.
@@ -72,7 +72,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
 ## 5. Expo Router Screen Tree (`mobile/app/` — 34 files)
 
 - **Root & Public:**
-  - `app/_layout.tsx`: Holds native splash screen until `isInitialized` + `Montserrat_600SemiBold` load, calls `fetchProfile()`, syncs `ThemeProvider` color, captures `Linking.useURL()` into `pendingRedirect`.
+  - `app/_layout.tsx`: Holds native splash screen until `isInitialized` and Google Fonts (`Montserrat_600SemiBold`, `Plus Jakarta Sans`, `Inter`, `JetBrains Mono`) load, calls `fetchProfile()`, syncs `ThemeProvider` color, captures `Linking.useURL()` into `pendingRedirect`.
   - `app/login.tsx`, `app/user-guide.tsx` (`AsyncStorage` `userGuideTheme` + ToC modal).
 - **Protected Shell (`app/(app)/_layout.tsx`):** Redirects `!user` to `/login`; wraps `<Slot />` in `<AppShell>` + `<ErrorBoundary key={pathname}>`.
 - **Core & Document Screens:**

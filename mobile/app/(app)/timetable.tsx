@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -39,6 +38,10 @@ import {
   Select,
   Text,
 } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -382,107 +385,58 @@ export default function TimeTableScreen() {
           />
         }
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.headerIcon,
-                { backgroundColor: theme.colors.indigo[100], borderColor: theme.colors.indigo[100] },
-              ]}
-            >
-              <Calendar size={20} color={theme.colors.indigo[600]} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="h2">Time Table</Text>
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                {canEdit ? 'Tap any period card or cell to edit' : 'Manage and view class schedules'}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {isAdmin ? (
-          <View style={styles.adminButtonsRow}>
-            <Button
-              title="Subject"
-              size="sm"
-              variant="secondary"
-              leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
-              onPress={() => {
-                setSubjectName('');
-                setSubjectCode('');
-                setShowSubjectModal(true);
-              }}
-              style={{ flex: 1 }}
-            />
-            <Button
-              title="Period"
-              size="sm"
-              variant="secondary"
-              leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
-              onPress={() => {
-                setEditingPeriod(null);
-                setPeriodName('');
-                setPeriodStart('');
-                setPeriodEnd('');
-                setShowPeriodModal(true);
-              }}
-              style={{ flex: 1 }}
-            />
-          </View>
-        ) : null}
+        <PageHeader
+          title="Time Table"
+          subtitle={canEdit ? 'Tap any period card or cell to edit.' : 'Manage and view weekly class schedules.'}
+          actions={
+            isAdmin ? (
+              <>
+                <Button
+                  title="Subject"
+                  size="sm"
+                  variant="secondary"
+                  leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
+                  onPress={() => {
+                    setSubjectName('');
+                    setSubjectCode('');
+                    setShowSubjectModal(true);
+                  }}
+                />
+                <Button
+                  title="Period"
+                  size="sm"
+                  variant="secondary"
+                  leftIcon={<Plus size={14} color={theme.semantic.textSecondary} />}
+                  onPress={() => {
+                    setEditingPeriod(null);
+                    setPeriodName('');
+                    setPeriodStart('');
+                    setPeriodEnd('');
+                    setShowPeriodModal(true);
+                  }}
+                />
+              </>
+            ) : null
+          }
+        />
 
         {/* Admin Mode Switch & Filters */}
         {isAdmin ? (
           <Card>
-            <View style={[styles.segmented, { backgroundColor: theme.semantic.surfaceMuted }]}>
-              <Pressable
-                onPress={() => {
-                  if (viewMode !== 'class') {
-                    setViewMode('class');
-                    setTimetable([]);
-                  }
-                }}
-                style={[styles.segTab, viewMode === 'class' && styles.segTabActive]}
-              >
-                <GraduationCap
-                  size={15}
-                  color={viewMode === 'class' ? theme.semantic.textPrimary : theme.semantic.textMuted}
-                />
-                <Text
-                  variant="bodySmall"
-                  weight="semibold"
-                  color={viewMode === 'class' ? theme.semantic.textPrimary : theme.semantic.textMuted}
-                  style={{ marginLeft: theme.spacing[1.5] }}
-                >
-                  Class View
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  if (viewMode !== 'teacher') {
-                    setViewMode('teacher');
-                    setTimetable([]);
-                  }
-                }}
-                style={[styles.segTab, viewMode === 'teacher' && styles.segTabActive]}
-              >
-                <Users
-                  size={15}
-                  color={viewMode === 'teacher' ? theme.semantic.textPrimary : theme.semantic.textMuted}
-                />
-                <Text
-                  variant="bodySmall"
-                  weight="semibold"
-                  color={viewMode === 'teacher' ? theme.semantic.textPrimary : theme.semantic.textMuted}
-                  style={{ marginLeft: theme.spacing[1.5] }}
-                >
-                  Teacher View
-                </Text>
-              </Pressable>
-            </View>
+            <SegmentedTabs
+              fullWidth
+              value={viewMode}
+              onChange={(nextMode) => {
+                if (viewMode !== nextMode) {
+                  setViewMode(nextMode);
+                  setTimetable([]);
+                }
+              }}
+              tabs={[
+                { value: 'class', label: 'Class View', icon: GraduationCap },
+                { value: 'teacher', label: 'Teacher View', icon: Users },
+              ]}
+            />
 
             <View style={{ gap: theme.spacing[3], marginTop: theme.spacing[3.5] }}>
               {viewMode === 'class' ? (
@@ -582,23 +536,23 @@ export default function TimeTableScreen() {
         </View>
 
         {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={6} columns={4} />
         ) : !hasSelection && isAdmin ? (
-          <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
-              {viewMode === 'class'
-                ? 'Please select a class to view or manage the timetable.'
-                : 'Please select a teacher to view their schedule.'}
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Calendar}
+            title={viewMode === 'class' ? 'Select a class & section' : 'Select a teacher'}
+            description={
+              viewMode === 'class'
+                ? 'Choose a class and section above to view or edit its timetable.'
+                : 'Choose a teacher above to inspect their weekly schedule.'
+            }
+          />
         ) : grid.periods.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Text variant="bodySmall" color={theme.semantic.textMuted} align="center">
-              No periods configured yet.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={Clock}
+            title="No periods configured"
+            description="Configure school periods to start building the weekly schedule."
+          />
         ) : layoutMode === 'day' ? (
           <View style={{ gap: theme.spacing[3] }}>
             {/* Day chips */}

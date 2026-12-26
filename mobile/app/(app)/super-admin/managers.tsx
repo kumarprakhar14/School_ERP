@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,6 +18,9 @@ import {
   Modal,
   Text,
 } from '@/components/primitives';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { authStore, useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -198,35 +200,27 @@ export default function SuperAdminManagementScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.titleRow}>
-              <ShieldAlert size={20} color={theme.colors.indigo[600]} />
-              <Text variant="h2">Super Administrators</Text>
-            </View>
-            <Text variant="caption" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[0.5] }}>
-              Manage global system administrators and root access
-            </Text>
-          </View>
-          <Button
-            title="Add Admin"
-            size="sm"
-            leftIcon={<User size={15} color={theme.colors.white} />}
-            onPress={() => setAddOpen(true)}
-          />
-        </View>
+        <PageHeader
+          title="Super Administrators"
+          subtitle="Manage global system administrators and root access."
+          actions={
+            <Button
+              title="Add Admin"
+              size="sm"
+              leftIcon={<User size={15} color={theme.colors.white} />}
+              onPress={() => setAddOpen(true)}
+            />
+          }
+        />
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={theme.blue[600]} />
-          </View>
+          <TableSkeleton rows={4} columns={3} />
         ) : admins.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: theme.spacing[8] }}>
-            <ShieldAlert size={34} color={theme.semantic.textSubtle} />
-            <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[2.5] }}>
-              No administrators found.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={ShieldAlert}
+            title="No administrators found"
+            description="Create a platform administrator to delegate management."
+          />
         ) : (
           <View style={{ gap: theme.spacing[2.5] }}>
             {admins.map((admin) => {

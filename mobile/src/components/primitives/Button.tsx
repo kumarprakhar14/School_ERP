@@ -11,7 +11,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'gradient' | 'secondary' | 'outline' | 'ghost' | 'danger';
+export type ButtonVariant =
+  | 'primary'
+  | 'gradient'
+  | 'secondary'
+  | 'soft'
+  | 'outline'
+  | 'ghost'
+  | 'danger'
+  | 'danger-soft';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
@@ -42,12 +50,27 @@ export function Button({
   const theme = useTheme();
   const isDisabled = disabled || loading;
 
-  const heightStyle: ViewStyle =
+  const sizeConfig =
     size === 'sm'
-      ? { minHeight: 36, paddingHorizontal: theme.spacing[3], paddingVertical: theme.spacing[1.5] }
+      ? {
+          minHeight: 34,
+          paddingHorizontal: theme.spacing[3],
+          paddingVertical: theme.spacing[1.5],
+          borderRadius: theme.radii.md,
+        }
       : size === 'lg'
-        ? { minHeight: 48, paddingHorizontal: theme.spacing[5], paddingVertical: theme.spacing[3] }
-        : { minHeight: 44, paddingHorizontal: theme.spacing[4], paddingVertical: theme.spacing[2.5] };
+        ? {
+            minHeight: 44,
+            paddingHorizontal: theme.spacing[5],
+            paddingVertical: theme.spacing[2.5],
+            borderRadius: theme.radii.lg,
+          }
+        : {
+            minHeight: 40,
+            paddingHorizontal: theme.spacing[4],
+            paddingVertical: theme.spacing[2],
+            borderRadius: theme.radii.lg,
+          };
 
   const textColor = (() => {
     switch (variant) {
@@ -55,12 +78,15 @@ export function Button({
       case 'gradient':
       case 'danger':
         return theme.colors.white;
+      case 'soft':
       case 'outline':
-        return theme.blue[700];
+        return theme.blue[800];
       case 'secondary':
-        return theme.semantic.textSecondary;
+        return theme.semantic.textPrimary;
       case 'ghost':
-        return theme.blue[600];
+        return theme.semantic.textSecondary;
+      case 'danger-soft':
+        return theme.colors.red[700];
     }
   })();
 
@@ -69,13 +95,13 @@ export function Button({
       case 'primary':
         return {
           backgroundColor: theme.blue[600],
-          borderColor: 'transparent',
+          borderColor: theme.colors.transparent,
           borderWidth: 1,
         };
       case 'gradient':
         return {
-          backgroundColor: 'transparent',
-          borderColor: 'transparent',
+          backgroundColor: theme.colors.transparent,
+          borderColor: theme.colors.transparent,
           borderWidth: 0,
         };
       case 'secondary':
@@ -83,8 +109,8 @@ export function Button({
           backgroundColor: theme.semantic.surface,
           borderColor: theme.semantic.border,
           borderWidth: 1,
-          ...theme.shadows.surface,
         };
+      case 'soft':
       case 'outline':
         return {
           backgroundColor: theme.blue[50],
@@ -93,14 +119,20 @@ export function Button({
         };
       case 'ghost':
         return {
-          backgroundColor: 'transparent',
-          borderColor: 'transparent',
+          backgroundColor: theme.colors.transparent,
+          borderColor: theme.colors.transparent,
           borderWidth: 0,
         };
       case 'danger':
         return {
           backgroundColor: theme.colors.red[600],
-          borderColor: 'transparent',
+          borderColor: theme.colors.transparent,
+          borderWidth: 1,
+        };
+      case 'danger-soft':
+        return {
+          backgroundColor: theme.colors.red[50],
+          borderColor: theme.colors.red[200],
           borderWidth: 1,
         };
     }
@@ -108,17 +140,12 @@ export function Button({
 
   const content = (
     <View style={[styles.innerRow, { gap: theme.spacing[2] }]}>
-      {loading ? (
-        <ActivityIndicator size="small" color={textColor} />
-      ) : (
-        leftIcon
-      )}
+      {loading ? <ActivityIndicator size="small" color={textColor} /> : leftIcon}
       <Text
         variant="label"
         color={textColor}
         style={{
           fontSize: size === 'sm' ? theme.typography.sizes.xs : theme.typography.sizes.sm,
-          fontWeight: theme.typography.weights.semibold,
         }}
       >
         {title}
@@ -135,8 +162,12 @@ export function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        { borderRadius: theme.radii.lg },
-        heightStyle,
+        {
+          minHeight: sizeConfig.minHeight,
+          paddingHorizontal: sizeConfig.paddingHorizontal,
+          paddingVertical: sizeConfig.paddingVertical,
+          borderRadius: sizeConfig.borderRadius,
+        },
         variantStyle,
         fullWidth && styles.fullWidth,
         isDisabled && styles.disabled,
@@ -152,7 +183,7 @@ export function Button({
           end={{ x: 1, y: 0 }}
           style={[
             StyleSheet.absoluteFill,
-            { borderRadius: theme.radii.lg },
+            { borderRadius: sizeConfig.borderRadius },
           ]}
         />
       ) : null}
@@ -176,7 +207,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   disabled: {
-    opacity: 0.65,
+    opacity: 0.55,
   },
   pressed: {
     opacity: 0.9,

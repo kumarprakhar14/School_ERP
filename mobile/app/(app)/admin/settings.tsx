@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,8 +15,10 @@ import {
   normalizeHexColor,
   type UploadFileInput,
 } from '@schoolchakra/shared';
-import { Save, Settings as SettingsIcon, Trash2, Upload } from 'lucide-react-native';
+import { Save, Trash2, Upload } from 'lucide-react-native';
 import { Button, Card, Input, Text } from '@/components/primitives';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -126,11 +127,7 @@ export default function SchoolSettingsScreen() {
   };
 
   if (loading) {
-    return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -139,17 +136,10 @@ export default function SchoolSettingsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.headerRow}>
-          <View style={[styles.headerIcon, { backgroundColor: theme.blue[100], borderColor: theme.blue[200] }]}>
-            <SettingsIcon size={20} color={theme.blue[600]} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="h2">School Settings</Text>
-            <Text variant="caption" color={theme.semantic.textMuted}>
-              Update your school&apos;s branding and UPI details
-            </Text>
-          </View>
-        </View>
+        <PageHeader
+          title="School Settings"
+          subtitle="Configure your school's brand color, logo, description, and UPI collection account."
+        />
 
         <Card>
           <View style={{ gap: theme.spacing[4.5] }}>
@@ -275,7 +265,6 @@ export default function SchoolSettingsScreen() {
 
             <Button
               title={saving ? 'Saving...' : 'Save Changes'}
-              variant="gradient"
               loading={saving}
               disabled={saving}
               leftIcon={<Save size={16} color={theme.colors.white} />}

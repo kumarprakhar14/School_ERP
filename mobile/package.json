@@ -17,7 +17,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "0.4.3",
+    "@expo-google-fonts/jetbrains-mono": "0.4.1",
     "@expo-google-fonts/montserrat": "0.4.2",
+    "@expo-google-fonts/plus-jakarta-sans": "0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@schoolchakra/shared": "*",
     "axios": "1.22.0",

@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Modal as RNModal,
@@ -12,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { UpdateUserPayload } from '@schoolchakra/shared';
 import {
@@ -39,6 +37,7 @@ import {
   Input,
   Text,
 } from '@/components/primitives';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -208,11 +207,7 @@ export default function ProfileScreen() {
   );
 
   if (!user) {
-    return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={theme.blue[600]} />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -232,13 +227,15 @@ export default function ProfileScreen() {
         }
       >
         <Card padding={0} style={{ overflow: 'hidden' }}>
-          {/* Gradient Header */}
-          <LinearGradient
-            colors={[theme.blue[500], theme.colors.indigo[600]]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.bannerGradient}
-          />
+          {/* Header Accent */}
+          <View style={[styles.bannerGradient, { backgroundColor: theme.blue[600] }]}>
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: theme.overlays.borderTranslucent },
+              ]}
+            />
+          </View>
 
           <View style={styles.profileBody}>
             {/* Overlapping Avatar */}

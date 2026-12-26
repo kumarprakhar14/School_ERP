@@ -8,7 +8,6 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import {
   getCurrentDateText,
@@ -22,7 +21,7 @@ import {
 import { Activity, Calendar, FileText, ListTodo } from 'lucide-react-native';
 import { Badge, Card, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlays, radii, semanticColors, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 import { CalendarStatusPill, NoticeBoardCard, NoticeComposerCard } from './NoticeCards';
 
 export interface GeneralDashboardProps {
@@ -97,50 +96,38 @@ export function GeneralDashboard({
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.blue[600]]} />
         }
       >
-        {/* Welcome Gradient Banner */}
-        <LinearGradient
-          colors={[theme.blue[600], theme.colors.indigo[600]]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.heroCard, { borderRadius: theme.radii['2xl'] }]}
-        >
-          <View style={styles.rolePill}>
-            <Text
-              variant="caption"
-              weight="bold"
-              color={theme.colors.white}
-              style={{ fontSize: theme.typography.sizes['2xs'] }}
-            >
-              {user.role} PORTAL
-            </Text>
-          </View>
-
-          <Text variant="h2" color={theme.colors.white} style={{ marginTop: theme.spacing[2.5] }}>
-            {getGreeting()}, {user.name}!
+        {/* Welcome Banner */}
+        <Card>
+          <Text variant="h2">
+            {getGreeting()}, {user.name}
           </Text>
-          <Text variant="bodySmall" color={theme.overlays.whiteMuted} style={{ marginTop: theme.spacing[1] }}>
-            Here is what&apos;s happening at {user.schoolName || 'your school'} today.
+          <Text variant="bodySmall" color={theme.semantic.textMuted} style={{ marginTop: theme.spacing[1] }}>
+            Here is what&apos;s happening at{' '}
+            <Text variant="bodySmall" weight="semibold" color={theme.blue[700]}>
+              {user.schoolName || 'your school'}
+            </Text>{' '}
+            today.
           </Text>
 
-          <View style={styles.heroDateMeta}>
+          <View style={[styles.heroDateMeta, { borderTopColor: theme.semantic.borderSubtle }]}>
             <CalendarStatusPill calendarStatus={calendarStatus} compactOnBanner />
-            <Text variant="caption" weight="bold" color={theme.overlays.whiteBright}>
+            <Text variant="bodySmall" weight="semibold" color={theme.semantic.textPrimary}>
               {getCurrentDateText()}
             </Text>
           </View>
-        </LinearGradient>
+        </Card>
 
         {/* STUDENT: My Status Card */}
         {user.role === 'STUDENT' ? (
           <Card>
             <View style={styles.rowCenter}>
-              <Activity size={17} color={theme.blue[500]} />
-              <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>My Status</Text>
+              <Activity size={17} color={theme.blue[600]} />
+              <Text variant="h4" style={{ marginLeft: theme.spacing[2] }}>My Status</Text>
             </View>
             <View style={{ gap: theme.spacing[2.5], marginTop: theme.spacing[3.5] }}>
-              <View style={[styles.statusTile, { backgroundColor: theme.blue[50], borderColor: theme.blue[100] }]}>
+              <View style={[styles.statusTile, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
                 <View style={styles.rowCenter}>
-                  <Calendar size={16} color={theme.blue[500]} />
+                  <Calendar size={16} color={theme.blue[600]} />
                   <Text
                     variant="bodySmall"
                     weight="medium"
@@ -158,7 +145,7 @@ export function GeneralDashboard({
 
               <Pressable
                 onPress={() => router.push('/assignments' as never)}
-                style={[styles.statusTile, { backgroundColor: theme.colors.amber[50], borderColor: theme.colors.amber[100] }]}
+                style={[styles.statusTile, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}
               >
                 <View style={styles.rowCenter}>
                   <FileText size={16} color={theme.colors.amber[600]} />
@@ -180,45 +167,59 @@ export function GeneralDashboard({
           </Card>
         ) : null}
 
-        {/* TEACHER: Shortcuts */}
+        {/* TEACHER: Quick Actions */}
         {user.role === 'TEACHER' ? (
           <Card>
             <View style={styles.rowCenter}>
-              <ListTodo size={17} color={theme.blue[500]} />
-              <Text variant="body" weight="bold" style={{ marginLeft: theme.spacing[2] }}>Teacher Shortcuts</Text>
+              <ListTodo size={17} color={theme.blue[600]} />
+              <Text variant="h4" style={{ marginLeft: theme.spacing[2] }}>Quick Actions</Text>
             </View>
             <View style={styles.shortcutRow}>
               <Pressable
                 onPress={() => router.push('/attendance' as never)}
-                style={[styles.shortcutTile, { borderColor: theme.semantic.border }]}
+                style={({ pressed }) => [
+                  styles.shortcutTile,
+                  {
+                    backgroundColor: theme.semantic.surfaceSubtle,
+                    borderColor: theme.semantic.border,
+                  },
+                  pressed && { borderColor: theme.blue[300], backgroundColor: theme.blue[50] },
+                ]}
               >
-                <View style={[styles.shortcutCircle, { backgroundColor: theme.blue[50] }]}>
+                <View style={[styles.shortcutBox, { backgroundColor: theme.blue[50] }]}>
                   <Calendar size={18} color={theme.blue[600]} />
                 </View>
                 <Text
                   variant="caption"
-                  weight="bold"
-                  color={theme.semantic.textSecondary}
-                  style={{ marginTop: theme.spacing[2], fontSize: theme.typography.sizes['2xs'] }}
+                  weight="semibold"
+                  color={theme.semantic.textPrimary}
+                  style={{ marginTop: theme.spacing[2] }}
                 >
-                  MARK ATTENDANCE
+                  Mark Attendance
                 </Text>
               </Pressable>
 
               <Pressable
                 onPress={() => router.push('/assignments' as never)}
-                style={[styles.shortcutTile, { borderColor: theme.semantic.border }]}
+                style={({ pressed }) => [
+                  styles.shortcutTile,
+                  {
+                    backgroundColor: theme.semantic.surfaceSubtle,
+                    borderColor: theme.semantic.border,
+                  },
+                  pressed && { borderColor: theme.blue[300], backgroundColor: theme.blue[50] },
+                ]}
               >
-                <View style={[styles.shortcutCircle, { backgroundColor: theme.colors.indigo[50] }]}>
-                  <FileText size={18} color={theme.colors.indigo[600]} />
+                <View style={[styles.shortcutBox, { backgroundColor: theme.blue[50] }]}>
+                  <FileText size={18} color={theme.blue[600]} />
                 </View>
                 <Text
                   variant="caption"
-                  weight="bold"
-                  color={theme.semantic.textSecondary}
-                  style={{ marginTop: theme.spacing[2], fontSize: theme.typography.sizes['2xs'] }}
+                  weight="semibold"
+                  color={theme.semantic.textPrimary}
+                  style={{ marginTop: theme.spacing[2] }}
                 >
-                  POST ASSIGNMENT
+                  Post Assignment
                 </Text>
               </Pressable>
             </View>
@@ -264,20 +265,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing[7],
     gap: spacing[4],
   },
-  heroCard: {
-    padding: spacing[5],
-  },
-  rolePill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing[2.5],
-    paddingVertical: spacing[0.5],
-    borderRadius: radii.md,
-    backgroundColor: overlays.glassPill,
-    borderWidth: 1,
-    borderColor: overlays.glassPill,
-  },
   heroDateMeta: {
-    marginTop: spacing[3.5],
+    marginTop: spacing[3],
+    paddingTop: spacing[3],
+    borderTopWidth: 1,
+    gap: spacing[1],
   },
   rowCenter: {
     flexDirection: 'row',
@@ -293,7 +285,7 @@ const styles = StyleSheet.create({
   },
   shortcutRow: {
     flexDirection: 'row',
-    gap: spacing[2.5],
+    gap: spacing[3],
     marginTop: spacing[3.5],
   },
   shortcutTile: {
@@ -302,12 +294,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: 'center',
-    backgroundColor: semanticColors.surface,
   },
-  shortcutCircle: {
+  shortcutBox: {
     width: spacing[9],
     height: spacing[9],
-    borderRadius: radii.full,
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
