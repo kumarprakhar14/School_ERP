@@ -29,6 +29,8 @@ export const config = {
     },
     nodeEnv: requireEnv("NODE_ENV", "development"),
     apiUrl: requireEnv("API_URL", "http://localhost:5000/api/health"),
+    // Absolute web-app base used for links in emails (notification action URLs)
+    frontendUrl: requireEnv("FRONTEND_URL", "https://app.schoolchakra.com"),
     vapid: {
         publicKey: requireEnv("VAPID_PUBLIC_KEY"),
         privateKey: requireEnv("VAPID_PRIVATE_KEY"),
@@ -40,4 +42,19 @@ export const config = {
     gitCommit: requireEnv("RENDER_GIT_COMMIT", "local-build"),
     databaseSslCa: process.env.DATABASE_SSL_CA || "",
     databaseSslRejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false",
+
+    // Resend (Email Provider) — optional, only required when email channel is enabled
+    resend: {
+        apiKey: process.env.RESEND_API_KEY || "",
+        fromAddress: process.env.RESEND_FROM_ADDRESS || "notifications@schoolchakra.com",
+        fromName: process.env.RESEND_FROM_NAME || "SchoolChakra",
+        replyTo: process.env.RESEND_REPLY_TO || "",
+        webhookSecret: process.env.RESEND_WEBHOOK_SECRET || "",
+    },
+
+    // Inngest (Durable Workflow Orchestration) — optional, only required when Inngest is enabled
+    inngest: {
+        eventKey: process.env.INNGEST_EVENT_KEY || "",
+        signingKey: process.env.INNGEST_SIGNING_KEY || "",
+    },
 };

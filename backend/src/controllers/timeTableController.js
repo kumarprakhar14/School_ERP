@@ -1,5 +1,6 @@
 import prisma from '../utils/db.js';
 import { ForbiddenError } from '../errors/index.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 // --- SUBJECTS ---
 const getSubjects = async (req, res, next) => {
@@ -20,6 +21,28 @@ const createSubject = async (req, res, next) => {
     const subject = await prisma.subject.create({
       data: { name, code, schoolId: req.user.schoolId }
     });
+
+    // Emit SUBJECT_CREATED into outbox - fire and forget
+    const subjectIdempotencyKey = generateIdempotencyKey('SUBJECT_CREATED', 'subject', subject.id, 0);
+    emitNotificationEvent({
+      eventType: 'SUBJECT_CREATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId: req.user.schoolId,
+      payload: {
+        eventId: subjectIdempotencyKey,
+        eventType: 'SUBJECT_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId: req.user.schoolId,
+        entity: { type: 'subject', id: subject.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: { subjectName: name, subjectCode: code },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: subjectIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SUBJECT_CREATED:', err.message));
+
     res.status(201).json(subject);
   } catch (error) {
     next(error);
@@ -42,6 +65,28 @@ const deleteSubject = async (req, res, next) => {
       where: { id },
       data: { isArchived: true }
     });
+
+    // Emit SUBJECT_ARCHIVED into outbox - fire and forget
+    const subjectArchiveIdempotencyKey = generateIdempotencyKey('SUBJECT_ARCHIVED', 'subject', id, Date.now());
+    emitNotificationEvent({
+      eventType: 'SUBJECT_ARCHIVED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: subjectArchiveIdempotencyKey,
+        eventType: 'SUBJECT_ARCHIVED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'subject', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: subjectArchiveIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SUBJECT_ARCHIVED:', err.message));
+
     res.json({ message: 'Subject deleted' });
   } catch (error) {
     next(error);
@@ -187,6 +232,28 @@ const createTimeTableEntry = async (req, res, next) => {
         section: true
       }
     });
+
+    // Emit TIMETABLE_ENTRY_CREATED into outbox - fire and forget
+    const ttcIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_CREATED', 'timeTableEntry', entry.id, 0);
+    emitNotificationEvent({
+      eventType: 'TIMETABLE_ENTRY_CREATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: ttcIdempotencyKey,
+        eventType: 'TIMETABLE_ENTRY_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'timeTableEntry', id: entry.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { classId, sectionId, dayOfWeek, subjectId },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: ttcIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit TIMETABLE_ENTRY_CREATED:', err.message));
+
     res.status(201).json(entry);
   } catch (error) {
     next(error);
@@ -224,6 +291,27 @@ const updateTimeTableEntry = async (req, res, next) => {
     });
 
     res.json(updated);
+
+    // Emit TIMETABLE_ENTRY_UPDATED into outbox - fire and forget
+    const ttuIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_UPDATED', 'timeTableEntry', id, Date.now());
+    emitNotificationEvent({
+      eventType: 'TIMETABLE_ENTRY_UPDATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: ttuIdempotencyKey,
+        eventType: 'TIMETABLE_ENTRY_UPDATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'timeTableEntry', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { classId, sectionId, dayOfWeek, subjectId },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: ttuIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit TIMETABLE_ENTRY_UPDATED:', err.message));
   } catch (error) {
     next(error);
   }
@@ -244,6 +332,28 @@ const deleteTimeTableEntry = async (req, res, next) => {
     }
 
     await prisma.timeTableEntry.delete({ where: { id } });
+
+    // Emit TIMETABLE_ENTRY_DELETED into outbox - fire and forget
+    const ttdIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_DELETED', 'timeTableEntry', id, Date.now());
+    emitNotificationEvent({
+      eventType: 'TIMETABLE_ENTRY_DELETED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: ttdIdempotencyKey,
+        eventType: 'TIMETABLE_ENTRY_DELETED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'timeTableEntry', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: ttdIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit TIMETABLE_ENTRY_DELETED:', err.message));
+
     res.json({ message: 'Entry deleted' });
   } catch (error) {
     next(error);

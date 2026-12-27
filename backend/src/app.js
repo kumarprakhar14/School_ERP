@@ -12,6 +12,12 @@ import { getContext } from './utils/requestContext.js';
 import { cleanupUploadedFiles } from './utils/cloudinary.js';
 import { config } from './config/env.js';
 
+// Inngest + notification webhooks
+import { inngest } from './notifications/inngest.js';
+import { processNotificationEvent, deliverChannelNotification } from './notifications/consumer.js';
+import { serve } from 'inngest/express';
+import { processResendWebhookEvent, verifyResendWebhook } from './notifications/webhooks/resendWebhook.js';
+
 const app = express();
 
 app.disable('x-powered-by');
@@ -32,8 +38,41 @@ app.use(requestContextMiddleware);
 
 app.use(cors(corsOptions));
 
+// Resend webhook - needs raw body for Svix signature verification
+// Must be registered BEFORE express.json() so the body stream is not consumed.
+app.post('/api/webhooks/resend', express.raw({ type: '*/*' }), async (req, res) => {
+  try {
+    const payload = req.body.toString('utf8');
+    const headers = req.headers;
+
+    // Verify Svix signature (throws on invalid)
+    await verifyResendWebhook(payload, headers);
+
+    // Resend puts { type, data } in the JSON body, not in headers.
+    const parsed = JSON.parse(payload);
+    const result = await processResendWebhookEvent({
+      type: parsed.type,
+      data: parsed.data,
+    });
+
+    res.status(200).json(result);
+  } catch (err) {
+    console.error('[Webhook] Resend webhook failed:', err.message);
+    res.status(400).json({ message: 'Invalid webhook' });
+  }
+});
+
 app.use(morgan('dev'));
 app.use(express.json({ limit: '1mb' }));
+
+// Inngest endpoint - serves as the event/function endpoint for Inngest Cloud
+app.use(
+  '/api/inngest',
+  serve({
+    client: inngest,
+    functions: [processNotificationEvent, deliverChannelNotification],
+  })
+);
 // app.use(express.urlencoded({ extended: true }));  // not needed for now. include Per-request savings when required.
 
 const globalApiLimiter = rateLimit({

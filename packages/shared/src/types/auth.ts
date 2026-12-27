@@ -24,7 +24,8 @@ export interface AuthUser {
   schoolName?: string | null;
   schoolCode?: string | null;
   school?: { id?: string; name?: string; code?: string } | null;
-  contactDetails?: string | Record<string, unknown> | null;
+  email?: string | null;
+  phoneNo?: string | null;
   studentProfile?: Record<string, unknown> | null;
   teacherProfile?: Record<string, unknown> | null;
 }

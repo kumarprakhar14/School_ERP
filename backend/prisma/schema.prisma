@@ -114,6 +114,7 @@ model School {
   feeInvoices   FeeInvoice[]
   payments      Payment[]
   importJobs    ImportJob[]
+  notificationConfig NotificationConfig?
 }
 
 model SchoolSettings {
@@ -138,7 +139,8 @@ model User {
   role           UserRole
   name           String
   profilePicUrl  String?
-  contactDetails String?
+  email          String?
+  phoneNo        String?
   isActive       Boolean  @default(true)
   isArchived     Boolean  @default(false)
   isPrimary      Boolean  @default(false)
@@ -846,4 +848,101 @@ model AcademicCalendarOverride {
 
   @@index([schoolId])
   @@index([schoolId, startDate, endDate])
+}
+
+// -----------------------------------------------------------------------------
+// NOTIFICATION ENGINE
+// -----------------------------------------------------------------------------
+
+enum NotificationOutboxStatus {
+  PENDING
+  CLAIMED
+  PUBLISHED
+  FAILED
+  PERMANENTLY_FAILED
+}
+
+enum DeliveryChannel {
+  in_app
+  email
+  whatsapp
+}
+
+model NotificationConfig {
+  id                    String   @id @default(uuid())
+  schoolId              String   @unique
+  school                School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  channelInAppEnabled   Boolean  @default(true)
+  channelEmailEnabled   Boolean  @default(true)
+  channelWhatsappEnabled Boolean @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([schoolId])
+}
+
+model NotificationOutbox {
+  id                    String              @id @default(uuid())
+  idempotencyKey        String              @unique
+  eventType             String
+  gate                  String
+  preferenceCategory    String
+  schoolId              String?
+  payload               Json
+  status                NotificationOutboxStatus @default(PENDING)
+  claimedAt             DateTime?
+  claimedBy             String?
+  leaseExpiresAt        DateTime?
+  publishedAt           DateTime?
+  nextAttemptAt         DateTime?
+  backoffAttempts       Int                 @default(0)
+  maxBackoffAttempts    Int                 @default(5)
+  lastError             String?
+  attempts              Int                 @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([idempotencyKey])
+  @@index([status, createdAt])
+  @@index([publishedAt])
+}
+
+model NotificationDelivery {
+  id                    String   @id @default(uuid())
+  eventId               String
+  eventType             String
+  gate                  String
+  preferenceCategory    String
+  recipientUserId       String
+  recipientSchoolId     String?
+  channel               DeliveryChannel
+  status                String   @default("QUEUED")
+  providerStatus        String?
+  providerMessageId     String?
+  attempts              Int      @default(0)
+  maxAttempts           Int      @default(3)
+  lastError             String?
+  sentAt                DateTime?
+  confirmedAt           DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([eventId, recipientUserId, channel])
+  @@index([recipientUserId, channel])
+  @@index([status, createdAt])
+  @@index([eventId])
+  @@index([providerMessageId])
+}
+
+model NotificationDeliveryAttempt {
+  id                String   @id @default(uuid())
+  deliveryId        String
+  attemptNumber     Int
+  providerMessageId String?
+  providerStatus    String?
+  error             String?
+  occurredAt        DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  @@index([deliveryId, attemptNumber])
 }

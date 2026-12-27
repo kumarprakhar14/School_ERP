@@ -38,7 +38,7 @@ export default function UserManagement() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    name: '', password: '', role: 'STUDENT',
+    name: '', password: '', role: 'STUDENT', email: '', phoneNo: '',
     designation: '', sectionId: '', classId: '', teacherSectionIds: []
   });
 
@@ -49,7 +49,7 @@ export default function UserManagement() {
   const amIPrimary = currentUser?.isPrimary;
 
   const resetForm = () => {
-    setFormData({ name: '', password: '', role: 'STUDENT', designation: '', sectionId: '', classId: '', teacherSectionIds: [] });
+    setFormData({ name: '', password: '', role: 'STUDENT', email: '', phoneNo: '', designation: '', sectionId: '', classId: '', teacherSectionIds: [] });
   };
 
   const fetchClasses = async () => {
@@ -103,6 +103,8 @@ export default function UserManagement() {
         name: formData.name,
         password: formData.password || undefined,
         role: formData.role,
+        email: formData.email || undefined,
+        phoneNo: formData.phoneNo || undefined,
         profileData: formData.role === 'ADMIN' ? undefined : {
           designation: formData.designation,
           sectionId: formData.sectionId || undefined,
@@ -429,6 +431,14 @@ export default function UserManagement() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
                   <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="(Default: password123)" />
                 </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optional)</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Email address" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No. (Optional)</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={formData.phoneNo} onChange={e => setFormData({...formData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Phone number" />
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
                 <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">

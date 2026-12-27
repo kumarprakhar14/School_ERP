@@ -20,11 +20,12 @@ const captureNext = () => {
   return { next, getError: () => err };
 };
 
-test('createUserSchema accepts contactDetails and createUser persists it', async () => {
+test('createUserSchema accepts email+phoneNo and createUser persists them', async () => {
   const parsed = createUserSchema.safeParse({
     name: 'Admin One',
     role: 'ADMIN',
-    contactDetails: '+91-9876543210',
+    email: 'Admin@Example.com',
+    phoneNo: '+91-9876543210',
   });
   assert.equal(parsed.success, true);
 
@@ -55,7 +56,8 @@ test('createUserSchema accepts contactDetails and createUser persists it', async
       cap.next
     );
     assert.equal(cap.getError(), null);
-    assert.equal(createdData.contactDetails, '+91-9876543210');
+    assert.equal(createdData.phoneNo, '+91-9876543210');
+    assert.equal(createdData.email, 'admin@example.com');
   } finally {
     prisma.user.findUnique = origFindUnique;
     prisma.school.findUnique = origSchoolFind;

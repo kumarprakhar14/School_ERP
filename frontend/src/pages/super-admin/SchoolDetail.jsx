@@ -32,7 +32,7 @@ export default function SchoolDetail() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showDeleteSchoolConfirm, setShowDeleteSchoolConfirm] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
-  const [adminFormData, setAdminFormData] = useState({ name: '', password: '', contactDetails: '' });
+  const [adminFormData, setAdminFormData] = useState({ name: '', password: '', email: '', phoneNo: '' });
 
   // Tabs
   const [activeTab, setActiveTab] = useState('overview');
@@ -127,7 +127,7 @@ export default function SchoolDetail() {
       });
       toast.success('Admin user added successfully');
       setShowAddAdminModal(false);
-      setAdminFormData({ name: '', password: '', contactDetails: '' });
+      setAdminFormData({ name: '', password: '', email: '', phoneNo: '' });
       if (adminsPage === 1) fetchAdmins(1);
       else setAdminsPage(1);
     } catch (error) {
@@ -143,7 +143,8 @@ export default function SchoolDetail() {
     try {
       const payload = {
         name: adminFormData.name,
-        contactDetails: adminFormData.contactDetails,
+        email: adminFormData.email || null,
+        phoneNo: adminFormData.phoneNo || null,
         role: 'ADMIN'
       };
       if (adminFormData.password?.trim()) {
@@ -153,7 +154,7 @@ export default function SchoolDetail() {
       toast.success('Admin updated successfully');
       setShowEditAdminModal(false);
       setSelectedAdmin(null);
-      setAdminFormData({ name: '', password: '', contactDetails: '' });
+      setAdminFormData({ name: '', password: '', email: '', phoneNo: '' });
       if (adminsPage === 1) fetchAdmins(1);
       else setAdminsPage(1);
     } catch (error) {
@@ -398,7 +399,7 @@ export default function SchoolDetail() {
               },
               {
                 header: 'Contact',
-                render: (admin) => <span className="text-gray-600">{admin.contactDetails || '-'}</span>
+                render: (admin) => <span className="text-gray-600">{admin.phoneNo || admin.email || '-'}</span>
               },
               {
                 header: 'Actions',
@@ -408,7 +409,7 @@ export default function SchoolDetail() {
                     <button 
                       onClick={() => {
                         setSelectedAdmin(admin);
-                        setAdminFormData({ name: admin.name, contactDetails: admin.contactDetails || '', password: '' });
+                        setAdminFormData({ name: admin.name, email: admin.email || '', phoneNo: admin.phoneNo || '', password: '' });
                         setShowEditAdminModal(true);
                       }}
                       className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
@@ -443,7 +444,7 @@ export default function SchoolDetail() {
                     <button 
                       onClick={() => {
                         setSelectedAdmin(admin);
-                        setAdminFormData({ name: admin.name, contactDetails: admin.contactDetails || '', password: '' });
+                        setAdminFormData({ name: admin.name, email: admin.email || '', phoneNo: admin.phoneNo || '', password: '' });
                         setShowEditAdminModal(true);
                       }}
                       className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
@@ -470,7 +471,7 @@ export default function SchoolDetail() {
                   </div>
                   <div>
                     <span className="text-gray-500 text-xs block">Contact</span>
-                    <span className="text-gray-600">{admin.contactDetails || '-'}</span>
+                    <span className="text-gray-600">{admin.phoneNo || admin.email || '-'}</span>
                   </div>
                 </div>
               </div>
@@ -559,8 +560,12 @@ export default function SchoolDetail() {
                 <input required type="text" value={adminFormData.name} onChange={e => setAdminFormData({...adminFormData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="e.g. Jane Doe" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Contact Details (Optional)</label>
-                <input type="text" value={adminFormData.contactDetails} onChange={e => setAdminFormData({...adminFormData, contactDetails: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="Phone or email" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optional)</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={adminFormData.email} onChange={e => setAdminFormData({...adminFormData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="Email address" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No. (Optional)</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="Phone number" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
@@ -592,8 +597,12 @@ export default function SchoolDetail() {
                 <input required type="text" value={adminFormData.name} onChange={e => setAdminFormData({...adminFormData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Contact Details</label>
-                <input type="text" value={adminFormData.contactDetails} onChange={e => setAdminFormData({...adminFormData, contactDetails: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={adminFormData.email} onChange={e => setAdminFormData({...adminFormData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No.</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
               </div>
               <div className="bg-indigo-50/50 p-3 rounded-lg border border-indigo-100">
                 <label className="block text-sm font-medium text-indigo-900 mb-1 flex items-center"><Key className="w-3.5 h-3.5 mr-1" /> Reset Password</label>

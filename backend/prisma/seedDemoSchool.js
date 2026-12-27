@@ -147,13 +147,13 @@ const ADMINS = [
   {
     erpId: `${SCHOOL_CODE}001`,
     name: 'Dr. Rajeshwar Prasad',
-    contactDetails: '9839011201',
+    phoneNo: '9839011201',
     isPrimary: true,
   },
   {
     erpId: `${SCHOOL_CODE}002`,
     name: 'Mrs. Sunita Verma',
-    contactDetails: '9839011202',
+    phoneNo: '9839011202',
     isPrimary: false,
   },
 ];
@@ -162,20 +162,20 @@ const ACCOUNTS_STAFF = [
   {
     erpId: `${SCHOOL_CODE}003`,
     name: 'Mr. Arvind Kulkarni',
-    contactDetails: '9839011203',
+    phoneNo: '9839011203',
   },
 ];
 
 const TEACHERS = [
-  { erpId: `${SCHOOL_CODE}004`, name: 'Mr. Vikramaditya Sharma', designation: 'Senior Mathematics Teacher', contactDetails: '9839011301', subjectCode: 'MATH', classTeacherOf: '10' },
-  { erpId: `${SCHOOL_CODE}005`, name: 'Ms. Ananya Chatterjee', designation: 'Head of Science Department', contactDetails: '9839011302', subjectCode: 'SCI', classTeacherOf: '9' },
-  { erpId: `${SCHOOL_CODE}006`, name: 'Mrs. Meenakshi Iyer', designation: 'Senior English Teacher', contactDetails: '9839011303', subjectCode: 'ENG', classTeacherOf: '8' },
-  { erpId: `${SCHOOL_CODE}007`, name: 'Mr. Santosh Tiwari', designation: 'Hindi Sahitya Teacher', contactDetails: '9839011304', subjectCode: 'HIN', classTeacherOf: '7' },
-  { erpId: `${SCHOOL_CODE}008`, name: 'Dr. Kavita Deshmukh', designation: 'Social Studies Faculty', contactDetails: '9839011305', subjectCode: 'SST', classTeacherOf: '6' },
-  { erpId: `${SCHOOL_CODE}009`, name: 'Mr. Rohan Malhotra', designation: 'Computer Science & IT Coordinator', contactDetails: '9839011306', subjectCode: 'CS', classTeacherOf: '5' },
-  { erpId: `${SCHOOL_CODE}010`, name: 'Mrs. Gayatri Joshi', designation: 'Sanskrit & Moral Science Teacher', contactDetails: '9839011307', subjectCode: 'SKT', classTeacherOf: '4' },
-  { erpId: `${SCHOOL_CODE}011`, name: 'Mr. Harpreet Singh', designation: 'Physical Education Coach', contactDetails: '9839011308', subjectCode: 'PE', classTeacherOf: '3' },
-  { erpId: `${SCHOOL_CODE}012`, name: 'Ms. Nandini Nair', designation: 'Art, Craft & Cultural Coordinator', contactDetails: '9839011309', subjectCode: 'ART', classTeacherOf: '2' },
+  { erpId: `${SCHOOL_CODE}004`, name: 'Mr. Vikramaditya Sharma', designation: 'Senior Mathematics Teacher', phoneNo: '9839011301', subjectCode: 'MATH', classTeacherOf: '10' },
+  { erpId: `${SCHOOL_CODE}005`, name: 'Ms. Ananya Chatterjee', designation: 'Head of Science Department', phoneNo: '9839011302', subjectCode: 'SCI', classTeacherOf: '9' },
+  { erpId: `${SCHOOL_CODE}006`, name: 'Mrs. Meenakshi Iyer', designation: 'Senior English Teacher', phoneNo: '9839011303', subjectCode: 'ENG', classTeacherOf: '8' },
+  { erpId: `${SCHOOL_CODE}007`, name: 'Mr. Santosh Tiwari', designation: 'Hindi Sahitya Teacher', phoneNo: '9839011304', subjectCode: 'HIN', classTeacherOf: '7' },
+  { erpId: `${SCHOOL_CODE}008`, name: 'Dr. Kavita Deshmukh', designation: 'Social Studies Faculty', phoneNo: '9839011305', subjectCode: 'SST', classTeacherOf: '6' },
+  { erpId: `${SCHOOL_CODE}009`, name: 'Mr. Rohan Malhotra', designation: 'Computer Science & IT Coordinator', phoneNo: '9839011306', subjectCode: 'CS', classTeacherOf: '5' },
+  { erpId: `${SCHOOL_CODE}010`, name: 'Mrs. Gayatri Joshi', designation: 'Sanskrit & Moral Science Teacher', phoneNo: '9839011307', subjectCode: 'SKT', classTeacherOf: '4' },
+  { erpId: `${SCHOOL_CODE}011`, name: 'Mr. Harpreet Singh', designation: 'Physical Education Coach', phoneNo: '9839011308', subjectCode: 'PE', classTeacherOf: '3' },
+  { erpId: `${SCHOOL_CODE}012`, name: 'Ms. Nandini Nair', designation: 'Art, Craft & Cultural Coordinator', phoneNo: '9839011309', subjectCode: 'ART', classTeacherOf: '2' },
 ];
 
 const SUBJECTS = [
@@ -613,7 +613,7 @@ async function main() {
           passwordHash,
           role: 'ADMIN',
           name: a.name,
-          contactDetails: a.contactDetails,
+          phoneNo: a.phoneNo,
           isPrimary: a.isPrimary,
           isActive: true,
         },
@@ -628,7 +628,7 @@ async function main() {
       passwordHash,
       role: 'ACCOUNTS',
       name: ACCOUNTS_STAFF[0].name,
-      contactDetails: ACCOUNTS_STAFF[0].contactDetails,
+      phoneNo: ACCOUNTS_STAFF[0].phoneNo,
       isActive: true,
     },
   });
@@ -644,7 +644,7 @@ async function main() {
         passwordHash,
         role: 'TEACHER',
         name: t.name,
-        contactDetails: t.contactDetails,
+        phoneNo: t.phoneNo,
         isActive: true,
         teacherProfile: {
           create: { designation: t.designation },
@@ -726,7 +726,7 @@ async function main() {
       passwordHash,
       role: 'STUDENT',
       name: studentNames[i],
-      contactDetails: contact,
+      phoneNo: contact,
       isActive: true,
       isArchived: false,
       createdAt: admissionDate,

@@ -42,7 +42,8 @@ export default function SuperAdminManagementScreen() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
-  const [contactDetails, setContactDetails] = useState('');
+  const [email, setEmail] = useState('');
+  const [phoneNo, setPhoneNo] = useState('');
   const [password, setPassword] = useState('');
 
   const [deleteTarget, setDeleteTarget] = useState<AuthUser | null>(null);
@@ -117,18 +118,30 @@ export default function SuperAdminManagementScreen() {
       triggerToast('Full Name and Password are required', 'error');
       return;
     }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
+    if (email.trim() && !emailRegex.test(email.trim())) {
+      triggerToast('Invalid email address', 'error');
+      return;
+    }
+    if (phoneNo.trim() && !phoneRegex.test(phoneNo.trim())) {
+      triggerToast('Invalid phone number', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       await apis.users.create({
         name: name.trim(),
-        contactDetails: contactDetails.trim() || undefined,
+        email: email.trim() || undefined,
+        phoneNo: phoneNo.trim() || undefined,
         password,
         role: 'SUPER_ADMIN',
       });
       triggerToast('Super Admin created successfully', 'success');
       setAddOpen(false);
       setName('');
-      setContactDetails('');
+      setEmail('');
+      setPhoneNo('');
       setPassword('');
       await loadAdmins(1, false);
     } catch (err: unknown) {
@@ -295,9 +308,7 @@ export default function SuperAdminManagementScreen() {
                         <Badge label="Regular" variant="neutral" />
                       )}
                       <Text variant="caption" color={theme.semantic.textSecondary}>
-                        {typeof admin.contactDetails === 'string' && admin.contactDetails
-                          ? admin.contactDetails
-                          : 'No contact'}
+                        {admin.phoneNo || admin.email || 'No contact'}
                       </Text>
                     </View>
 
@@ -335,9 +346,16 @@ export default function SuperAdminManagementScreen() {
         <View style={{ gap: theme.spacing[3] }}>
           <Input label="Full Name" required value={name} onChangeText={setName} />
           <Input
-            label="Contact Details (Optional)"
-            value={contactDetails}
-            onChangeText={setContactDetails}
+            label="Email (Optional)"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Input
+            label="Phone No. (Optional)"
+            keyboardType="phone-pad"
+            value={phoneNo}
+            onChangeText={setPhoneNo}
           />
           <Input
             label="Password"

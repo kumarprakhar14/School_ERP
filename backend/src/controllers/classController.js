@@ -1,5 +1,6 @@
 import prisma from '../utils/db.js';
 import { ForbiddenError } from '../errors/index.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 // Get all classes and sections for the school — intentionally bounded (few classes per school), no pagination
 const getClasses = async (req, res, next) => {
@@ -34,6 +35,28 @@ const createClass = async (req, res, next) => {
       data: { name, schoolId },
       include: { sections: true }
     });
+
+    // Emit CLASS_CREATED into outbox - fire and forget
+    const classIdempotencyKey = generateIdempotencyKey('CLASS_CREATED', 'class', newClass.id, 0);
+    emitNotificationEvent({
+      eventType: 'CLASS_CREATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: classIdempotencyKey,
+        eventType: 'CLASS_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'class', id: newClass.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { className: name },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: classIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit CLASS_CREATED:', err.message));
+
     res.status(201).json(newClass);
   } catch (error) {
     next(error);
@@ -59,6 +82,28 @@ const createSection = async (req, res, next) => {
     const section = await prisma.section.create({
       data: { name, classId }
     });
+
+    // Emit SECTION_CREATED into outbox - fire and forget
+    const sectionIdempotencyKey = generateIdempotencyKey('SECTION_CREATED', 'section', section.id, 0);
+    emitNotificationEvent({
+      eventType: 'SECTION_CREATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: sectionIdempotencyKey,
+        eventType: 'SECTION_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'section', id: section.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { sectionName: name, classId },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: sectionIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SECTION_CREATED:', err.message));
+
     res.status(201).json(section);
   } catch (error) {
     next(error);
@@ -83,6 +128,28 @@ const deleteSection = async (req, res, next) => {
     await prisma.section.delete({
       where: { id: sectionId }
     });
+
+    // Emit SECTION_DELETED into outbox - fire and forget
+    const deleteSectionIdempotencyKey = generateIdempotencyKey('SECTION_DELETED', 'section', sectionId, Date.now());
+    emitNotificationEvent({
+      eventType: 'SECTION_DELETED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'academics',
+      schoolId,
+      payload: {
+        eventId: deleteSectionIdempotencyKey,
+        eventType: 'SECTION_DELETED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        entity: { type: 'section', id: sectionId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: deleteSectionIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SECTION_DELETED:', err.message));
+
     res.json({ message: 'Section deleted successfully' });
   } catch (error) {
     next(error);

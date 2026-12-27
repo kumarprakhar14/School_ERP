@@ -19,6 +19,7 @@ import {
   Camera,
   Edit2,
   Layers,
+  Mail,
   Phone,
   Save,
   School,
@@ -56,7 +57,8 @@ export default function AdminUserProfileScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [nameInput, setNameInput] = useState('');
-  const [contactInput, setContactInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
   const [roleInput, setRoleInput] = useState<Role>('STUDENT');
   const [designationInput, setDesignationInput] = useState('');
   const [teacherSectionIds, setTeacherSectionIds] = useState<string[]>([]);
@@ -71,7 +73,8 @@ export default function AdminUserProfileScreen() {
   const hydrateFromUser = useCallback((u: AuthUser) => {
     setUser(u);
     setNameInput(u.name || '');
-    setContactInput(typeof u.contactDetails === 'string' ? u.contactDetails : '');
+    setEmailInput(u.email || '');
+    setPhoneInput(u.phoneNo || '');
     setRoleInput(u.role);
     setPreviewPicUrl(u.profilePicUrl ?? null);
     setProfilePic(null);
@@ -159,6 +162,16 @@ export default function AdminUserProfileScreen() {
 
   const handleSave = async () => {
     if (!user || !id) return;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
+    if (emailInput.trim() && !emailRegex.test(emailInput.trim())) {
+      triggerToast('Invalid email address', 'error');
+      return;
+    }
+    if (phoneInput.trim() && !phoneRegex.test(phoneInput.trim())) {
+      triggerToast('Invalid phone number', 'error');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const profileData: Record<string, unknown> = {};
@@ -174,7 +187,8 @@ export default function AdminUserProfileScreen() {
         name: nameInput.trim(),
         erpId: user.erpId,
         role: roleInput,
-        contactDetails: contactInput,
+        email: emailInput.trim() || null,
+        phoneNo: phoneInput.trim() || null,
         profileData,
         profilePic,
       });
@@ -397,23 +411,50 @@ export default function AdminUserProfileScreen() {
               </Text>
 
               <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
-                <Phone size={17} color={theme.semantic.textSubtle} />
+                <Mail size={17} color={theme.semantic.textSubtle} />
                 <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
-                  <Text variant="caption" color={theme.semantic.textMuted}>Phone / Contact</Text>
-                  {editingField === 'contact' ? (
+                  <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
+                  {editingField === 'email' ? (
                     <Input
-                      value={contactInput}
-                      onChangeText={setContactInput}
+                      value={emailInput}
+                      onChangeText={setEmailInput}
                       onBlur={() => setEditingField(null)}
                       autoFocus
+                      keyboardType="email-address"
                       containerStyle={{ marginTop: theme.spacing[1] }}
                     />
                   ) : (
                     <View style={styles.valueRow}>
                       <Text variant="bodySmall" weight="semibold">
-                        {contactInput || 'Not provided'}
+                        {emailInput || 'Not provided'}
                       </Text>
-                      <Pressable onPress={() => setEditingField('contact')} hitSlop={8}>
+                      <Pressable onPress={() => setEditingField('email')} hitSlop={8}>
+                        <Edit2 size={15} color={theme.blue[600]} />
+                      </Pressable>
+                    </View>
+                  )}
+                </View>
+              </View>
+
+              <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+                <Phone size={17} color={theme.semantic.textSubtle} />
+                <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Phone No.</Text>
+                  {editingField === 'phone' ? (
+                    <Input
+                      value={phoneInput}
+                      onChangeText={setPhoneInput}
+                      onBlur={() => setEditingField(null)}
+                      autoFocus
+                      keyboardType="phone-pad"
+                      containerStyle={{ marginTop: theme.spacing[1] }}
+                    />
+                  ) : (
+                    <View style={styles.valueRow}>
+                      <Text variant="bodySmall" weight="semibold">
+                        {phoneInput || 'Not provided'}
+                      </Text>
+                      <Pressable onPress={() => setEditingField('phone')} hitSlop={8}>
                         <Edit2 size={15} color={theme.blue[600]} />
                       </Pressable>
                     </View>

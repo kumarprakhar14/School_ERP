@@ -1,4 +1,5 @@
 import academicCalendarService from '../services/academicCalendarService.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 class AcademicCalendarController {
   
@@ -38,6 +39,28 @@ class AcademicCalendarController {
       const data = req.body;
       
       const override = await academicCalendarService.createOverride(schoolId, data, userId);
+
+      // Emit ACADEMIC_CALENDAR_OVERRIDE_CREATED into outbox - fire and forget
+      const calCreateIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_CREATED', 'academicCalendarOverride', override.id, 0);
+      emitNotificationEvent({
+        eventType: 'ACADEMIC_CALENDAR_OVERRIDE_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        payload: {
+          eventId: calCreateIdempotencyKey,
+          eventType: 'ACADEMIC_CALENDAR_OVERRIDE_CREATED',
+          gate: 'FEATURE_GATE',
+          preferenceCategory: 'academics',
+          schoolId,
+          entity: { type: 'academicCalendarOverride', id: override.id },
+          actor: { userId: userId, role: req.user.role, schoolId },
+          metadata: { startDate: data.startDate, endDate: data.endDate, status: data.status },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: calCreateIdempotencyKey,
+      }).catch(err => console.error('[Outbox] Failed to emit ACADEMIC_CALENDAR_OVERRIDE_CREATED:', err.message));
+
       res.status(201).json({ success: true, data: override });
     } catch (error) {
       if (error.message.includes('overlapping')) {
@@ -54,6 +77,28 @@ class AcademicCalendarController {
       const data = req.body;
 
       const override = await academicCalendarService.updateOverride(id, schoolId, data, userId);
+
+      // Emit ACADEMIC_CALENDAR_OVERRIDE_UPDATED into outbox - fire and forget
+      const calUpdateIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_UPDATED', 'academicCalendarOverride', id, Date.now());
+      emitNotificationEvent({
+        eventType: 'ACADEMIC_CALENDAR_OVERRIDE_UPDATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        payload: {
+          eventId: calUpdateIdempotencyKey,
+          eventType: 'ACADEMIC_CALENDAR_OVERRIDE_UPDATED',
+          gate: 'FEATURE_GATE',
+          preferenceCategory: 'academics',
+          schoolId,
+          entity: { type: 'academicCalendarOverride', id },
+          actor: { userId: userId, role: req.user.role, schoolId },
+          metadata: { startDate: data.startDate, endDate: data.endDate, status: data.status },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: calUpdateIdempotencyKey,
+      }).catch(err => console.error('[Outbox] Failed to emit ACADEMIC_CALENDAR_OVERRIDE_UPDATED:', err.message));
+
       res.status(200).json({ success: true, data: override });
     } catch (error) {
       if (error.message.includes('not found')) {
@@ -72,6 +117,28 @@ class AcademicCalendarController {
       const { id } = req.params;
 
       await academicCalendarService.deleteOverride(id, schoolId);
+
+      // Emit ACADEMIC_CALENDAR_OVERRIDE_DELETED into outbox - fire and forget
+      const calDeleteIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_DELETED', 'academicCalendarOverride', id, Date.now());
+      emitNotificationEvent({
+        eventType: 'ACADEMIC_CALENDAR_OVERRIDE_DELETED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'academics',
+        schoolId,
+        payload: {
+          eventId: calDeleteIdempotencyKey,
+          eventType: 'ACADEMIC_CALENDAR_OVERRIDE_DELETED',
+          gate: 'FEATURE_GATE',
+          preferenceCategory: 'academics',
+          schoolId,
+          entity: { type: 'academicCalendarOverride', id },
+          actor: { userId: req.user.userId, role: req.user.role, schoolId },
+          metadata: {},
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: calDeleteIdempotencyKey,
+      }).catch(err => console.error('[Outbox] Failed to emit ACADEMIC_CALENDAR_OVERRIDE_DELETED:', err.message));
+
       res.status(200).json({ success: true, message: 'Override deleted successfully.' });
     } catch (error) {
       if (error.message.includes('not found')) {

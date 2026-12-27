@@ -1,6 +1,6 @@
 import prisma from '../utils/db.js';
 import { NotFoundError, BadRequestError, ForbiddenError } from '../errors/index.js';
-import { notifyUser, notifySchoolByRoles } from '../services/notificationService.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 import { lockInvoiceForUpdate } from '../utils/invoiceLock.js';
 
 export const generateUpiUri = async (req, res, next) => {
@@ -127,16 +127,27 @@ export const submitPayment = async (req, res, next) => {
 
     res.status(201).json({ message: 'Payment submitted successfully', payment });
 
-    notifySchoolByRoles(
+    // Emit notification event into outbox (after transaction commits;
+    // fire-and-forget — response already sent, must not throw into next())
+    const submitIdempotencyKey = generateIdempotencyKey('FEE_UPI_PAYMENT_SUBMITTED', 'payment', payment.id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_UPI_PAYMENT_SUBMITTED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
       schoolId,
-      ['ADMIN', 'ACCOUNTS'],
-      {
-        title: 'New UPI Payment Submitted',
-        body: `A new UPI payment of ₹${(dueAmount / 100).toFixed(2)} is pending verification for Invoice ${invoice.invoiceNumber}.`,
-        category: 'fees',
+      payload: {
+        eventId: submitIdempotencyKey,
+        eventType: 'FEE_UPI_PAYMENT_SUBMITTED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'payment', id: payment.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { invoiceId, amountPaise: dueAmount, paymentMode: 'UPI' },
+        occurredAt: new Date().toISOString(),
       },
-      { entityType: 'payment', entityId: payment.id }
-    ).catch(err => console.error('[Push] Submit payment notify failed:', err));
+      idempotencyKey: submitIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_UPI_PAYMENT_SUBMITTED:', err.message));
   } catch (error) {
     next(error);
   }
@@ -258,17 +269,27 @@ export const verifyPayment = async (req, res, next) => {
 
     res.json({ message: `Payment ${action}d successfully`, payment: updated });
 
-    // Notify student
-    const title = action === 'approve' ? '✅ Payment Approved' : '❌ Payment Rejected';
-    const body = action === 'approve'
-      ? `Your payment for invoice ${payment.invoice.invoiceNumber} has been verified.`
-      : `Your payment for invoice ${payment.invoice.invoiceNumber} was rejected. Please contact the school.`;
-
-    notifyUser(
-      payment.invoice.studentId,
-      { title, body, category: 'fees' },
-      { entityType: 'payment', entityId: payment.id }
-    ).catch(err => console.error('[Push] Verify payment notify failed:', err));
+    // Emit notification event into outbox (after transaction commits;
+    // fire-and-forget — response already sent, must not throw into next())
+    const verifyIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_VERIFIED', 'payment', payment.id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_PAYMENT_VERIFIED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
+      schoolId,
+      payload: {
+        eventId: verifyIdempotencyKey,
+        eventType: 'FEE_PAYMENT_VERIFIED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'payment', id: payment.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { invoiceId: payment.invoiceId, action, invoiceNumber: payment.invoice?.invoiceNumber },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: verifyIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_PAYMENT_VERIFIED:', err.message));
   } catch (error) {
     next(error);
   }

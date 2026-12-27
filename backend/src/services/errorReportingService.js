@@ -8,7 +8,7 @@ const SENSITIVE_KEYS = [
   'authorization', 'bearer', 'cookie', 'otp', 'secret', 'apikey',
   'privatekey', 'vapid', 'cloudinary', 'databaseurl', 'directurl', 'jwt',
   'creditcard', 'upi', 'utr', 'referenceno', 'contactdetails', 'session',
-  'email', 'phone', 'mobile', 'address', 'name', 'studentname', 'parentname',
+  'email', 'phone', 'phoneno', 'mobile', 'address', 'name', 'studentname', 'parentname',
   'father', 'mother', 'dob', 'dateofbirth', 'aadhaar', 'aadhar', 'pan',
   'cvv', 'pin', 'bank', 'ifsc', 'credential', 'salt', 'hash', 'endpoint',
   'authtoken', 'authcode', 'authkey', 'authsecret', 'basicauth', 'oauth'

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
-import { User, Phone, Edit2, Camera, Save, Shield, Calendar, Activity, Database, Clock, Star, Trash2 } from 'lucide-react';
+import { User, Phone, Mail, Edit2, Camera, Save, Shield, Calendar, Activity, Database, Clock, Star, Trash2 } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
@@ -45,7 +45,8 @@ export default function SuperAdminProfile() {
       // Initialize form data with all available schema fields (empty string if null/undefined)
       setFormData({
         name: res.data.name || '',
-        contactDetails: res.data.contactDetails || '',
+        email: res.data.email || '',
+        phoneNo: res.data.phoneNo || '',
         erpId: res.data.erpId || '',
         password: '' // New password field
       });
@@ -92,8 +93,11 @@ export default function SuperAdminProfile() {
         formDataToSend.append('password', formData.password);
       }
       
-      if (formData.contactDetails !== undefined) {
-        formDataToSend.append('contactDetails', formData.contactDetails);
+      if (formData.email !== undefined) {
+        formDataToSend.append('email', formData.email);
+      }
+      if (formData.phoneNo !== undefined) {
+        formDataToSend.append('phoneNo', formData.phoneNo);
       }
       
       if (profilePic) {
@@ -164,6 +168,11 @@ export default function SuperAdminProfile() {
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                {...(field === 'email'
+                  ? { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$' }
+                  : field === 'phoneNo'
+                    ? { pattern: '^[+]?[0-9()-]{7,20}$' }
+                    : {})}
               />
             </div>
           ) : (
@@ -279,7 +288,8 @@ export default function SuperAdminProfile() {
               <div>
                 <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Editable Profile Details</h3>
                 <div className="space-y-3">
-                  {renderEditableField('contactDetails', 'Contact Details', formData.contactDetails, 'text', <Phone className="w-5 h-5" />, 'Phone number or address')}
+                  {renderEditableField('email', 'Email', formData.email, 'email', <Mail className="w-5 h-5" />, 'Email address')}
+                  {renderEditableField('phoneNo', 'Phone No.', formData.phoneNo, 'text', <Phone className="w-5 h-5" />, 'Phone number')}
                   {renderEditableField('password', 'New Password', formData.password ? '••••••••' : '', 'password', <Shield className="w-5 h-5" />, 'Leave blank to keep unchanged')}
                 </div>
               </div>

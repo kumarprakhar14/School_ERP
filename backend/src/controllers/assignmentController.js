@@ -1,6 +1,6 @@
 import prisma from '../utils/db.js';
 import { AppError, ForbiddenError } from '../errors/index.js';
-import { notifySection } from '../services/notificationService.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 import { isSafeHttpUrl } from '../validators/assignmentSchemas.js';
 
 const createAssignment = async (req, res, next) => {
@@ -15,30 +15,46 @@ const createAssignment = async (req, res, next) => {
       throw new ForbiddenError('The specified section does not belong to your school');
     }
 
-    const assignment = await prisma.assignment.create({
-      data: {
-        title,
-        description,
-        dueDate: new Date(dueDate),
-        fileUrl,
-        sectionId,
+    const result = await prisma.$transaction(async (tx) => {
+      const assignment = await tx.assignment.create({
+        data: {
+          title,
+          description,
+          dueDate: new Date(dueDate),
+          fileUrl,
+          sectionId,
+          schoolId,
+          createdBy: req.user.userId,
+        },
+      });
+
+      const idempotencyKey = generateIdempotencyKey('ASSIGNMENT_CREATED', 'assignment', assignment.id, 0);
+
+      // Emit notification event into outbox (same transaction as business mutation)
+      await emitNotificationEvent({
+        eventType: 'ASSIGNMENT_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'assignments',
         schoolId,
-        createdBy: req.user.userId
-      }
+        payload: {
+          eventId: idempotencyKey,
+          eventType: 'ASSIGNMENT_CREATED',
+          gate: 'FEATURE_GATE',
+          preferenceCategory: 'assignments',
+          schoolId,
+          entity: { type: 'assignment', id: assignment.id },
+          actor: { userId: req.user.userId, role: req.user.role, schoolId },
+          metadata: { title, sectionId, dueDate },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey,
+        tx,
+      });
+
+      return { assignment, idempotencyKey };
     });
 
-    res.status(201).json(assignment);
-
-    // Fire-and-forget: Push notification to students in this section
-    notifySection(
-      sectionId,
-      {
-        title: '📝 New Assignment',
-        body: 'A new assignment has been posted. Tap to view details.',
-        category: 'assignments',
-      },
-      { entityType: 'assignment', entityId: assignment.id }
-    ).catch(err => console.error('[Push] Assignment notify failed:', err));
+    res.status(201).json(result.assignment);
   } catch (error) {
     next(error);
   }
@@ -152,6 +168,26 @@ const submitAssignment = async (req, res, next) => {
         fileUrl
       }
     });
+
+    const submitIdempotencyKey = generateIdempotencyKey('ASSIGNMENT_SUBMITTED', 'assignmentSubmission', submission.id, 0);
+    emitNotificationEvent({
+      eventType: 'ASSIGNMENT_SUBMITTED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'assignments',
+      schoolId,
+      payload: {
+        eventId: submitIdempotencyKey,
+        eventType: 'ASSIGNMENT_SUBMITTED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'assignments',
+        schoolId,
+        entity: { type: 'assignment', id: assignmentId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { assignmentTitle: assignment.title, submissionId: submission.id },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: submitIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit ASSIGNMENT_SUBMITTED:', err.message));
 
     res.status(201).json(submission);
   } catch (error) {
