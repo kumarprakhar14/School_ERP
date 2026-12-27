@@ -79,7 +79,7 @@ class AcademicCalendarController {
       const override = await academicCalendarService.updateOverride(id, schoolId, data, userId);
 
       // Emit ACADEMIC_CALENDAR_OVERRIDE_UPDATED into outbox - fire and forget
-      const calUpdateIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_UPDATED', 'academicCalendarOverride', id, 0);
+      const calUpdateIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_UPDATED', 'academicCalendarOverride', id, Date.now());
       emitNotificationEvent({
         eventType: 'ACADEMIC_CALENDAR_OVERRIDE_UPDATED',
         gate: 'FEATURE_GATE',
@@ -119,7 +119,7 @@ class AcademicCalendarController {
       await academicCalendarService.deleteOverride(id, schoolId);
 
       // Emit ACADEMIC_CALENDAR_OVERRIDE_DELETED into outbox - fire and forget
-      const calDeleteIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_DELETED', 'academicCalendarOverride', id, 0);
+      const calDeleteIdempotencyKey = generateIdempotencyKey('ACADEMIC_CALENDAR_OVERRIDE_DELETED', 'academicCalendarOverride', id, Date.now());
       emitNotificationEvent({
         eventType: 'ACADEMIC_CALENDAR_OVERRIDE_DELETED',
         gate: 'FEATURE_GATE',

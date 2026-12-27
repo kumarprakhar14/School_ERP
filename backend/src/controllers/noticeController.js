@@ -7,7 +7,6 @@ const createNotice = async (req, res, next) => {
     const schoolId = req.user.schoolId;
 
     const roles = targetRoles.length > 0 ? targetRoles : ['STUDENT', 'TEACHER', 'ADMIN', 'ACCOUNTS'];
-    const idempotencyKey = generateIdempotencyKey('NOTICE_CREATED', 'notice', 'pending', 0);
 
     const result = await prisma.$transaction(async (tx) => {
       const notice = await tx.notice.create({
@@ -19,6 +18,10 @@ const createNotice = async (req, res, next) => {
           createdBy: req.user.userId,
         },
       });
+
+      // Key uses the real notice id (computed pre-insert with 'pending' every
+      // notice collided on the same idempotencyKey and was dropped as DUPLICATE)
+      const idempotencyKey = generateIdempotencyKey('NOTICE_CREATED', 'notice', notice.id, 0);
 
       // Emit notification event into outbox (same transaction as business mutation)
       await emitNotificationEvent({
@@ -131,6 +134,26 @@ const updateNotice = async (req, res, next) => {
       }
     });
 
+    const updateIdempotencyKey = generateIdempotencyKey('NOTICE_UPDATED', 'notice', id, Date.now());
+    emitNotificationEvent({
+      eventType: 'NOTICE_UPDATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'notices',
+      schoolId,
+      payload: {
+        eventId: updateIdempotencyKey,
+        eventType: 'NOTICE_UPDATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'notices',
+        schoolId,
+        entity: { type: 'notice', id },
+        actor: { userId, role, schoolId },
+        metadata: { title: updatedNotice.title, targetRoles: updatedNotice.targetRoles },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: updateIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit NOTICE_UPDATED:', err.message));
+
     res.json(updatedNotice);
   } catch (error) {
     next(error);
@@ -159,6 +182,26 @@ const deleteNotice = async (req, res, next) => {
     }
 
     await prisma.notice.delete({ where: { id } });
+
+    const deleteIdempotencyKey = generateIdempotencyKey('NOTICE_DELETED', 'notice', id, Date.now());
+    emitNotificationEvent({
+      eventType: 'NOTICE_DELETED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'notices',
+      schoolId,
+      payload: {
+        eventId: deleteIdempotencyKey,
+        eventType: 'NOTICE_DELETED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'notices',
+        schoolId,
+        entity: { type: 'notice', id },
+        actor: { userId, role, schoolId },
+        metadata: { title: notice.title },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: deleteIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit NOTICE_DELETED:', err.message));
 
     res.status(204).send();
   } catch (error) {

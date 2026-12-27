@@ -1,12 +1,15 @@
 // Email channel adapter - Resend integration
 // This is the ONLY module that imports the Resend SDK.
 // Business modules never import Resend or know it exists.
+import { createHash } from 'node:crypto';
 import { config } from '../../config/env.js';
+import { resolveRecipientEmail } from '../formatters.js';
 import {
   resolveEmailTemplate,
   mapTemplateVariables,
   layoutHtml,
   layoutText,
+  escapeHtml,
 } from '../templates/index.js';
 
 // Lazy-initialized Resend client (singleton)
@@ -92,7 +95,7 @@ function stripSensitiveData(message) {
  */
 export function generateResendIdempotencyKey(eventId, recipientUserId, channel, attemptNumber) {
   const input = `${eventId}|${recipientUserId}|${channel}|${attemptNumber}`;
-  const hash = require('crypto').createHash('sha256').update(input).digest('hex');
+  const hash = createHash('sha256').update(input).digest('hex');
   return `resend_${hash.slice(0, 64)}`; // well under 256 char limit
 }
 
@@ -107,15 +110,23 @@ export function generateResendIdempotencyKey(eventId, recipientUserId, channel, 
 export function renderEmailMessage(eventType, templateVars) {
   const template = resolveEmailTemplate(eventType);
   if (!template) {
-    // Fallback generic template
+    // Fallback generic template (body is user-influenced — escape for HTML)
     return {
-      html: `<p>${templateVars.body || 'You have a new notification from SchoolChakra.'}</p>`,
+      html: `<p>${escapeHtml(templateVars.body || 'You have a new notification from SchoolChakra.')}</p>`,
       text: templateVars.body || 'You have a new notification from SchoolChakra.',
       subject: templateVars.subject || 'New Notification',
     };
   }
 
-  const htmlBody = template.html(templateVars);
+  // Escape every string variable for the HTML rendering only. Individual
+  // event templates interpolate vars.* directly (title, recipientName, …);
+  // escaping once here covers all of them without touching intentional
+  // markup in the template bodies. Text + subject keep raw values.
+  const htmlVars = {};
+  for (const [k, v] of Object.entries(templateVars || {})) {
+    htmlVars[k] = typeof v === 'string' ? escapeHtml(v) : v;
+  }
+  const htmlBody = template.html(htmlVars);
   const textBody = template.text(templateVars);
   const subject = typeof template.subject === 'function'
     ? template.subject(templateVars)
@@ -143,17 +154,19 @@ export function renderEmailMessage(eventType, templateVars) {
 export async function sendEmail({ to, subject, html, text, idempotencyKey, replyTo }) {
   try {
     const resendClient = await getResend();
-    const response = await resendClient.emails.send({
-      from: FROM,
-      to: [to],
-      subject,
-      html,
-      text,
-      ...(replyTo ? { reply_to: replyTo } : {}),
-      headers: {
-        'Idempotency-Key': idempotencyKey,
+    // Resend idempotency is a per-request option (2nd argument), NOT an
+    // email MIME header — headers here would only set a mail header.
+    const response = await resendClient.emails.send(
+      {
+        from: FROM,
+        to: [to],
+        subject,
+        html,
+        text,
+        ...(replyTo ? { reply_to: replyTo } : {}),
       },
-    });
+      { idempotencyKey }
+    );
 
     return normalizeResendResponse(response);
   } catch (err) {
@@ -176,8 +189,10 @@ export async function sendEmail({ to, subject, html, text, idempotencyKey, reply
  * @param {number} params.attemptNumber
  * @returns {Promise<Object>} delivery result
  */
-export async function deliverEmail({ recipient, event, school, attemptNumber = 0 }) {
-  if (!recipient.email) {
+export async function deliverEmail({ recipient, event, school, attemptNumber = 0, message: preRenderedMessage }) {
+  // Uses the dedicated User.email column.
+  const email = resolveRecipientEmail(recipient);
+  if (!email) {
     return {
       status: 'SKIPPED',
       reason: 'no_email_address',
@@ -188,7 +203,7 @@ export async function deliverEmail({ recipient, event, school, attemptNumber = 0
   }
 
   const templateVars = mapTemplateVariables(event, recipient, school);
-  const message = renderEmailMessage(event.eventType, templateVars);
+  const message = preRenderedMessage || renderEmailMessage(event.eventType, templateVars);
   const idempotencyKey = generateResendIdempotencyKey(
     event.eventId,
     recipient.userId,
@@ -197,7 +212,7 @@ export async function deliverEmail({ recipient, event, school, attemptNumber = 0
   );
 
   const result = await sendEmail({
-    to: recipient.email,
+    to: email,
     subject: message.subject,
     html: message.html,
     text: message.text,

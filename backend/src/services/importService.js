@@ -3,6 +3,17 @@ import { generateBatchErpIds } from './erpService.js';
 import { assertUserQuotaInTx } from './userQuotaService.js';
 import bcrypt from 'bcryptjs';
 import { parseSpreadsheet } from '../utils/spreadsheetParser.js';
+import { extractEmailAddress } from '../notifications/formatters.js';
+
+// Split a legacy single "Contact" CSV cell into dedicated email/phoneNo fields.
+const splitContact = (value) => {
+  const raw = value ? String(value).trim() : '';
+  if (!raw) return { email: null, phoneNo: null };
+  const email = extractEmailAddress(raw)?.toLowerCase() || null;
+  const remainder = (email ? raw.replace(email, '') : raw).replace(/^[\s,;|]+|[\s,;|]+$/g, '').trim();
+  const phoneNo = remainder && /\d{3,}/.test(remainder) ? remainder : null;
+  return { email, phoneNo };
+};
 
 const neutralizeCsvCell = (value) => {
   const str = String(value ?? '');
@@ -62,7 +73,7 @@ const importStudents = async (schoolId, fileBuffer) => {
         name,
         className,
         sectionName,
-        contactDetails: contact || null,
+        ...splitContact(contact),
         admissionDate
       });
     }
@@ -118,7 +129,8 @@ const importStudents = async (schoolId, fileBuffer) => {
             passwordHash,
             role: 'STUDENT',
             name: row.name,
-            contactDetails: row.contactDetails,
+            email: row.email,
+            phoneNo: row.phoneNo,
             studentProfile: {
               create: {
                 sectionId: row.sectionId,
@@ -191,7 +203,7 @@ const importTeachers = async (schoolId, fileBuffer) => {
       validRows.push({
         name,
         designation: designation || 'Teacher',
-        contactDetails: contact || null,
+        ...splitContact(contact),
         pendingSections
       });
     }
@@ -255,7 +267,8 @@ const importTeachers = async (schoolId, fileBuffer) => {
             passwordHash,
             role: 'TEACHER',
             name: row.name,
-            contactDetails: row.contactDetails,
+            email: row.email,
+            phoneNo: row.phoneNo,
             teacherProfile: {
               create: {
                 designation: row.designation,

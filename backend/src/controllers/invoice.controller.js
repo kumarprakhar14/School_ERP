@@ -21,7 +21,7 @@ export const getInvoiceById = async (req, res, next) => {
             id: true,
             name: true,
             erpId: true,
-            contactDetails: true,
+            email: true, phoneNo: true,
             studentProfile: {
               include: {
                 section: {

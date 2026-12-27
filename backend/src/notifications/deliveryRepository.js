@@ -19,18 +19,29 @@ export async function createNotificationDelivery({
   recipientSchoolId,
   channel,
 }) {
-  return prisma.notificationDelivery.create({
-    data: {
-      eventId,
-      eventType,
-      gate,
-      preferenceCategory,
-      recipientUserId,
-      recipientSchoolId,
-      channel,
-      status: 'QUEUED',
-    },
-  });
+  try {
+    return await prisma.notificationDelivery.create({
+      data: {
+        eventId,
+        eventType,
+        gate,
+        preferenceCategory,
+        recipientUserId,
+        recipientSchoolId,
+        channel,
+        status: 'QUEUED',
+      },
+    });
+  } catch (err) {
+    // Idempotent on step retry: unique (eventId, recipientUserId, channel)
+    if (err.code === 'P2002') {
+      const existing = await prisma.notificationDelivery.findFirst({
+        where: { eventId, recipientUserId, channel },
+      });
+      if (existing) return existing;
+    }
+    throw err;
+  }
 }
 
 /**
@@ -80,11 +91,24 @@ export async function getUserPreferences(userId) {
  * @param {Object} updates
  * @returns {Promise<Object>}
  */
+/** Serialize a delivery error object into the String? columns. */
+export function serializeDeliveryError(error) {
+  if (!error) return null;
+  if (typeof error === 'string') return error;
+  return JSON.stringify({
+    code: error.code || 'DELIVERY_ERROR',
+    message: error.message || String(error),
+    retryable: Boolean(error.retryable),
+  });
+}
+
 export async function updateNotificationDelivery(deliveryId, updates) {
+  const { lastError, ...rest } = updates || {};
   return prisma.notificationDelivery.update({
     where: { id: deliveryId },
     data: {
-      ...updates,
+      ...rest,
+      ...(lastError !== undefined ? { lastError: serializeDeliveryError(lastError) } : {}),
       updatedAt: new Date(),
     },
   });
@@ -141,7 +165,7 @@ export async function createNotificationDeliveryAttempt({
       attemptNumber,
       providerMessageId,
       providerStatus,
-      error: error ? { code: error.code, message: error.message, retryable: error.retryable } : null,
+      error: serializeDeliveryError(error),
     },
   });
 }

@@ -139,7 +139,8 @@ model User {
   role           UserRole
   name           String
   profilePicUrl  String?
-  contactDetails String?
+  email          String?
+  phoneNo        String?
   isActive       Boolean  @default(true)
   isArchived     Boolean  @default(false)
   isPrimary      Boolean  @default(false)

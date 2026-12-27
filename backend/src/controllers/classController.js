@@ -130,7 +130,7 @@ const deleteSection = async (req, res, next) => {
     });
 
     // Emit SECTION_DELETED into outbox - fire and forget
-    const deleteSectionIdempotencyKey = generateIdempotencyKey('SECTION_DELETED', 'section', sectionId, 0);
+    const deleteSectionIdempotencyKey = generateIdempotencyKey('SECTION_DELETED', 'section', sectionId, Date.now());
     emitNotificationEvent({
       eventType: 'SECTION_DELETED',
       gate: 'FEATURE_GATE',

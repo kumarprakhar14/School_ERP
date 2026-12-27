@@ -53,7 +53,8 @@ export default function SuperAdminProfileScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const [name, setName] = useState('');
-  const [contactDetails, setContactDetails] = useState('');
+  const [email, setEmail] = useState('');
+  const [phoneNo, setPhoneNo] = useState('');
   const [erpId, setErpId] = useState('');
   const [password, setPassword] = useState('');
   const [profilePic, setProfilePic] = useState<NativeFilePart | null>(null);
@@ -69,9 +70,8 @@ export default function SuperAdminProfileScreen() {
       const data = await apis.users.getById(authUserId);
       setProfile(data);
       setName(data.name || '');
-      setContactDetails(
-        typeof data.contactDetails === 'string' ? data.contactDetails : ''
-      );
+      setEmail(data.email || '');
+      setPhoneNo(data.phoneNo || '');
       setErpId(data.erpId || '');
       setPassword('');
       setPreviewUrl(data.profilePicUrl || null);
@@ -94,9 +94,8 @@ export default function SuperAdminProfileScreen() {
         if (!active) return;
         setProfile(data);
         setName(data.name || '');
-        setContactDetails(
-          typeof data.contactDetails === 'string' ? data.contactDetails : ''
-        );
+        setEmail(data.email || '');
+        setPhoneNo(data.phoneNo || '');
         setErpId(data.erpId || '');
         setPassword('');
         setPreviewUrl(data.profilePicUrl || null);
@@ -145,12 +144,23 @@ export default function SuperAdminProfileScreen() {
       triggerToast('Name and ERP ID are required', 'error');
       return;
     }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
+    if (email.trim() && !emailRegex.test(email.trim())) {
+      triggerToast('Invalid email address', 'error');
+      return;
+    }
+    if (phoneNo.trim() && !phoneRegex.test(phoneNo.trim())) {
+      triggerToast('Invalid phone number', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       await apis.users.update(authUser.id, {
         name: name.trim(),
         erpId: erpId.trim(),
-        contactDetails,
+        email: email.trim() || null,
+        phoneNo: phoneNo.trim() || null,
         ...(password.trim() ? { password } : {}),
         ...(profilePic ? { profilePic } : {}),
       });
@@ -287,10 +297,18 @@ export default function SuperAdminProfileScreen() {
               </Text>
               <Input label="Full Name" required value={name} onChangeText={setName} />
               <Input
-                label="Contact Details"
-                placeholder="Phone number or address"
-                value={contactDetails}
-                onChangeText={setContactDetails}
+                label="Email"
+                placeholder="Email address"
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+              />
+              <Input
+                label="Phone No."
+                placeholder="Phone number"
+                keyboardType="phone-pad"
+                value={phoneNo}
+                onChangeText={setPhoneNo}
               />
               <Input
                 label="New Password"

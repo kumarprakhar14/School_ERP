@@ -147,7 +147,7 @@ const InvoiceDocument = ({ data, qrUrl }) => {
             </View>
             <View style={styles.gridItem}>
               <Text style={styles.gridLabel}>Contact</Text>
-              <Text style={styles.gridValue}>{student?.contactDetails || 'N/A'}</Text>
+              <Text style={styles.gridValue}>{student?.phoneNo || student?.email || 'N/A'}</Text>
             </View>
           </View>
         </View>

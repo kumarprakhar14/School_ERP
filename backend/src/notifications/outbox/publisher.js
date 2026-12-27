@@ -14,6 +14,7 @@ import {
 let publisherInterval = null;
 let isRunning = false;
 let instanceId = '';
+let batchInProgress = false;
 
 /**
  * Initialize the outbox publisher.
@@ -40,15 +41,27 @@ export function startOutboxPublisher({
   console.log(`[Outbox] Publisher started (instance=${instanceId}, pollInterval=${pollIntervalMs}ms)`);
 
   // Run immediately on start, then on interval
-  processBatch({ batchSize, instanceId, leaseTtlMs }).catch((err) => {
-    console.error('[Outbox] Initial batch failed:', err.message);
-  });
+  batchInProgress = true;
+  processBatch({ batchSize, instanceId, leaseTtlMs })
+    .catch((err) => {
+      console.error('[Outbox] Initial batch failed:', err.message);
+    })
+    .finally(() => {
+      batchInProgress = false;
+    });
 
   publisherInterval = setInterval(() => {
-    processBatch({ batchSize, instanceId, leaseTtlMs }).catch((err) => {
-      console.error('[Outbox] Batch failed:', err.message);
-    });
+    if (batchInProgress) return; // overlap guard: never run two batches concurrently
+    batchInProgress = true;
+    processBatch({ batchSize, instanceId, leaseTtlMs })
+      .catch((err) => {
+        console.error('[Outbox] Batch failed:', err.message);
+      })
+      .finally(() => {
+        batchInProgress = false;
+      });
   }, pollIntervalMs);
+  publisherInterval.unref?.();
 }
 
 /**

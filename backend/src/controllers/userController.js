@@ -62,7 +62,7 @@ const assertCanManageTargetUser = async (db, reqUser, targetUser, actionLabel = 
 
 const createUser = async (req, res, next) => {
   try {
-    const { password, role, name, profileData, schoolId: bodySchoolId, contactDetails } = req.body;
+    const { password, role, name, profileData, schoolId: bodySchoolId, email, phoneNo } = req.body;
     let schoolId = req.user.schoolId;
 
     if (req.user.role === 'SUPER_ADMIN') {
@@ -123,9 +123,8 @@ const createUser = async (req, res, next) => {
         passwordHash,
         role,
         name,
-        ...(contactDetails !== undefined && contactDetails !== null && String(contactDetails).trim() !== ''
-          ? { contactDetails: String(contactDetails).trim() }
-          : {}),
+        ...(email?.trim() ? { email: String(email).trim().toLowerCase() } : {}),
+        ...(phoneNo?.trim() ? { phoneNo: String(phoneNo).trim() } : {}),
         schoolId: role === 'SUPER_ADMIN' ? null : schoolId
       };
 
@@ -225,7 +224,7 @@ const getUsers = async (req, res, next) => {
             isArchived: true,
             isPrimary: true,
             profilePicUrl: true,
-            contactDetails: true,
+            email: true, phoneNo: true,
             studentProfile: { include: { section: { include: { class: true } } } },
             teacherProfile: { include: { teacherAssignments: { include: { section: { include: { class: true } } } } } }
           },
@@ -253,7 +252,7 @@ const getUsers = async (req, res, next) => {
         isArchived: true,
         isPrimary: true,
         profilePicUrl: true,
-        contactDetails: true,
+        email: true, phoneNo: true,
         studentProfile: { include: { section: { include: { class: true } } } },
         teacherProfile: { include: { teacherAssignments: { include: { section: { include: { class: true } } } } } }
       },
@@ -321,7 +320,7 @@ const evaluateUpdatePermissions = async (db, reqUser, userId, targetUser, { role
 const updateUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    let { name, erpId, password, role, profileData, contactDetails, isPrimary } = req.body;
+    let { name, erpId, password, role, profileData, email, phoneNo, isPrimary } = req.body;
 
     if (typeof profileData === 'string') {
       let parsedProfile;
@@ -400,7 +399,8 @@ const updateUser = async (req, res, next) => {
       if (name !== undefined) data.name = name;
       if (trimmedErpId !== undefined) data.erpId = trimmedErpId;
       if (role !== undefined) data.role = role;
-      if (contactDetails !== undefined) data.contactDetails = contactDetails;
+      if (email !== undefined) data.email = email?.trim() ? String(email).trim().toLowerCase() : null;
+      if (phoneNo !== undefined) data.phoneNo = phoneNo?.trim() ? String(phoneNo).trim() : null;
       if (profilePicUrl !== undefined) data.profilePicUrl = profilePicUrl;
       if (passwordHash) data.passwordHash = passwordHash;
       if (transferPrimary) data.isPrimary = true;
@@ -492,7 +492,7 @@ const updateUser = async (req, res, next) => {
     const actor = { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId };
 
     if (roleChanged) {
-      const roleChangeIdempotencyKey = generateIdempotencyKey('ROLE_CHANGED', 'user', userId, 0);
+      const roleChangeIdempotencyKey = generateIdempotencyKey('ROLE_CHANGED', 'user', userId, Date.now());
       emitNotificationEvent({
         eventType: 'ROLE_CHANGED',
         gate: 'SERVICE_GATE',
@@ -514,7 +514,7 @@ const updateUser = async (req, res, next) => {
     }
 
     if (passwordHash) {
-      const passwordChangeIdempotencyKey = generateIdempotencyKey('PASSWORD_CHANGED', 'user', userId, 0);
+      const passwordChangeIdempotencyKey = generateIdempotencyKey('PASSWORD_CHANGED', 'user', userId, Date.now());
       emitNotificationEvent({
         eventType: 'PASSWORD_CHANGED',
         gate: 'SERVICE_GATE',
@@ -536,7 +536,7 @@ const updateUser = async (req, res, next) => {
     }
 
     if (transferPrimary) {
-      const primaryTransferIdempotencyKey = generateIdempotencyKey('PRIMARY_TRANSFERRED', 'user', userId, 0);
+      const primaryTransferIdempotencyKey = generateIdempotencyKey('PRIMARY_TRANSFERRED', 'user', userId, Date.now());
       emitNotificationEvent({
         eventType: 'PRIMARY_TRANSFERRED',
         gate: 'SERVICE_GATE',
@@ -566,11 +566,13 @@ const updateUser = async (req, res, next) => {
 const disableUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
+    let targetSchoolId = req.user.schoolId;
     await prisma.$transaction(async (tx) => {
       const targetUser = await tx.user.findFirst({
         where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
       });
       if (!targetUser) throw new NotFoundError('User');
+      targetSchoolId = targetUser.schoolId;
       if (targetUser.isPrimary) throw new ForbiddenError('Cannot disable primary account');
       await assertCanManageTargetUser(tx, req.user, targetUser, 'disable');
 
@@ -581,18 +583,18 @@ const disableUser = async (req, res, next) => {
     });
 
     // Emit USER_DISABLED into outbox - fire and forget
-    const disableIdempotencyKey = generateIdempotencyKey('USER_DISABLED', 'user', userId, 0);
+    const disableIdempotencyKey = generateIdempotencyKey('USER_DISABLED', 'user', userId, Date.now());
     emitNotificationEvent({
       eventType: 'USER_DISABLED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'account',
-      schoolId: req.user.schoolId,
+      schoolId: targetSchoolId,
       payload: {
         eventId: disableIdempotencyKey,
         eventType: 'USER_DISABLED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'account',
-        schoolId: req.user.schoolId,
+        schoolId: targetSchoolId,
         entity: { type: 'user', id: userId },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
         metadata: {},
@@ -610,11 +612,13 @@ const disableUser = async (req, res, next) => {
 const enableUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
+    let targetSchoolId = req.user.schoolId;
     await prisma.$transaction(async (tx) => {
       const targetUser = await tx.user.findFirst({
         where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
       });
       if (!targetUser) throw new NotFoundError('User');
+      targetSchoolId = targetUser.schoolId;
       await assertCanManageTargetUser(tx, req.user, targetUser, 'enable');
 
       await tx.user.update({
@@ -624,18 +628,18 @@ const enableUser = async (req, res, next) => {
     });
 
     // Emit USER_ENABLED into outbox - fire and forget
-    const enableIdempotencyKey = generateIdempotencyKey('USER_ENABLED', 'user', userId, 0);
+    const enableIdempotencyKey = generateIdempotencyKey('USER_ENABLED', 'user', userId, Date.now());
     emitNotificationEvent({
       eventType: 'USER_ENABLED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'account',
-      schoolId: req.user.schoolId,
+      schoolId: targetSchoolId,
       payload: {
         eventId: enableIdempotencyKey,
         eventType: 'USER_ENABLED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'account',
-        schoolId: req.user.schoolId,
+        schoolId: targetSchoolId,
         entity: { type: 'user', id: userId },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
         metadata: {},
@@ -653,11 +657,13 @@ const enableUser = async (req, res, next) => {
 const archiveUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
+    let targetSchoolId = req.user.schoolId;
     await prisma.$transaction(async (tx) => {
       const targetUser = await tx.user.findFirst({
         where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
       });
       if (!targetUser) throw new NotFoundError('User');
+      targetSchoolId = targetUser.schoolId;
       if (targetUser.isPrimary) throw new ForbiddenError('Cannot archive primary account');
       await assertCanManageTargetUser(tx, req.user, targetUser, 'archive');
 
@@ -668,18 +674,18 @@ const archiveUser = async (req, res, next) => {
     });
 
     // Emit USER_ARCHIVED into outbox - fire and forget
-    const archiveIdempotencyKey = generateIdempotencyKey('USER_ARCHIVED', 'user', userId, 0);
+    const archiveIdempotencyKey = generateIdempotencyKey('USER_ARCHIVED', 'user', userId, Date.now());
     emitNotificationEvent({
       eventType: 'USER_ARCHIVED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'account',
-      schoolId: req.user.schoolId,
+      schoolId: targetSchoolId,
       payload: {
         eventId: archiveIdempotencyKey,
         eventType: 'USER_ARCHIVED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'account',
-        schoolId: req.user.schoolId,
+        schoolId: targetSchoolId,
         entity: { type: 'user', id: userId },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
         metadata: {},
@@ -697,11 +703,13 @@ const archiveUser = async (req, res, next) => {
 const restoreUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
+    let targetSchoolId = req.user.schoolId;
     await prisma.$transaction(async (tx) => {
       const targetUser = await tx.user.findFirst({
         where: { id: userId, ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId }) }
       });
       if (!targetUser) throw new NotFoundError('User');
+      targetSchoolId = targetUser.schoolId;
       await assertCanManageTargetUser(tx, req.user, targetUser, 'restore');
 
       if (targetUser.isArchived && (targetUser.role === 'STUDENT' || targetUser.role === 'TEACHER')) {
@@ -715,18 +723,18 @@ const restoreUser = async (req, res, next) => {
     });
 
     // Emit USER_RESTORED into outbox - fire and forget
-    const restoreIdempotencyKey = generateIdempotencyKey('USER_RESTORED', 'user', userId, 0);
+    const restoreIdempotencyKey = generateIdempotencyKey('USER_RESTORED', 'user', userId, Date.now());
     emitNotificationEvent({
       eventType: 'USER_RESTORED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'account',
-      schoolId: req.user.schoolId,
+      schoolId: targetSchoolId,
       payload: {
         eventId: restoreIdempotencyKey,
         eventType: 'USER_RESTORED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'account',
-        schoolId: req.user.schoolId,
+        schoolId: targetSchoolId,
         entity: { type: 'user', id: userId },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
         metadata: {},
@@ -744,6 +752,8 @@ const restoreUser = async (req, res, next) => {
 const deleteUser = async (req, res, next) => {
   try {
     const { userId } = req.params;
+    let targetSchoolId = req.user.schoolId;
+    let targetMeta = {};
 
     await prisma.$transaction(async (tx) => {
       const targetUser = await tx.user.findFirst({
@@ -754,6 +764,8 @@ const deleteUser = async (req, res, next) => {
         include: { teacherProfile: true }
       });
       if (!targetUser) throw new NotFoundError('User');
+      targetSchoolId = targetUser.schoolId;
+      targetMeta = { targetRole: targetUser.role, targetName: targetUser.name };
       if (targetUser.isPrimary) throw new ForbiddenError('Cannot delete primary account');
       await assertCanManageTargetUser(tx, req.user, targetUser, 'delete');
 
@@ -782,21 +794,22 @@ const deleteUser = async (req, res, next) => {
     });
 
     // Emit USER_DELETED into outbox - fire and forget (SUPER_ADMIN only)
-    const deleteIdempotencyKey = generateIdempotencyKey('USER_DELETED', 'user', userId, 0);
+    // Audience is the target school's admins (target user no longer exists).
+    const deleteIdempotencyKey = generateIdempotencyKey('USER_DELETED', 'user', userId, Date.now());
     emitNotificationEvent({
       eventType: 'USER_DELETED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'account',
-      schoolId: req.user.schoolId,
+      schoolId: targetSchoolId,
       payload: {
         eventId: deleteIdempotencyKey,
         eventType: 'USER_DELETED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'account',
-        schoolId: req.user.schoolId,
+        schoolId: targetSchoolId,
         entity: { type: 'user', id: userId },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
-        metadata: {},
+        metadata: { ...targetMeta },
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: deleteIdempotencyKey,
@@ -817,7 +830,7 @@ const getUser = async (req, res, next) => {
         ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId })
       },
       select: {
-        id: true, erpId: true, name: true, role: true, profilePicUrl: true, contactDetails: true,
+        id: true, erpId: true, name: true, role: true, profilePicUrl: true, email: true, phoneNo: true,
         isActive: true, isArchived: true, isPrimary: true, createdAt: true, updatedAt: true,
         school: { select: { name: true, code: true } },
         studentProfile: { include: { section: { include: { class: true } } } },

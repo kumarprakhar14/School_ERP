@@ -15,8 +15,6 @@ const createAssignment = async (req, res, next) => {
       throw new ForbiddenError('The specified section does not belong to your school');
     }
 
-    const idempotencyKey = generateIdempotencyKey('ASSIGNMENT_CREATED', 'assignment', 'pending', 0);
-
     const result = await prisma.$transaction(async (tx) => {
       const assignment = await tx.assignment.create({
         data: {
@@ -29,6 +27,8 @@ const createAssignment = async (req, res, next) => {
           createdBy: req.user.userId,
         },
       });
+
+      const idempotencyKey = generateIdempotencyKey('ASSIGNMENT_CREATED', 'assignment', assignment.id, 0);
 
       // Emit notification event into outbox (same transaction as business mutation)
       await emitNotificationEvent({
@@ -168,6 +168,26 @@ const submitAssignment = async (req, res, next) => {
         fileUrl
       }
     });
+
+    const submitIdempotencyKey = generateIdempotencyKey('ASSIGNMENT_SUBMITTED', 'assignmentSubmission', submission.id, 0);
+    emitNotificationEvent({
+      eventType: 'ASSIGNMENT_SUBMITTED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'assignments',
+      schoolId,
+      payload: {
+        eventId: submitIdempotencyKey,
+        eventType: 'ASSIGNMENT_SUBMITTED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'assignments',
+        schoolId,
+        entity: { type: 'assignment', id: assignmentId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { assignmentTitle: assignment.title, submissionId: submission.id },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: submitIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit ASSIGNMENT_SUBMITTED:', err.message));
 
     res.status(201).json(submission);
   } catch (error) {

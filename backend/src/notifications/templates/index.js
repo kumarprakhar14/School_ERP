@@ -3,6 +3,18 @@
 // No database queries, no business logic inside templates.
 
 import { formatINR, formatDateIST } from '../formatters.js';
+import { config } from '../../config/env.js';
+
+/** Escape user-supplied values interpolated into HTML email markup. */
+export function escapeHtml(value) {
+  if (value == null) return '';
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
 
 // ---------------------------------------------------------------------------
 // Shared layout
@@ -13,9 +25,12 @@ import { formatINR, formatDateIST } from '../formatters.js';
  * Variables expected: { body, schoolName, brandColor, appName, year, unsubscribeUrl? }
  */
 export function layoutHtml({ body, schoolName = 'SchoolChakra', brandColor = '#3b82f6', appName = 'SchoolChakra', year = new Date().getFullYear(), unsubscribeUrl }) {
+  const safeSchoolName = escapeHtml(schoolName);
+  const safeAppName = escapeHtml(appName);
+  const safeBrandColor = escapeHtml(brandColor);
   const unsubscribeHtml = unsubscribeUrl
-    ? `<p style="font-size:12px;color:#666;">You received this email because you are associated with ${schoolName}. <a href="${unsubscribeUrl}" style="color:#666;">Unsubscribe</a></p>`
-    : `<p style="font-size:12px;color:#666;">You received this email from ${appName}.</p>`;
+    ? `<p style="font-size:12px;color:#666;">You received this email because you are associated with ${safeSchoolName}. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#666;">Unsubscribe</a></p>`
+    : `<p style="font-size:12px;color:#666;">You received this email from ${safeAppName}.</p>`;
 
   return `
 <!DOCTYPE html>
@@ -23,7 +38,7 @@ export function layoutHtml({ body, schoolName = 'SchoolChakra', brandColor = '#3
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${appName} Notification</title>
+  <title>${safeAppName} Notification</title>
 </head>
 <body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f3f4f6;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;">
@@ -32,9 +47,9 @@ export function layoutHtml({ body, schoolName = 'SchoolChakra', brandColor = '#3
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;">
           <!-- Header -->
           <tr>
-            <td align="center" style="background:${brandColor};padding:24px;">
-              <h1 style="margin:0;font-size:20px;color:#ffffff;font-weight:600;">${schoolName}</h1>
-              <p style="margin:4px 0 0;font-size:12px;color:#e0e7ff;">${appName}</p>
+            <td align="center" style="background:${safeBrandColor};padding:24px;">
+              <h1 style="margin:0;font-size:20px;color:#ffffff;font-weight:600;">${safeSchoolName}</h1>
+              <p style="margin:4px 0 0;font-size:12px;color:#e0e7ff;">${safeAppName}</p>
             </td>
           </tr>
           <!-- Body -->
@@ -47,13 +62,15 @@ export function layoutHtml({ body, schoolName = 'SchoolChakra', brandColor = '#3
           <tr>
             <td align="center" style="padding:20px;font-size:12px;color:#9ca3af;background:#f9fafb;">
               ${unsubscribeHtml}
-              <p style="margin:4px 0 0;">© ${year} ${appName}. All rights reserved.</p>
+              <p style="margin:4px 0 0;">© ${year} ${safeAppName}. All rights reserved.</p>
             </td>
           </tr>
         </table>
       </td>
     </tr>
   </table>
+</body>
+</html>
 `;
 }
 
@@ -77,7 +94,7 @@ export function layoutText({ body, schoolName = 'SchoolChakra', appName = 'Schoo
 // ---------------------------------------------------------------------------
 
 export function buttonHtml({ text, url, brandColor = '#3b82f6' }) {
-  return `<a href="${url}" style="display:inline-block;background:${brandColor};color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:600;">${text}</a>`;
+  return `<a href="${escapeHtml(url)}" style="display:inline-block;background:${escapeHtml(brandColor)};color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:600;">${escapeHtml(text)}</a>`;
 }
 
 export function dividerHtml() {
@@ -201,11 +218,6 @@ export const EMAIL_TEMPLATES = {
   },
 
   // ========== Service Gate Email Templates ==========
-  PASSWORD_CHANGED: {
-    html: passwordChangedHtml,
-    text: passwordChangedText,
-    subject: (vars) => `Password Changed — ${vars.schoolName}`,
-  },
   USER_DISABLED: {
     html: userStatusHtml('disabled'),
     text: userStatusText('disabled'),
@@ -327,6 +339,21 @@ export const EMAIL_TEMPLATES = {
     html: feePaymentVerifiedHtml,
     text: feePaymentVerifiedText,
     subject: (vars) => `Payment ${vars.action === 'approve' ? 'Approved' : 'Rejected'} — ${vars.invoiceNumber}`,
+  },
+  FEE_PAYMENT_RECORDED: {
+    html: feePaymentRecordedHtml,
+    text: feePaymentRecordedText,
+    subject: (vars) => `Payment Recorded — ${vars.schoolName}`,
+  },
+  NOTICE_CREATED: {
+    html: noticeCreatedHtml,
+    text: noticeCreatedText,
+    subject: (vars) => `New Notice — ${vars.schoolName}`,
+  },
+  ASSIGNMENT_CREATED: {
+    html: assignmentCreatedHtml,
+    text: assignmentCreatedText,
+    subject: (vars) => `New Assignment — ${vars.schoolName}`,
   },
   ATTENDANCE_MARKED: {
     html: attendanceHtml('marked'),
@@ -753,6 +780,68 @@ export function feePaymentVerifiedText(vars) {
   ].join('\n');
 }
 
+export function feePaymentRecordedHtml(vars) {
+  return `
+<p>Hello ${vars.recipientName || 'Student'},</p>
+<p>A payment of <strong>${vars.amount || ''}</strong> has been recorded against your fee account at ${vars.schoolName}.</p>
+${vars.invoiceNumber ? `<p>Invoice Number: <strong>${vars.invoiceNumber}</strong></p>` : ''}
+${buttonHtml({ text: 'View Fees', url: vars.actionUrl || '#', brandColor: vars.brandColor || '#3b82f6' })}
+${dividerHtml()}
+`;
+}
+
+export function feePaymentRecordedText(vars) {
+  return [
+    `Hello ${vars.recipientName || 'Student'}`,
+    `A payment of ${vars.amount || ''} has been recorded against your fee account at ${vars.schoolName}.`,
+    vars.invoiceNumber ? `Invoice Number: ${vars.invoiceNumber}` : '',
+    '',
+    `View Fees: ${vars.actionUrl || '#'}`,
+  ].filter(Boolean).join('\n');
+}
+
+export function noticeCreatedHtml(vars) {
+  return `
+<p>Hello ${vars.recipientName || 'User'},</p>
+<p>A new notice has been published at ${vars.schoolName}.</p>
+${vars.title ? `<p><strong>${vars.title}</strong></p>` : ''}
+${buttonHtml({ text: 'View Notice', url: vars.actionUrl || '#', brandColor: vars.brandColor || '#3b82f6' })}
+${dividerHtml()}
+`;
+}
+
+export function noticeCreatedText(vars) {
+  return [
+    `Hello ${vars.recipientName || 'User'}`,
+    `A new notice has been published at ${vars.schoolName}.`,
+    vars.title || '',
+    '',
+    `View Notice: ${vars.actionUrl || '#'}`,
+  ].filter(Boolean).join('\n');
+}
+
+export function assignmentCreatedHtml(vars) {
+  return `
+<p>Hello ${vars.recipientName || 'Student'},</p>
+<p>A new assignment has been posted at ${vars.schoolName}.</p>
+${vars.title ? `<p><strong>${vars.title}</strong></p>` : ''}
+<p>Please submit it before the due date.</p>
+${buttonHtml({ text: 'View Assignment', url: vars.actionUrl || '#', brandColor: vars.brandColor || '#3b82f6' })}
+${dividerHtml()}
+`;
+}
+
+export function assignmentCreatedText(vars) {
+  return [
+    `Hello ${vars.recipientName || 'Student'}`,
+    `A new assignment has been posted at ${vars.schoolName}.`,
+    vars.title || '',
+    'Please submit it before the due date.',
+    '',
+    `View Assignment: ${vars.actionUrl || '#'}`,
+  ].filter(Boolean).join('\n');
+}
+
 export function attendanceHtml(action) {
   return (vars) => `
 <p>Hello ${vars.recipientName || 'Student/Parent'},</p>
@@ -881,16 +970,20 @@ export function resolveEmailTemplate(eventType) {
  */
 export function mapTemplateVariables(event, recipient, school) {
   const brandColor = school?.themeColor || '#3b82f6';
+  const metadata = event.metadata || {};
   const baseVars = {
+    // Spread first so explicit fields below always win; guarantees every
+    // metadata key (title, invoiceNumber, ...) reaches templates.
+    ...metadata,
     recipientName: recipient.name || 'User',
     recipientRole: recipient.role || '',
     actorName: event.actor?.name || '',
     actorRole: event.actor?.role || '',
-    schoolName: school?.name || 'SchoolChakra',
+    schoolName: school?.name || metadata.schoolName || 'SchoolChakra',
     brandColor,
     appName: 'SchoolChakra',
     occurredAt: event.occurredAt || new Date().toISOString(),
-    actionUrl: `/notifications`,
+    actionUrl: `${config.frontendUrl.replace(/\/+$/, '')}/notifications`,
   };
 
   // Event-specific variable mapping
@@ -900,9 +993,9 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'FEE_INVOICE_DELETED':
       return {
         ...baseVars,
-        invoiceNumber: event.metadata.invoiceNumber || '',
-        amount: event.metadata.totalAmountPaise != null ? formatINR(event.metadata.totalAmountPaise) : '',
-        dueDate: event.metadata.dueDate ? formatDateIST(new Date(event.metadata.dueDate)) : '',
+        invoiceNumber: metadata.invoiceNumber || '',
+        amount: (metadata.totalAmountPaise ?? metadata.amountPaise) != null ? formatINR(metadata.totalAmountPaise ?? metadata.amountPaise) : '',
+        dueDate: metadata.dueDate ? formatDateIST(new Date(metadata.dueDate)) : '',
       };
     case 'FEE_PAYMENT_CREATED':
     case 'FEE_PAYMENT_RECORDED':
@@ -912,9 +1005,9 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'FEE_PAYMENT_VERIFIED':
       return {
         ...baseVars,
-        invoiceNumber: event.metadata.invoiceNumber || '',
-        amount: event.metadata.totalAmountPaise != null ? formatINR(event.metadata.totalAmountPaise) : '',
-        action: event.metadata.action || 'processed',
+        invoiceNumber: metadata.invoiceNumber || '',
+        amount: (metadata.totalAmountPaise ?? metadata.amountPaise) != null ? formatINR(metadata.totalAmountPaise ?? metadata.amountPaise) : '',
+        action: metadata.action || 'processed',
       };
     case 'PASSWORD_CHANGED':
       return {
@@ -924,7 +1017,7 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'USER_CREATED':
       return {
         ...baseVars,
-        role: event.metadata.role || '',
+        role: metadata.role || '',
       };
     case 'USER_DISABLED':
     case 'USER_ENABLED':
@@ -937,8 +1030,8 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'ROLE_CHANGED':
       return {
         ...baseVars,
-        previousRole: event.metadata.previousRole || '',
-        newRole: event.metadata.newRole || '',
+        previousRole: metadata.previousRole || '',
+        newRole: metadata.newRole || '',
       };
     case 'PRIMARY_TRANSFERRED':
       return {
@@ -956,29 +1049,29 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'SUBSCRIPTION_FAILED':
       return {
         ...baseVars,
-        planName: event.metadata.planName || '',
+        planName: metadata.planName || '',
       };
     case 'BUG_REPORTED':
       return {
         ...baseVars,
-        title: event.metadata.title || '',
+        title: metadata.title || '',
       };
     case 'BUG_STATUS_CHANGED':
       return {
         ...baseVars,
-        title: event.metadata.title || '',
-        previousStatus: event.metadata.previousStatus || '',
-        newStatus: event.metadata.newStatus || '',
+        title: metadata.title || '',
+        previousStatus: metadata.previousStatus || '',
+        newStatus: metadata.newStatus || '',
       };
     case 'NOTICE_UPDATED':
       return {
         ...baseVars,
-        title: event.metadata.title || '',
+        title: metadata.title || '',
       };
     case 'ASSIGNMENT_SUBMITTED':
       return {
         ...baseVars,
-        assignmentTitle: event.metadata.assignmentTitle || '',
+        assignmentTitle: metadata.assignmentTitle || '',
       };
     case 'ATTENDANCE_MARKED':
     case 'ATTENDANCE_LOCKED':
@@ -990,13 +1083,13 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'CLASS_CREATED':
       return {
         ...baseVars,
-        className: event.metadata.className || '',
+        className: metadata.className || '',
       };
     case 'SECTION_CREATED':
     case 'SECTION_DELETED':
       return {
         ...baseVars,
-        sectionName: event.metadata.sectionName || '',
+        sectionName: metadata.sectionName || '',
       };
     case 'TIMETABLE_ENTRY_CREATED':
     case 'TIMETABLE_ENTRY_UPDATED':
@@ -1008,7 +1101,7 @@ export function mapTemplateVariables(event, recipient, school) {
     case 'SUBJECT_ARCHIVED':
       return {
         ...baseVars,
-        subjectName: event.metadata.subjectName || '',
+        subjectName: metadata.subjectName || '',
       };
     case 'ACADEMIC_CALENDAR_OVERRIDE_CREATED':
     case 'ACADEMIC_CALENDAR_OVERRIDE_UPDATED':

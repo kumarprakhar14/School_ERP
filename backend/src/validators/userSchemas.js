@@ -15,7 +15,8 @@ const createUserSchema = z.object({
   role: z.enum(VALID_ROLES, reqMsg('Role is required', `Role must be one of: ${VALID_ROLES.join(', ')}`)),
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   schoolId: z.string().uuid('Invalid school ID format').optional(),
-  contactDetails: z.string().optional().nullable(),
+  phoneNo: z.string().trim().min(1).max(20).regex(/^\+?[\d\s\-\(\)]{7,20}$/, 'Invalid phone number').optional().nullable(),
+  email: z.string().email('Invalid email address').optional().nullable(),
   profileData: profileDataSchema
 }).superRefine((data, ctx) => {
   if (data.role === 'STUDENT' && !data.profileData?.sectionId) {
@@ -32,7 +33,8 @@ const updateUserSchema = z.object({
   erpId: z.string().optional(),
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   role: z.enum(VALID_ROLES).optional(),
-  contactDetails: z.string().optional(),
+  phoneNo: z.string().trim().min(1).max(20).regex(/^\+?[\d\s\-\(\)]{7,20}$/, 'Invalid phone number').optional().nullable(),
+  email: z.string().email('Invalid email address').optional().nullable(),
   isPrimary: z.boolean().optional(),
   profileData: z.union([z.string(), profileDataSchema]).optional()
 });

@@ -15,7 +15,8 @@ test('sanitizeData redacts tokens, UTRs, reference numbers, and contact details 
   const input = {
     utr: 'UTR123456789',
     referenceNo: 'REF-99',
-    contactDetails: '9876543210',
+    phoneNo: '9876543210',
+    email: 'a@b.com',
     auth: {
       refreshToken: 'secret-refresh',
       nested: [{ accessToken: 'jwt-token', safeField: 'hello' }],
@@ -25,7 +26,8 @@ test('sanitizeData redacts tokens, UTRs, reference numbers, and contact details 
   const out = sanitizeData(input);
   assert.equal(out.utr, '[REDACTED]');
   assert.equal(out.referenceNo, '[REDACTED]');
-  assert.equal(out.contactDetails, '[REDACTED]');
+  assert.equal(out.phoneNo, '[REDACTED]');
+  assert.equal(out.email, '[REDACTED]');
   assert.equal(out.auth.refreshToken, '[REDACTED]');
   assert.equal(out.auth.nested[0].accessToken, '[REDACTED]');
   assert.equal(out.auth.nested[0].safeField, 'hello');

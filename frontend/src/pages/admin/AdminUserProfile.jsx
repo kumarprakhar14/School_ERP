@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
-import { User, Phone, Edit2, Camera, Save, School, Shield, Briefcase, BookOpen, Layers, Star } from 'lucide-react';
+import { User, Phone, Mail, Edit2, Camera, Save, School, Shield, Briefcase, BookOpen, Layers, Star } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 
 export default function AdminUserProfile() {
@@ -54,7 +54,8 @@ export default function AdminUserProfile() {
       // Initialize form data
       const initialData = {
         name: res.data.name || '',
-        contactDetails: res.data.contactDetails || '',
+        email: res.data.email || '',
+        phoneNo: res.data.phoneNo || '',
         role: res.data.role || '',
       };
       
@@ -105,8 +106,11 @@ export default function AdminUserProfile() {
       
       formDataToSend.append('profileData', JSON.stringify(profileData));
       
-      if (formData.contactDetails !== undefined) {
-        formDataToSend.append('contactDetails', formData.contactDetails);
+      if (formData.email !== undefined) {
+        formDataToSend.append('email', formData.email);
+      }
+      if (formData.phoneNo !== undefined) {
+        formDataToSend.append('phoneNo', formData.phoneNo);
       }
       
       if (profilePic) {
@@ -189,6 +193,11 @@ export default function AdminUserProfile() {
                   onBlur={handleInlineEditSubmit}
                   onKeyDown={handleKeyDown}
                   className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                  {...(field === 'email'
+                    ? { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$' }
+                    : field === 'phoneNo'
+                      ? { pattern: '^[+]?[0-9()-]{7,20}$' }
+                      : {})}
                 />
               )}
             </div>
@@ -337,7 +346,8 @@ export default function AdminUserProfile() {
               <div>
                 <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Contact & Profile</h3>
                 <div className="space-y-3">
-                  {renderEditableField('contactDetails', 'Phone / Contact', formData.contactDetails, 'text', <Phone className="w-5 h-5" />)}
+                  {renderEditableField('email', 'Email', formData.email, 'email', <Mail className="w-5 h-5" />)}
+                  {renderEditableField('phoneNo', 'Phone No.', formData.phoneNo, 'text', <Phone className="w-5 h-5" />)}
                   
                   {formData.role === 'TEACHER' && (
                     <>

@@ -88,27 +88,34 @@ const updateBugStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
 
+    const existingBug = await prisma.bugReport.findUnique({
+      where: { id },
+      select: { status: true, reportedBy: { select: { schoolId: true } } },
+    });
+
     const bug = await prisma.bugReport.update({
       where: { id },
       data: { status }
     });
 
-    // Emit BUG_STATUS_CHANGED into outbox - fire and forget
-    const bugStatusIdempotencyKey = generateIdempotencyKey('BUG_STATUS_CHANGED', 'bug', id, 0);
+    // Recipient is the reporter; event schoolId must be the reporter's
+    // school (null only for platform reporters) or tenant policy drops it.
+    const reporterSchoolId = existingBug?.reportedBy?.schoolId ?? null;
+    const bugStatusIdempotencyKey = generateIdempotencyKey('BUG_STATUS_CHANGED', 'bug', id, Date.now());
     emitNotificationEvent({
       eventType: 'BUG_STATUS_CHANGED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'system',
-      schoolId: null, // Platform event
+      schoolId: reporterSchoolId,
       payload: {
         eventId: bugStatusIdempotencyKey,
         eventType: 'BUG_STATUS_CHANGED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'system',
-        schoolId: null,
+        schoolId: reporterSchoolId,
         entity: { type: 'bug', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
-        metadata: { previousStatus: bug.status, newStatus: status },
+        metadata: { previousStatus: existingBug?.status, newStatus: status },
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: bugStatusIdempotencyKey,

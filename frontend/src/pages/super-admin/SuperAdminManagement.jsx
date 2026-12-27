@@ -21,7 +21,7 @@ export default function SuperAdminManagement() {
   const [showPrimaryConfirm, setShowPrimaryConfirm] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   
-  const [formData, setFormData] = useState({ name: '', password: '', contactDetails: '' });
+  const [formData, setFormData] = useState({ name: '', password: '', email: '', phoneNo: '' });
 
   const fetchAdmins = async (pageNum = 1) => {
     if (pageNum === 1) setLoading(true);
@@ -62,7 +62,7 @@ export default function SuperAdminManagement() {
       });
       toast.success('Super Admin created successfully');
       setShowAddModal(false);
-      setFormData({ name: '', password: '', contactDetails: '' });
+      setFormData({ name: '', password: '', email: '', phoneNo: '' });
       if (page === 1) fetchAdmins(1);
       else setPage(1);
     } catch (error) {
@@ -172,7 +172,7 @@ export default function SuperAdminManagement() {
                 },
                 {
                   header: 'Contact',
-                  render: (admin) => <span className="text-gray-600">{admin.contactDetails || '-'}</span>
+                  render: (admin) => <span className="text-gray-600">{admin.phoneNo || admin.email || '-'}</span>
                 },
                 {
                   header: 'Actions',
@@ -254,7 +254,7 @@ export default function SuperAdminManagement() {
                       </div>
                       <div>
                         <span className="text-gray-500 text-xs block">Contact</span>
-                        <span className="text-gray-600">{admin.contactDetails || '-'}</span>
+                        <span className="text-gray-600">{admin.phoneNo || admin.email || '-'}</span>
                       </div>
                     </div>
                   </div>
@@ -281,8 +281,12 @@ export default function SuperAdminManagement() {
                 <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Contact Details (Optional)</label>
-                <input type="text" value={formData.contactDetails} onChange={e => setFormData({...formData, contactDetails: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optional)</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No. (Optional)</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={formData.phoneNo} onChange={e => setFormData({...formData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>

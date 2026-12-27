@@ -6,18 +6,19 @@ Read root `../AGENTS.md` first. This guide captures the entire `backend/` archit
 
 ## 1. Runtime, Entrypoint & Middleware Pipeline
 
-- **Stack:** Node ESM (`"type": "module"`), Express `5.2.1`, Prisma `7.8.0` (`@prisma/adapter-pg` + `pg` `8.21.0`), Zod `4.4.3`, `bcryptjs`, `jsonwebtoken`, `multer` + `cloudinary`, `exceljs`, `web-push`, `cron`, `express-rate-limit`.
+- **Stack:** Node ESM (`"type": "module"`), Express `5.2.1`, Prisma `7.8.0` (`@prisma/adapter-pg` + `pg` `8.21.0`), Zod `4.4.3`, `bcryptjs`, `jsonwebtoken`, `multer` + `cloudinary`, `exceljs`, `web-push`, `cron`, `express-rate-limit`, `resend` + `inngest` (notification engine, §6).
 - **Scripts (`backend/package.json`):** `npm run dev` (`node --watch src/server.js`), `npm start` (`node src/server.js`), `npm test` (`node --test tests/*.test.js`), `postinstall` (`npx prisma generate`).
-- **Required Env (`src/config/env.js`):** `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Optional/defaulted: `PORT=5000`, `NODE_ENV=development`, `API_URL=http://localhost:5000/api/health`, `VAPID_SUBJECT`, `ERROR_REPORTING_WEBHOOK_URL`, `ERROR_REPORTING_WEBHOOK_SECRET`, `APP_VERSION`, `RENDER_GIT_COMMIT`, `DATABASE_SSL_CA`, `DATABASE_SSL_REJECT_UNAUTHORIZED`.
-- **Startup (`src/server.js`):** Starts `cronJob` (`utils/cron.js` — `*/14` keepalive + `0 0` auto-saves locked attendance >48h) **only when `NODE_ENV === 'production'`**, calls `initializeWebPush()`, and calls `app.listen(config.port)`. *Note: no `SIGTERM`/`SIGINT` graceful shutdown handler is registered.*
+- **Required Env (`src/config/env.js`):** `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Optional/defaulted: `PORT=5000`, `NODE_ENV=development`, `API_URL=http://localhost:5000/api/health`, `FRONTEND_URL=https://app.schoolchakra.com` (links in notification emails), `VAPID_SUBJECT`, `ERROR_REPORTING_WEBHOOK_URL`, `ERROR_REPORTING_WEBHOOK_SECRET`, `APP_VERSION`, `RENDER_GIT_COMMIT`, `DATABASE_SSL_CA`, `DATABASE_SSL_REJECT_UNAUTHORIZED`, `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `RESEND_FROM_NAME`, `RESEND_REPLY_TO`, `RESEND_WEBHOOK_SECRET`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`.
+- **Startup (`src/server.js`):** Starts `cronJob` (`utils/cron.js` — `*/14` keepalive + `0 0` auto-saves locked attendance >48h) **only when `NODE_ENV === 'production'`**, calls `initializeWebPush()`, starts the notification outbox publisher (5s poll, batch 10, 5-min lease), and calls `app.listen(config.port)`. `SIGTERM`/`SIGINT` stop the publisher and close the HTTP server gracefully.
 
 ### Express Execution Order (`src/app.js`)
 1. `app.disable('x-powered-by')` + `app.set('trust proxy', 1)`
 2. Security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, plus `Strict-Transport-Security` in `production`)
 3. `requestContextMiddleware` (`middlewares/requestContext.middleware.js`): initializes `AsyncLocalStorage` (`utils/requestContext.js`), validates `X-Request-Id` (`^[A-Za-z0-9_-]{1,64}$`) or generates `uuidv4()`, sets `X-Request-Id` header
 4. `cors(corsOptions)` (`config/cors.js`): `PROD_ORIGINS` (`https://app.schoolchakra.com`, `https://www.app.schoolchakra.com`, `https://schoolchakra.com`, `https://www.schoolchakra.com`), plus `DEV_ORIGINS` (`localhost:3000/5173/5174`, `127.0.0.1:3000`) when non-production; allows missing `Origin` (mobile/native/curl); `credentials: true`
+4a. `POST /api/webhooks/resend` (`express.raw`, **before** `express.json()`) — Svix-verified Resend delivery webhooks; parses `type`/`data` from the JSON body
 5. `morgan('dev')`
-6. `express.json({ limit: '1mb' })`
+6. `express.json({ limit: '1mb' })`, then `app.use('/api/inngest', serve(...))` — Inngest function endpoint (`processNotificationEvent`, `deliverChannelNotification`)
 7. `GET /api/health` — static `200 { status: 'OK', message: 'SchoolChakra API is running' }` (no DB probe, mounted **before** `globalApiLimiter`)
 8. `app.use('/api', globalApiLimiter, apiRoutes)` — `600 req / 15m` per IP (`skip` when `NODE_ENV === 'test'`)
 9. 404 JSON fallback (`404 { message: 'API Endpoint Not Found' }`)
@@ -108,5 +109,21 @@ Mounted under `/api` in `src/routes/index.routes.js`:
 1. Read `req.validatedQuery` in handlers behind `validate({ query })`; do not assume `req.query` was mutated under Express 5.
 2. Always scope queries/mutations by `req.user.schoolId` (unless explicitly `SUPER_ADMIN`-only) and verify foreign-key targets (`sectionId`, `subjectId`, `periodId`, `teacherId`, `studentId`) belong to the same `schoolId`.
 3. Never return `AppError` subclasses as raw `res.status(...).json(...)` in new code—pass operational errors to `next(err)` so the global error handler cleans up any Multer/Cloudinary uploads (`cleanupUploadedFiles`).
-4. Run `npm test` in `backend/` (`node --test tests/*.test.js` — 20 test files) after changes.
+4. Run `npm test` in `backend/` (`node --test tests/*.test.js tests/notifications/*.test.js`) after changes.
+
+---
+
+## 6. Notification Engine (`src/notifications/`)
+
+Event-driven pipeline: controllers `emitNotificationEvent` → Postgres transactional outbox (`NotificationOutbox`, idempotency-key unique) → publisher loop (`outbox/publisher.js`, SKIP LOCKED claim + lease/backoff) → Inngest (`app/notification.event.<TYPE>` → `consumer.js:processNotificationEvent`) → `eventRegistry.js` (47 events: gate, channels, audience, templates, Zod payload) → `audienceResolver.js` (singleUser/schoolByRoles/sectionStudents/entityAssociated/configurableGroup/platformAdmins/allSchoolUsers; `${entity.id}`/`${metadata.x}` params interpolated via `resolveAudienceParams`) → `policyEvaluator.js` (7-step: tenant → channel → kill-switch → entitlement → school config → gate → preferences) → `NotificationDelivery` rows → per-channel Inngest fan-out (`deliverChannelNotification`) → `dispatcher.js` adapters: `channels/inAppAdapter.js` (wraps legacy `notificationService.notifyUser`: NotificationLog + UserNotification + Web Push) and `channels/emailAdapter.js` (only Resend importer).
+
+Invariants/gotchas:
+- **Email/phone:** `User` has separate nullable `email` + `phoneNo` columns (legacy free-form `contactDetails` was dropped in migration `20261227190000_split_user_contact_details`); both are null by default, settable via create/update validators + profile forms (self/admin-edited), and CSV imports split the legacy Contact cell into the two fields. Notification email uses `User.email` only (`formatters.resolveRecipientEmail`); null email → delivery `SKIPPED` terminal, in-app still delivered.
+- **Idempotency keys:** SHA-256 of `eventType|entityType|entityId|sequence`. Creation events use the new entity id (never `'pending'`); repeatable lifecycle/update events must pass a varying sequence (`Date.now()` or the attendance `date`) or later occurrences are swallowed as `DUPLICATE`.
+- **Payload contract:** full event lives in `payload` (`eventId` = idempotency hash, `entity`, `actor` w/o required `name`, `metadata`, `occurredAt`); publisher wraps it as Inngest `event.data`. Consumer treats validation/unknown-type failures as terminal (no retry), provider retryable failures throw *outside* `step.run` so Inngest retries (max 3 DB attempts).
+- **Platform events** (`schoolId=null`: SCHOOL_CREATED, BUG_REPORTED) resolve `platformAdmins` (SUPER_ADMIN, `schoolId=null`); `BUG_STATUS_CHANGED` instead targets the reporter with `schoolId` = reporter's school. School lifecycle events (DISABLED/ENABLED/ARCHIVED/RESTORED) carry `schoolId` = affected school and target its `school_admins`; `USER_DELETED` uses `schoolAdminsOrPlatform` (school admins, or platform admins when the deleted target was a SUPER_ADMIN).
+- **Deleted-entity events** (`FEE_INVOICE_DELETED`, `FEE_PAYMENT_DELETED`) snapshot `metadata.studentId` (+ invoiceNumber) pre-deletion and resolve `singleUser` from it — entityAssociated lookup would find nothing post-delete. `ATTENDANCE_LOCKED/UNLOCKED/SAVED` target TEACHER/ADMIN; `ATTENDANCE_MARKED` targets section students.
+- **Shared in-app log:** engine in-app deliveries pass `entity.eventId` (outbox id) to `notifyUser`; `_logNotification` reuses one `NotificationLog` per event (`targetType='EVENT'`, `targetId=eventId`) with N `UserNotification` rows instead of N log rows. Email HTML escapes all template vars at the `renderEmailMessage` boundary (text/subject stay raw).
+- **Webhooks:** `POST /api/webhooks/resend` (raw body, Svix verify, body `{type,data}`) updates delivery state idempotently; `email.sent` never regresses `SENT`.
+- **Unwired (follow-up):** import-completion events, `ATTENDANCE_AUTO_SAVED` (cron), scheduled retrospective/reconciliation Inngest workflows, `NotificationConfig` management API/UI.
 

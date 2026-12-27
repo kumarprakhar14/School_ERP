@@ -152,7 +152,7 @@ export const matchFees = async (jobId, schoolId) => {
   data.forEach((row, idx) => {
     const rowNumber = idx + 2;
     const erpId = String(row['ERP ID'] || '').trim();
-    // Admission No is skipped as it doesn't exist in our DB, unless it's in contactDetails.
+    // Admission No is skipped as it doesn't exist in our DB, unless it's in phoneNo.
     const studentName = String(row['Student Name'] || '').trim().toLowerCase();
     const className = String(row['Class Name'] || '').trim().toLowerCase();
     const sectionName = String(row['Section'] || '').trim().toLowerCase();

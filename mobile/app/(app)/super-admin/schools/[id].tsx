@@ -73,7 +73,8 @@ export default function SchoolDetailScreen() {
   const [adminModalMode, setAdminModalMode] = useState<'add' | 'edit' | null>(null);
   const [selectedAdmin, setSelectedAdmin] = useState<AuthUser | null>(null);
   const [adminName, setAdminName] = useState('');
-  const [adminContact, setAdminContact] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPhoneNo, setAdminPhoneNo] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
 
   const [deleteAdminTarget, setDeleteAdminTarget] = useState<AuthUser | null>(null);
@@ -209,12 +210,23 @@ export default function SchoolDetailScreen() {
       triggerToast('Password is required', 'error');
       return;
     }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
+    if (adminEmail.trim() && !emailRegex.test(adminEmail.trim())) {
+      triggerToast('Invalid email address', 'error');
+      return;
+    }
+    if (adminPhoneNo.trim() && !phoneRegex.test(adminPhoneNo.trim())) {
+      triggerToast('Invalid phone number', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       if (adminModalMode === 'add') {
         await apis.users.create({
           name: adminName.trim(),
-          contactDetails: adminContact.trim() || undefined,
+          email: adminEmail.trim() || undefined,
+          phoneNo: adminPhoneNo.trim() || undefined,
           password: adminPassword,
           role: 'ADMIN',
           schoolId: id,
@@ -223,7 +235,8 @@ export default function SchoolDetailScreen() {
       } else if (adminModalMode === 'edit' && selectedAdmin) {
         await apis.users.update(selectedAdmin.id, {
           name: adminName.trim(),
-          contactDetails: adminContact.trim(),
+          email: adminEmail.trim() || null,
+          phoneNo: adminPhoneNo.trim() || null,
           role: 'ADMIN',
           ...(adminPassword.trim() ? { password: adminPassword } : {}),
         });
@@ -232,7 +245,8 @@ export default function SchoolDetailScreen() {
       setAdminModalMode(null);
       setSelectedAdmin(null);
       setAdminName('');
-      setAdminContact('');
+      setAdminEmail('');
+      setAdminPhoneNo('');
       setAdminPassword('');
       await fetchAdmins(1, false);
     } catch (err: unknown) {
@@ -429,7 +443,8 @@ export default function SchoolDetailScreen() {
                   onPress={() => {
                     setSelectedAdmin(null);
                     setAdminName('');
-                    setAdminContact('');
+                    setAdminEmail('');
+                    setAdminPhoneNo('');
                     setAdminPassword('');
                     setAdminModalMode('add');
                   }}
@@ -451,9 +466,7 @@ export default function SchoolDetailScreen() {
                         <Text variant="label">{admin.name}</Text>
                         <Text variant="caption" color={theme.semantic.textMuted}>
                           {admin.erpId} ·{' '}
-                          {typeof admin.contactDetails === 'string' && admin.contactDetails
-                            ? admin.contactDetails
-                            : 'No contact'}
+                          {admin.phoneNo || admin.email || 'No contact'}
                         </Text>
                       </View>
                       <View style={styles.iconActions}>
@@ -461,9 +474,8 @@ export default function SchoolDetailScreen() {
                           onPress={() => {
                             setSelectedAdmin(admin);
                             setAdminName(admin.name);
-                            setAdminContact(
-                              typeof admin.contactDetails === 'string' ? admin.contactDetails : ''
-                            );
+                            setAdminEmail(admin.email || '');
+                            setAdminPhoneNo(admin.phoneNo || '');
                             setAdminPassword('');
                             setAdminModalMode('edit');
                           }}
@@ -633,10 +645,18 @@ export default function SchoolDetailScreen() {
             onChangeText={setAdminName}
           />
           <Input
-            label="Contact Details (Optional)"
-            placeholder="Phone or email"
-            value={adminContact}
-            onChangeText={setAdminContact}
+            label="Email (Optional)"
+            placeholder="Email address"
+            keyboardType="email-address"
+            value={adminEmail}
+            onChangeText={setAdminEmail}
+          />
+          <Input
+            label="Phone No. (Optional)"
+            placeholder="Phone number"
+            keyboardType="phone-pad"
+            value={adminPhoneNo}
+            onChangeText={setAdminPhoneNo}
           />
           <Input
             label={adminModalMode === 'edit' ? 'Reset Password (Optional)' : 'Password'}

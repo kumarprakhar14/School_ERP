@@ -2,8 +2,7 @@
 // Each channel executes independently; one channel's failure never blocks another.
 
 import { deliverEmail } from './channels/emailAdapter.js';
-// In-app adapter wraps existing notificationService.js (Web Push + UserNotification + NotificationLog)
-// import { deliverInApp } from './channels/inAppAdapter.js';
+import { deliverInApp } from './channels/inAppAdapter.js';
 // WhatsApp adapter (placeholder - provider TBD)
 // import { deliverWhatsApp } from './channels/whatsappAdapter.js';
 
@@ -21,8 +20,8 @@ import { deliverEmail } from './channels/emailAdapter.js';
 
 // Adapter registry - maps channel name to deliver function
 const ADAPTER_REGISTRY = {
+  in_app: deliverInApp,
   email: deliverEmail,
-  // in_app: deliverInApp,   // wire up when inAppAdapter is created
   // whatsapp: deliverWhatsApp, // wire up when whatsappAdapter is created
 };
 
@@ -37,7 +36,7 @@ const ADAPTER_REGISTRY = {
  */
 export async function dispatchDeliveries({ deliveries }) {
   const results = await Promise.allSettled(
-    deliveries.map(async ({ recipient, channel, event, school, attemptNumber = 0 }) => {
+    deliveries.map(async ({ recipient, channel, event, school, attemptNumber = 0, message }) => {
       const adapter = ADAPTER_REGISTRY[channel];
       if (!adapter) {
         return {
@@ -52,7 +51,7 @@ export async function dispatchDeliveries({ deliveries }) {
       }
 
       try {
-        const result = await adapter({ recipient, event, school, attemptNumber });
+        const result = await adapter({ recipient, event, school, attemptNumber, message });
         return { recipient, channel, result };
       } catch (err) {
         return {

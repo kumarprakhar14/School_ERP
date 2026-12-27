@@ -51,17 +51,8 @@ function readClassSection(student?: FeeInvoiceItem['student'] | null): string {
 }
 
 function readContact(student?: FeeInvoiceItem['student'] | null): string {
-  const details = student?.contactDetails;
-  if (typeof details === 'string' && details.trim()) {
-    return details;
-  }
-  if (details && typeof details === 'object') {
-    const phone = typeof details.phone === 'string' ? details.phone : '';
-    const email = typeof details.email === 'string' ? details.email : '';
-    const joined = [phone, email].filter(Boolean).join(' • ');
-    if (joined) return joined;
-  }
-  return 'N/A';
+  const joined = [student?.phoneNo, student?.email].filter(Boolean).join(' • ');
+  return joined || 'N/A';
 }
 
 export function buildInvoiceHtml(data: FeeInvoiceItem): string {

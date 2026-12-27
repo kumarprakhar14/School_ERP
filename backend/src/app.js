@@ -16,7 +16,7 @@ import { config } from './config/env.js';
 import { inngest } from './notifications/inngest.js';
 import { processNotificationEvent, deliverChannelNotification } from './notifications/consumer.js';
 import { serve } from 'inngest/express';
-import { processResendWebhookEvent } from './notifications/webhooks/resendWebhook.js';
+import { processResendWebhookEvent, verifyResendWebhook } from './notifications/webhooks/resendWebhook.js';
 
 const app = express();
 
@@ -46,12 +46,13 @@ app.post('/api/webhooks/resend', express.raw({ type: '*/*' }), async (req, res) 
     const headers = req.headers;
 
     // Verify Svix signature (throws on invalid)
-    verifyResendWebhook(payload, headers);
+    await verifyResendWebhook(payload, headers);
 
+    // Resend puts { type, data } in the JSON body, not in headers.
     const parsed = JSON.parse(payload);
     const result = await processResendWebhookEvent({
-      type: headers['svix-event-type'] || 'email.sent',
-      data: parsed,
+      type: parsed.type,
+      data: parsed.data,
     });
 
     res.status(200).json(result);

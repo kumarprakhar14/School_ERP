@@ -29,6 +29,8 @@ export const config = {
     },
     nodeEnv: requireEnv("NODE_ENV", "development"),
     apiUrl: requireEnv("API_URL", "http://localhost:5000/api/health"),
+    // Absolute web-app base used for links in emails (notification action URLs)
+    frontendUrl: requireEnv("FRONTEND_URL", "https://app.schoolchakra.com"),
     vapid: {
         publicKey: requireEnv("VAPID_PUBLIC_KEY"),
         privateKey: requireEnv("VAPID_PRIVATE_KEY"),

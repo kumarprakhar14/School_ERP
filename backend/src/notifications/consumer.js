@@ -2,38 +2,59 @@
 // Validates events → resolves registry → resolves audience → evaluates policy
 // → generates delivery instructions → dispatches channel workflows → records state
 
+import prisma from '../utils/db.js';
 import { inngest } from './inngest.js';
-import { getEventDefinition } from './eventRegistry.js';
+import { getEventDefinition, resolveAudienceParams } from './eventRegistry.js';
 import { resolveAudience } from './audienceResolver.js';
 import { evaluatePolicyBatch } from './policyEvaluator.js';
-import { createNotificationDelivery, getSchoolConfig, getUserPreferences } from './deliveryRepository.js';
+import { createNotificationDelivery, getSchoolConfig, getUserPreferences, getDeliveryByEventRecipientChannel } from './deliveryRepository.js';
+import { renderEmailMessage } from './channels/emailAdapter.js';
+import { mapTemplateVariables } from './templates/index.js';
 
 // Inngest event function: processes incoming notification events
 export const processNotificationEvent = inngest.createFunction(
-  { id: 'process-notification-event', name: 'Process Notification Event', triggers: { event: 'app/notification.event.?**' } },
+  { id: 'process-notification-event', name: 'Process Notification Event', triggers: { event: 'app/notification.event.*' } },
   async ({ event, step }) => {
-    // Step 1: Validate incoming event
-    const { eventType, gate, preferenceCategory, schoolId, payload, actor, metadata, occurredAt } = event.data || event;
+    // Step 1: Validate incoming event.
+    // Publisher sends { outboxId, eventType, gate, preferenceCategory, schoolId, payload }
+    // where the full NotificationEvent contract lives INSIDE payload
+    // (payload.actor/metadata/entity/eventId...). Read actor/metadata from there.
+    const data = event.data || {};
+    const payload = data.payload || {};
+    const eventType = data.eventType || payload.eventType;
+    const gate = data.gate || payload.gate;
+    const preferenceCategory = data.preferenceCategory || payload.preferenceCategory;
+    const schoolId = data.schoolId ?? payload.schoolId ?? null;
+    const actor = payload.actor;
+    const metadata = payload.metadata || {};
+    const entity = payload.entity;
+    const occurredAt = payload.occurredAt || data.occurredAt;
+    const eventId = data.outboxId || payload.eventId || event.id;
 
-    const eventDef = await step.run('resolve-event-definition', async () => {
-      const definition = getEventDefinition(eventType);
-      if (!definition) {
-        throw new Error(`Unregistered event type: ${eventType}`);
-      }
-      return definition;
-    });
-
-    // Validate payload against schema
-    const validation = eventDef.validate(payload);
-    if (!validation.success) {
-      throw new Error(`Payload validation failed for ${eventType}: ${validation.error}`);
+    const eventDef = getEventDefinition(eventType);
+    if (!eventDef) {
+      // Terminal (poison) — retrying can never register the type.
+      console.error(`[Notification] Unregistered event type: ${eventType}`);
+      return { status: 'unregistered_event', eventType };
     }
 
-    // Step 2: Resolve audience
+    // Validate payload against schema (terminal on failure — do not retry poison)
+    const validation = eventDef.validate(payload);
+    if (!validation.success) {
+      console.error(`[Notification] Payload validation failed for ${eventType}: ${validation.error}`);
+      return { status: 'invalid_payload', eventType, error: validation.error };
+    }
+
+    // Step 2: Resolve audience ('${entity.id}' placeholders -> payload values;
+    // NOTICE_CREATED roles come from metadata.targetRoles when present)
+    const audienceParams = resolveAudienceParams(eventDef.audienceResolver.params, payload);
+    if ((eventType === 'NOTICE_CREATED' || eventType === 'NOTICE_UPDATED') && Array.isArray(metadata.targetRoles) && metadata.targetRoles.length > 0) {
+      audienceParams.roles = metadata.targetRoles;
+    }
     const recipients = await step.run('resolve-audience', async () => {
       return resolveAudience({
         strategy: eventDef.audienceResolver.strategy,
-        params: eventDef.audienceResolver.params,
+        params: audienceParams,
         schoolId,
       });
     });
@@ -42,7 +63,7 @@ export const processNotificationEvent = inngest.createFunction(
       return { status: 'no_recipients', eventType, recipientCount: 0 };
     }
 
-    // Step 3: Load school config + user preferences (for policy)
+    // Step 3: Load school config + branding + user preferences (for policy/templates)
     const schoolConfigs = await step.run('load-school-config', async () => {
       const configs = {};
       if (schoolId) {
@@ -50,6 +71,16 @@ export const processNotificationEvent = inngest.createFunction(
         configs[schoolId] = config;
       }
       return configs;
+    });
+
+    const schoolBranding = await step.run('load-school-branding', async () => {
+      if (!schoolId) return null;
+      const school = await prisma.school.findUnique({
+        where: { id: schoolId },
+        select: { id: true, name: true, settings: { select: { themeColor: true } } },
+      });
+      if (!school) return { id: schoolId, name: 'SchoolChakra', themeColor: '#3b82f6' };
+      return { id: school.id, name: school.name, themeColor: school.settings?.themeColor || '#3b82f6' };
     });
 
     const userPreferences = await step.run('load-user-preferences', async () => {
@@ -87,7 +118,7 @@ export const processNotificationEvent = inngest.createFunction(
       const instructions = [];
       for (const { recipient, channel } of approved) {
         const delivery = await createNotificationDelivery({
-          eventId: event.data?.outboxId || event.id,
+          eventId,
           eventType,
           gate,
           preferenceCategory,
@@ -100,16 +131,17 @@ export const processNotificationEvent = inngest.createFunction(
           recipient,
           channel,
           event: {
-            eventId: event.data?.outboxId || event.id,
+            eventId,
             eventType,
             gate,
             preferenceCategory,
             schoolId,
             actor,
             metadata,
+            entity,
             occurredAt,
           },
-          school: schoolId ? { id: schoolId } : null,
+          school: schoolBranding || (schoolId ? { id: schoolId } : null),
           attemptNumber: 0,
         });
       }
@@ -143,44 +175,47 @@ export const processNotificationEvent = inngest.createFunction(
 // Inngest event function: delivers a single notification through a single channel
 export const deliverChannelNotification = inngest.createFunction(
   { id: 'deliver-channel-notification', name: 'Deliver Channel Notification', triggers: { event: 'app/notification.deliver.channel' } },
-  async ({ event, step }) => {
+  async ({ event, step, attempt }) => {
     const rawData = event.data || {};
     const deliveryId = rawData.deliveryId || rawData.id || `unknown_${Date.now()}`;
     const recipient = rawData.recipient || { userId: 'unknown', schoolId: null, role: 'UNKNOWN' };
     const channel = rawData.channel || 'in_app';
     const notificationEvent = rawData.event || { eventType: 'UNKNOWN', gate: 'FEATURE_GATE', preferenceCategory: 'general', schoolId: null, actor: {}, metadata: {}, occurredAt: new Date().toISOString() };
     const school = rawData.school || { id: recipient.schoolId || null, name: 'Unknown School' };
-    const attemptNumber = typeof rawData.attemptNumber === 'number' ? rawData.attemptNumber : 0;
+    const inboundAttemptNumber = typeof rawData.attemptNumber === 'number' ? rawData.attemptNumber : 0;
 
-    console.log(`[Deliver] Processing deliveryId=${deliveryId} channel=${channel} attempt=${attemptNumber}`);
+    // Effective attempt index MUST advance across Inngest retries: the
+    // inbound event payload always carries attemptNumber=0. Derive it from
+    // the max of (a) Inngest's zero-indexed `attempt`, (b) the persisted
+    // NotificationDelivery.attempts count. The DB read is intentionally NOT
+    // wrapped in step.run — a memoized step would freeze the stale value
+    // across retries of this run.
+    let persistedAttempts = 0;
+    try {
+      const existing = await getDeliveryByEventRecipientChannel({
+        eventId: notificationEvent.eventId || deliveryId,
+        recipientUserId: recipient.userId,
+        channel,
+      });
+      persistedAttempts = existing?.attempts || 0;
+    } catch (err) {
+      console.warn('[Deliver] Could not load persisted attempts, falling back to Inngest attempt:', err.message);
+    }
+    const attemptNumber = Math.max(inboundAttemptNumber, attempt || 0, persistedAttempts);
 
-    // Step 1: Render message (template + variables)
-    const { renderEmailMessage } = await step.run('render-message', async () => {
-      // Lazy import to avoid circular deps
-      const { renderEmailMessage } = await import('./channels/emailAdapter.js');
-      return { renderEmailMessage };
-    });
+    console.log(`[Deliver] Processing deliveryId=${deliveryId} channel=${channel} attempt=${attemptNumber} (inngestAttempt=${attempt || 0}, persistedAttempts=${persistedAttempts})`);
 
-    // For email channel, render the message
+    // Step 1: Render message inside the step; the returned value must be
+    // JSON-serializable (html/text/subject strings) — never functions.
     let renderedMessage = null;
     if (channel === 'email') {
       renderedMessage = await step.run('render-email', async () => {
-        return renderEmailMessage(notificationEvent.eventType, {
-          recipientName: recipient.name || 'User',
-          recipientRole: recipient.role || '',
-          actorName: notificationEvent.actor?.name || '',
-          actorRole: notificationEvent.actor?.role || '',
-          schoolName: school?.name || 'SchoolChakra',
-          brandColor: school?.themeColor || '#3b82f6',
-          appName: 'SchoolChakra',
-          occurredAt: notificationEvent.occurredAt || new Date().toISOString(),
-          actionUrl: `/notifications`,
-          ...(notificationEvent.metadata || {}),
-        });
+        const templateVars = mapTemplateVariables(notificationEvent, recipient, school);
+        return renderEmailMessage(notificationEvent.eventType, templateVars);
       });
     }
 
-    // Step 2: Call provider (channel adapter)
+    // Step 2: Call provider (channel adapter), passing the rendered message
     const deliveryResult = await step.run('call-provider', async () => {
       const { dispatchDeliveries } = await import('./dispatcher.js');
       const results = await dispatchDeliveries({
@@ -191,17 +226,20 @@ export const deliverChannelNotification = inngest.createFunction(
             event: notificationEvent,
             school,
             attemptNumber,
+            message: renderedMessage,
           },
         ],
       });
-      return results[0]?.result;
+      return results[0]?.result || {
+        status: 'FAILED',
+        error: { code: 'NO_RESULT', message: 'Dispatcher returned no result', retryable: true },
+      };
     });
 
     // Step 3: Record delivery state
-    await step.run('record-delivery-state', async () => {
+    const recorded = await step.run('record-delivery-state', async () => {
       const { updateNotificationDelivery, createNotificationDeliveryAttempt, createNotificationDelivery, getDeliveryByEventRecipientChannel } = await import('./deliveryRepository.js');
 
-      const attempts = attemptNumber + 1;
       const maxAttempts = 3;
 
       // Ensure delivery record exists (may have been created by process-notification-event,
@@ -224,27 +262,34 @@ export const deliverChannelNotification = inngest.createFunction(
         });
       }
 
+      const dbAttempts = (delivery.attempts || 0) + 1;
       if (deliveryResult.status === 'SENT') {
         await updateNotificationDelivery(delivery.id, {
           status: 'SENT',
           providerMessageId: deliveryResult.providerMessageId,
           providerStatus: deliveryResult.providerStatus || 'accepted',
           sentAt: new Date(),
-          attempts,
+          attempts: dbAttempts,
+        });
+      } else if (deliveryResult.status === 'SKIPPED') {
+        // Terminal skip (e.g. recipient has no email address) — must not
+        // leave the delivery stuck in QUEUED.
+        await updateNotificationDelivery(delivery.id, {
+          status: 'SKIPPED',
+          attempts: dbAttempts,
+          lastError: deliveryResult.error?.message || deliveryResult.reason || 'skipped',
         });
       } else if (deliveryResult.status === 'FAILED') {
-        if (attempts < maxAttempts && deliveryResult.error?.retryable) {
-          // Schedule retry via Inngest step.sleep + re-send
+        if (dbAttempts < maxAttempts && deliveryResult.error?.retryable) {
           await updateNotificationDelivery(delivery.id, {
             status: 'SENDING',
-            attempts,
+            attempts: dbAttempts,
             lastError: deliveryResult.error?.message,
           });
-          // Inngest will retry the function automatically based on retry config
         } else {
           await updateNotificationDelivery(delivery.id, {
             status: 'FAILED',
-            attempts,
+            attempts: dbAttempts,
             lastError: deliveryResult.error?.message,
           });
         }
@@ -253,12 +298,28 @@ export const deliverChannelNotification = inngest.createFunction(
       // Record attempt history
       await createNotificationDeliveryAttempt({
         deliveryId: delivery.id,
-        attemptNumber: attempts,
+        attemptNumber: dbAttempts,
         providerMessageId: deliveryResult.providerMessageId,
         providerStatus: deliveryResult.providerStatus,
         error: deliveryResult.error,
       });
+
+      const shouldRetry =
+        deliveryResult.status === 'FAILED' &&
+        Boolean(deliveryResult.error?.retryable) &&
+        dbAttempts < maxAttempts;
+      return { dbAttempts, shouldRetry };
     });
+
+    // Retryable failure with attempts remaining: throw OUTSIDE step.run so
+    // Inngest retries this function (returning cleanly would mark it success).
+    // Terminal failures (dbAttempts >= maxAttempts, already recorded FAILED)
+    // must NOT throw — that would retry an exhausted delivery forever.
+    if (recorded?.shouldRetry) {
+      throw new Error(
+        `Retryable delivery failure (${deliveryResult.error.code || 'FAILED'}): ${deliveryResult.error.message || 'provider error'}`
+      );
+    }
 
     return {
       deliveryId,

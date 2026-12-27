@@ -137,7 +137,7 @@ const markAttendance = async (req, res, next) => {
     res.status(201).json({ message: 'Attendance marked successfully' });
 
     // Emit ATTENDANCE_MARKED into outbox - fire and forget
-    const markIdempotencyKey = generateIdempotencyKey('ATTENDANCE_MARKED', 'section', sectionId, 0);
+    const markIdempotencyKey = generateIdempotencyKey('ATTENDANCE_MARKED', 'section', sectionId, String(date));
     emitNotificationEvent({
       eventType: 'ATTENDANCE_MARKED',
       gate: 'FEATURE_GATE',
@@ -257,7 +257,7 @@ const updateAttendanceState = async (req, res, next, stateUpdate, { workingDayAc
         'ATTENDANCE_UNLOCKED': 'attendance',
         'ATTENDANCE_SAVED': 'attendance',
       };
-      const stateIdempotencyKey = generateIdempotencyKey(eventType, 'section', sectionId, 0);
+      const stateIdempotencyKey = generateIdempotencyKey(eventType, 'section', sectionId, String(date));
       emitNotificationEvent({
         eventType,
         gate: 'FEATURE_GATE',

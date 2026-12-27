@@ -20,6 +20,7 @@ import {
   Camera,
   Edit2,
   Layers,
+  Mail,
   Phone,
   Save,
   School,
@@ -63,11 +64,6 @@ interface StudentProfileData {
   };
 }
 
-function readContactString(val: unknown): string {
-  if (typeof val === 'string') return val;
-  return '';
-}
-
 export default function ProfileScreen() {
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
@@ -77,9 +73,10 @@ export default function ProfileScreen() {
   const isAdmin = user?.role === 'ADMIN';
 
   const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const [contactDraft, setContactDraft] = useState<string | null>(null);
+  const [emailDraft, setEmailDraft] = useState<string | null>(null);
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [passwordInput, setPasswordInput] = useState('');
-  const [editingField, setEditingField] = useState<'name' | 'contactDetails' | 'password' | null>(null);
+  const [editingField, setEditingField] = useState<'name' | 'email' | 'phoneNo' | 'password' | null>(null);
   const [picOverride, setPicOverride] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,7 +85,8 @@ export default function ProfileScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const nameInput = nameDraft ?? (user?.name || '');
-  const contactInput = contactDraft ?? readContactString(user?.contactDetails);
+  const emailInput = emailDraft ?? (user?.email || '');
+  const phoneInput = phoneDraft ?? (user?.phoneNo || '');
   const previewPicUrl = picOverride ?? user?.profilePicUrl ?? null;
 
   const handleRefresh = useCallback(async () => {
@@ -146,10 +144,20 @@ export default function ProfileScreen() {
 
   const handleUpdateProfile = async () => {
     if (!user || !isAdmin) return;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
+    if (emailInput.trim() && !emailRegex.test(emailInput.trim())) {
+      triggerToast('Invalid email address', 'error');
+      return;
+    }
+    if (phoneInput.trim() && !phoneRegex.test(phoneInput.trim())) {
+      triggerToast('Invalid phone number', 'error');
+      return;
+    }
     const payload: UpdateUserPayload = {};
     if (nameInput.trim() !== user.name) payload.name = nameInput.trim();
-    const initialContact = readContactString(user.contactDetails);
-    if (contactInput.trim() !== initialContact) payload.contactDetails = contactInput.trim();
+    if (emailInput.trim() !== (user.email || '')) payload.email = emailInput.trim() || null;
+    if (phoneInput.trim() !== (user.phoneNo || '')) payload.phoneNo = phoneInput.trim() || null;
     if (passwordInput.trim()) payload.password = passwordInput.trim();
 
     if (Object.keys(payload).length === 0) {
@@ -165,7 +173,8 @@ export default function ProfileScreen() {
       setEditingField(null);
       await fetchProfile();
       setNameDraft(null);
-      setContactDraft(null);
+      setEmailDraft(null);
+      setPhoneDraft(null);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -411,27 +420,58 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {/* Editable Contact */}
+              {/* Editable Email */}
               <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
-                <Phone size={18} color={theme.semantic.textSubtle} />
+                <Mail size={18} color={theme.semantic.textSubtle} />
                 <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
-                  <Text variant="caption" color={theme.semantic.textMuted}>Phone / Contact</Text>
-                  {editingField === 'contactDetails' && isAdmin ? (
+                  <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
+                  {editingField === 'email' && isAdmin ? (
                     <Input
-                      value={contactInput}
-                      onChangeText={setContactDraft}
+                      value={emailInput}
+                      onChangeText={setEmailDraft}
                       onBlur={() => setEditingField(null)}
                       autoFocus
-                      placeholder="Enter phone / contact"
+                      keyboardType="email-address"
+                      placeholder="Enter email"
                       containerStyle={{ marginTop: theme.spacing[1] }}
                     />
                   ) : (
                     <View style={styles.valueRow}>
                       <Text variant="bodySmall" weight="semibold">
-                        {contactInput || 'Not provided'}
+                        {emailInput || 'Not provided'}
                       </Text>
                       {isAdmin ? (
-                        <Pressable onPress={() => setEditingField('contactDetails')} hitSlop={8}>
+                        <Pressable onPress={() => setEditingField('email')} hitSlop={8}>
+                          <Edit2 size={15} color={theme.blue[600]} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  )}
+                </View>
+              </View>
+
+              {/* Editable Phone No. */}
+              <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
+                <Phone size={18} color={theme.semantic.textSubtle} />
+                <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>Phone No.</Text>
+                  {editingField === 'phoneNo' && isAdmin ? (
+                    <Input
+                      value={phoneInput}
+                      onChangeText={setPhoneDraft}
+                      onBlur={() => setEditingField(null)}
+                      autoFocus
+                      keyboardType="phone-pad"
+                      placeholder="Enter phone number"
+                      containerStyle={{ marginTop: theme.spacing[1] }}
+                    />
+                  ) : (
+                    <View style={styles.valueRow}>
+                      <Text variant="bodySmall" weight="semibold">
+                        {phoneInput || 'Not provided'}
+                      </Text>
+                      {isAdmin ? (
+                        <Pressable onPress={() => setEditingField('phoneNo')} hitSlop={8}>
                           <Edit2 size={15} color={theme.blue[600]} />
                         </Pressable>
                       ) : null}

@@ -67,7 +67,7 @@ const deleteSubject = async (req, res, next) => {
     });
 
     // Emit SUBJECT_ARCHIVED into outbox - fire and forget
-    const subjectArchiveIdempotencyKey = generateIdempotencyKey('SUBJECT_ARCHIVED', 'subject', id, 0);
+    const subjectArchiveIdempotencyKey = generateIdempotencyKey('SUBJECT_ARCHIVED', 'subject', id, Date.now());
     emitNotificationEvent({
       eventType: 'SUBJECT_ARCHIVED',
       gate: 'FEATURE_GATE',
@@ -293,7 +293,7 @@ const updateTimeTableEntry = async (req, res, next) => {
     res.json(updated);
 
     // Emit TIMETABLE_ENTRY_UPDATED into outbox - fire and forget
-    const ttuIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_UPDATED', 'timeTableEntry', id, 0);
+    const ttuIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_UPDATED', 'timeTableEntry', id, Date.now());
     emitNotificationEvent({
       eventType: 'TIMETABLE_ENTRY_UPDATED',
       gate: 'FEATURE_GATE',
@@ -334,7 +334,7 @@ const deleteTimeTableEntry = async (req, res, next) => {
     await prisma.timeTableEntry.delete({ where: { id } });
 
     // Emit TIMETABLE_ENTRY_DELETED into outbox - fire and forget
-    const ttdIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_DELETED', 'timeTableEntry', id, 0);
+    const ttdIdempotencyKey = generateIdempotencyKey('TIMETABLE_ENTRY_DELETED', 'timeTableEntry', id, Date.now());
     emitNotificationEvent({
       eventType: 'TIMETABLE_ENTRY_DELETED',
       gate: 'FEATURE_GATE',

@@ -279,18 +279,18 @@ const disableSchool = async (req, res, next) => {
     await prisma.school.update({ where: { id }, data: { status: 'INACTIVE' } });
 
     // Emit SCHOOL_DISABLED into outbox - fire and forget
-    const disableIdempotencyKey = generateIdempotencyKey('SCHOOL_DISABLED', 'school', id, 0);
+    const disableIdempotencyKey = generateIdempotencyKey('SCHOOL_DISABLED', 'school', id, Date.now());
     emitNotificationEvent({
       eventType: 'SCHOOL_DISABLED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'system',
-      schoolId: null, // Platform event
+      schoolId: id, // Affected school — notifies its ADMINs
       payload: {
         eventId: disableIdempotencyKey,
         eventType: 'SCHOOL_DISABLED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'system',
-        schoolId: null,
+        schoolId: id,
         entity: { type: 'school', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
         metadata: {},
@@ -311,18 +311,18 @@ const enableSchool = async (req, res, next) => {
     await prisma.school.update({ where: { id }, data: { status: 'ACTIVE' } });
 
     // Emit SCHOOL_ENABLED into outbox - fire and forget
-    const enableIdempotencyKey = generateIdempotencyKey('SCHOOL_ENABLED', 'school', id, 0);
+    const enableIdempotencyKey = generateIdempotencyKey('SCHOOL_ENABLED', 'school', id, Date.now());
     emitNotificationEvent({
       eventType: 'SCHOOL_ENABLED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'system',
-      schoolId: null, // Platform event
+      schoolId: id, // Affected school — notifies its ADMINs
       payload: {
         eventId: enableIdempotencyKey,
         eventType: 'SCHOOL_ENABLED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'system',
-        schoolId: null,
+        schoolId: id,
         entity: { type: 'school', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
         metadata: {},
@@ -343,18 +343,18 @@ const archiveSchool = async (req, res, next) => {
     await prisma.school.update({ where: { id }, data: { isArchived: true } });
 
     // Emit SCHOOL_ARCHIVED into outbox - fire and forget
-    const archiveIdempotencyKey = generateIdempotencyKey('SCHOOL_ARCHIVED', 'school', id, 0);
+    const archiveIdempotencyKey = generateIdempotencyKey('SCHOOL_ARCHIVED', 'school', id, Date.now());
     emitNotificationEvent({
       eventType: 'SCHOOL_ARCHIVED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'system',
-      schoolId: null, // Platform event
+      schoolId: id, // Affected school — notifies its ADMINs
       payload: {
         eventId: archiveIdempotencyKey,
         eventType: 'SCHOOL_ARCHIVED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'system',
-        schoolId: null,
+        schoolId: id,
         entity: { type: 'school', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
         metadata: {},
@@ -375,18 +375,18 @@ const restoreSchool = async (req, res, next) => {
     await prisma.school.update({ where: { id }, data: { isArchived: false } });
 
     // Emit SCHOOL_RESTORED into outbox - fire and forget
-    const restoreIdempotencyKey = generateIdempotencyKey('SCHOOL_RESTORED', 'school', id, 0);
+    const restoreIdempotencyKey = generateIdempotencyKey('SCHOOL_RESTORED', 'school', id, Date.now());
     emitNotificationEvent({
       eventType: 'SCHOOL_RESTORED',
       gate: 'SERVICE_GATE',
       preferenceCategory: 'system',
-      schoolId: null, // Platform event
+      schoolId: id, // Affected school — notifies its ADMINs
       payload: {
         eventId: restoreIdempotencyKey,
         eventType: 'SCHOOL_RESTORED',
         gate: 'SERVICE_GATE',
         preferenceCategory: 'system',
-        schoolId: null,
+        schoolId: id,
         entity: { type: 'school', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
         metadata: {},

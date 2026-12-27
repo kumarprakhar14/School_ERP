@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import api from '../lib/api';
 import { toast } from 'sonner';
-import { User, Phone, AlertCircle, School, Shield, Briefcase, BookOpen, Layers, Edit2, Save, Trash2, Camera, Star } from 'lucide-react';
+import { User, Phone, Mail, AlertCircle, School, Shield, Briefcase, BookOpen, Layers, Edit2, Save, Trash2, Camera, Star } from 'lucide-react';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
@@ -41,7 +41,8 @@ export default function Profile() {
     if (user) {
       setFormData({
         name: user.name || '',
-        contactDetails: user.contactDetails || '',
+        email: user.email || '',
+        phoneNo: user.phoneNo || '',
         password: ''
       });
       setPreviewPicUrl(user.profilePicUrl);
@@ -100,7 +101,8 @@ export default function Profile() {
     try {
       const payload = {};
       if ((formData.name ?? '') !== (user.name ?? '')) payload.name = formData.name;
-      if ((formData.contactDetails ?? '') !== (user.contactDetails ?? '')) payload.contactDetails = formData.contactDetails;
+      if ((formData.email ?? '') !== (user.email ?? '')) payload.email = formData.email;
+      if ((formData.phoneNo ?? '') !== (user.phoneNo ?? '')) payload.phoneNo = formData.phoneNo;
       if (formData.password) payload.password = formData.password;
 
       if (Object.keys(payload).length === 0) {
@@ -164,6 +166,11 @@ export default function Profile() {
                 className="w-full bg-surface border border-blue-400 rounded-lg px-2.5 py-1 text-sm outline-none focus:ring-2 focus:ring-blue-100"
                 placeholder={`Enter ${label.toLowerCase()}`}
                 autoComplete="off"
+                {...(fieldKey === 'email'
+                  ? { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$' }
+                  : fieldKey === 'phoneNo'
+                    ? { pattern: '^[+]?[0-9()-]{7,20}$' }
+                    : {})}
               />
             </div>
           ) : (
@@ -270,7 +277,8 @@ export default function Profile() {
               <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Contact & Profile</h3>
               <div className="space-y-3">
                 {renderField('Name', 'name', user.name, <User className="w-4.5 h-4.5" />, true)}
-                {renderField('Phone / Contact', 'contactDetails', user.contactDetails, <Phone className="w-4.5 h-4.5" />, true)}
+                {renderField('Email', 'email', user.email, <Mail className="w-4.5 h-4.5" />, true, 'email')}
+                {renderField('Phone No.', 'phoneNo', user.phoneNo, <Phone className="w-4.5 h-4.5" />, true)}
                 {isAdmin && renderField('Password', 'password', null, <Shield className="w-4.5 h-4.5" />, true, 'password')}
                 
                 {user.role === 'TEACHER' && (

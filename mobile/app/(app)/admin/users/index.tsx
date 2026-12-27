@@ -81,6 +81,8 @@ export default function UserManagementScreen() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [nameInput, setNameInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [roleInput, setRoleInput] = useState<Role>('STUDENT');
   const [designationInput, setDesignationInput] = useState('');
@@ -160,6 +162,8 @@ export default function UserManagementScreen() {
 
   const resetAddForm = () => {
     setNameInput('');
+    setEmailInput('');
+    setPhoneInput('');
     setPasswordInput('');
     setRoleInput('STUDENT');
     setDesignationInput('');
@@ -177,11 +181,23 @@ export default function UserManagementScreen() {
       triggerToast('Please select Class and Section for the student', 'error');
       return;
     }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
+    if (emailInput.trim() && !emailRegex.test(emailInput.trim())) {
+      triggerToast('Invalid email address', 'error');
+      return;
+    }
+    if (phoneInput.trim() && !phoneRegex.test(phoneInput.trim())) {
+      triggerToast('Invalid phone number', 'error');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const res = await apis.users.create({
         name: nameInput.trim(),
+        email: emailInput.trim() || undefined,
+        phoneNo: phoneInput.trim() || undefined,
         password: passwordInput.trim() || undefined,
         role: roleInput,
         profileData:
@@ -518,6 +534,20 @@ export default function UserManagementScreen() {
             placeholder="(Default: password123)"
             value={passwordInput}
             onChangeText={setPasswordInput}
+          />
+          <Input
+            label="Email (Optional)"
+            keyboardType="email-address"
+            placeholder="Email address"
+            value={emailInput}
+            onChangeText={setEmailInput}
+          />
+          <Input
+            label="Phone No. (Optional)"
+            keyboardType="phone-pad"
+            placeholder="Phone number"
+            value={phoneInput}
+            onChangeText={setPhoneInput}
           />
           <Select
             label="Role"

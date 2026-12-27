@@ -1,5 +1,6 @@
 import prisma from '../../utils/db.js';
 import { ACTIVE_SUBSCRIPTION_STATUSES, invalidateFeatureContext } from '../featureContextLoader.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../../notifications/outbox/repository.js';
 
 const CLAIMABLE_ORDER_STATUSES = ['CREATED', 'AWAITING_PAYMENT', 'PROCESSING'];
 const ONCE_VALID_UNTIL = new Date('2099-12-31T23:59:59.999Z');
@@ -82,6 +83,7 @@ export class PaymentProcessingService {
     // 4. Process based on verified status
     if (status === 'FAILED') {
       await this._handleFailedPayment(order, event);
+      this._emitSubscriptionEvent('SUBSCRIPTION_FAILED', order);
       return { status: 'FAILED_RECORDED' };
     }
 
@@ -90,11 +92,34 @@ export class PaymentProcessingService {
       const result = await this._handleSuccessfulPayment(order, event);
       if (result?.status === 'SUCCESS') {
         invalidateFeatureContext(order.schoolId);
+        this._emitSubscriptionEvent('SUBSCRIPTION_ACTIVATED', order);
       }
       return result;
     }
 
     throw new Error(`Unknown VerifiedPaymentEvent status: ${status}`);
+  }
+
+  _emitSubscriptionEvent(eventType, order) {
+    const idempotencyKey = generateIdempotencyKey(eventType, 'paymentOrder', order.id, 0);
+    emitNotificationEvent({
+      eventType,
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'billing',
+      schoolId: order.schoolId,
+      payload: {
+        eventId: idempotencyKey,
+        eventType,
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'billing',
+        schoolId: order.schoolId,
+        entity: { type: 'paymentOrder', id: order.id },
+        actor: { userId: null, role: 'SYSTEM', schoolId: order.schoolId },
+        metadata: { planName: order.planPricing?.plan?.name || '' },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey,
+    }).catch(err => console.error(`[Outbox] Failed to emit ${eventType}:`, err.message));
   }
 
   async _handleFailedPayment(order, event) {

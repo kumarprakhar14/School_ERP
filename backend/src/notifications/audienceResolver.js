@@ -3,9 +3,27 @@
 // Enforces: multi-tenancy, RBAC, active/disabled status, archived users, school membership
 
 import prisma from '../utils/db.js';
+import { resolveRecipientEmail } from './formatters.js';
 
 // Valid roles from the existing UserRole enum in Prisma schema
 export const VALID_ROLES = ['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'ACCOUNTS'];
+
+// Fields every recipient needs downstream (name/email for templates).
+const RECIPIENT_SELECT = {
+  id: true, schoolId: true, role: true, name: true, phoneNo: true, email: true,
+  isActive: true, isArchived: true,
+};
+
+function toRecipient(user) {
+  return {
+    userId: user.id,
+    schoolId: user.schoolId ?? null,
+    role: user.role,
+    name: user.name || '',
+    phoneNo: user.phoneNo || null,
+    email: resolveRecipientEmail(user),
+  };
+}
 
 /**
  * Base eligibility filter applied to every resolved candidate.
@@ -35,22 +53,24 @@ function userEligibilityWhere(schoolId) {
  * @param {string|null} schoolId
  * @returns {Promise<Array<{userId, schoolId, role}>>}
  */
-export async function resolveSingleUser(userId, schoolId) {
+export async function resolveSingleUser(userId, schoolId, { allowInactive = false } = {}) {
   if (!userId) return [];
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, schoolId: true, role: true, isActive: true, isArchived: true },
+    select: RECIPIENT_SELECT,
   });
 
   if (!user) return [];
-  if (!user.isActive || user.isArchived) return [];
+  // allowInactive: lifecycle notices (USER_DISABLED/USER_ARCHIVED) must still
+  // reach the (now inactive) account holder by email.
+  if (!allowInactive && (!user.isActive || user.isArchived)) return [];
   if (!VALID_ROLES.includes(user.role)) return [];
 
   // Tenant isolation: schoolId must match (or both null for platform)
   if (schoolId && user.schoolId !== schoolId) return [];
   if (!schoolId && user.schoolId !== null) return [];
 
-  return [{ userId: user.id, schoolId: user.schoolId, role: user.role }];
+  return [toRecipient(user)];
 }
 
 /**
@@ -65,13 +85,23 @@ export async function resolveSchoolByRoles(schoolId, roles = []) {
   if (validRoles.length === 0) return [];
 
   const users = await prisma.user.findMany({
-    where: userEligibilityWhere(schoolId),
-    select: { id: true, schoolId: true, role: true },
+    where: { ...userEligibilityWhere(schoolId), role: { in: validRoles } },
+    select: RECIPIENT_SELECT,
   });
 
-  return users
-    .filter((u) => validRoles.includes(u.role))
-    .map((u) => ({ userId: u.id, schoolId: u.schoolId, role: u.role }));
+  return users.map(toRecipient);
+}
+
+/**
+ * Resolve platform SUPER_ADMINs (schoolId = null) — for platform events
+ * such as SCHOOL_CREATED, BUG_REPORTED, SCHOOL_DISABLED lifecycle.
+ */
+export async function resolvePlatformAdmins() {
+  const users = await prisma.user.findMany({
+    where: { schoolId: null, role: 'SUPER_ADMIN', isActive: true, isArchived: false },
+    select: RECIPIENT_SELECT,
+  });
+  return users.map(toRecipient);
 }
 
 /**
@@ -81,11 +111,12 @@ export async function resolveSchoolByRoles(schoolId, roles = []) {
  * @returns {Promise<Array<{userId, schoolId, role}>>}
  */
 export async function resolveSectionStudents(sectionId, schoolId) {
+  if (!sectionId) return [];
   const profiles = await prisma.studentProfile.findMany({
     where: { sectionId },
     select: {
       user: {
-        select: { id: true, schoolId: true, role: true, isActive: true, isArchived: true },
+        select: RECIPIENT_SELECT,
       },
     },
   });
@@ -93,11 +124,12 @@ export async function resolveSectionStudents(sectionId, schoolId) {
   const results = [];
   for (const p of profiles) {
     const u = p.user;
+    if (!u) continue;
     if (!u.isActive || u.isArchived) continue;
     if (!VALID_ROLES.includes(u.role)) continue;
     if (schoolId && u.schoolId !== schoolId) continue;
 
-    results.push({ userId: u.id, schoolId: u.schoolId, role: u.role });
+    results.push(toRecipient(u));
   }
   return results;
 }
@@ -112,6 +144,7 @@ export async function resolveSectionStudents(sectionId, schoolId) {
  * @returns {Promise<Array<{userId, schoolId, role}>>}
  */
 export async function resolveEntityAssociated(entityType, entityId, schoolId) {
+  if (!entityType || !entityId) return [];
   switch (entityType) {
     case 'invoice': {
       const invoice = await prisma.feeInvoice.findUnique({
@@ -170,9 +203,9 @@ export async function resolveAllSchoolUsers(schoolId) {
   if (!schoolId) return [];
   const users = await prisma.user.findMany({
     where: userEligibilityWhere(schoolId),
-    select: { id: true, schoolId: true, role: true },
+    select: RECIPIENT_SELECT,
   });
-  return users.map((u) => ({ userId: u.id, schoolId: u.schoolId, role: u.role }));
+  return users.map(toRecipient);
 }
 
 /**
@@ -185,6 +218,7 @@ export async function resolveAllSchoolUsers(schoolId) {
  * @returns {Promise<Array<{userId, schoolId, role}>>}
  */
 export async function resolveConfigurableGroup(schoolId, groupKey) {
+  if (groupKey === 'platform_admins') return resolvePlatformAdmins();
   if (!schoolId) return [];
 
   // Default group mappings
@@ -216,7 +250,17 @@ export async function resolveAudience({ strategy, params = {}, schoolId }) {
 
   switch (strategy) {
     case 'singleUser':
-      results = await resolveSingleUser(params.userId, schoolId);
+      results = await resolveSingleUser(params.userId, schoolId, { allowInactive: Boolean(params.allowInactive) });
+      break;
+    case 'platformAdmins':
+      results = await resolvePlatformAdmins();
+      break;
+    case 'schoolAdminsOrPlatform':
+      // Deleted-target events: school admins when the event has a school,
+      // platform SUPER_ADMINs when it doesn't (e.g. deleted SUPER_ADMIN).
+      results = schoolId
+        ? await resolveConfigurableGroup(schoolId, 'school_admins')
+        : await resolvePlatformAdmins();
       break;
     case 'schoolByRoles':
       results = await resolveSchoolByRoles(schoolId, params.roles);

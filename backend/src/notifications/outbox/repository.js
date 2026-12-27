@@ -33,7 +33,8 @@ export function generateIdempotencyKey(eventType, entityType, entityId, sequence
  * @returns {Promise<Object>} created outbox row
  */
 export async function createOutboxRow(tx, { eventType, gate, preferenceCategory, schoolId, payload, idempotencyKey }) {
-  return prisma.notificationOutbox.create({
+  const db = tx || prisma;
+  return db.notificationOutbox.create({
     data: {
       idempotencyKey,
       eventType,

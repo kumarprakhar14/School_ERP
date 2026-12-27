@@ -40,8 +40,6 @@ const createInvoice = async (req, res, next) => {
     
     const invoiceNumber = `INV-${year}-${month}-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
 
-    const idempotencyKey = generateIdempotencyKey('FEE_INVOICE_CREATED', 'invoice', 'pending', 0);
-
     const result = await prisma.$transaction(async (tx) => {
       const invoice = await tx.feeInvoice.create({
         data: {
@@ -57,6 +55,8 @@ const createInvoice = async (req, res, next) => {
         },
       });
 
+      const idempotencyKey = generateIdempotencyKey('FEE_INVOICE_CREATED', 'invoice', invoice.id, 0);
+
       // Emit notification event into outbox (same transaction as business mutation)
       await emitNotificationEvent({
         eventType: 'FEE_INVOICE_CREATED',
@@ -71,7 +71,7 @@ const createInvoice = async (req, res, next) => {
           schoolId,
           entity: { type: 'invoice', id: invoice.id },
           actor: { userId: req.user.userId, role: req.user.role, schoolId },
-          metadata: { invoiceNumber, totalAmountPaise: invoice.totalAmount, month: invoice.month, year: invoice.year },
+          metadata: { invoiceNumber, totalAmountPaise: invoice.totalAmount, month: invoice.month, year: invoice.year, dueDate: invoice.dueDate ? new Date(invoice.dueDate).toISOString() : null, studentId: invoice.studentId },
           occurredAt: new Date().toISOString(),
         },
         idempotencyKey,
@@ -148,7 +148,7 @@ const recordPayment = async (req, res, next) => {
         schoolId,
         entity: { type: 'payment', id: payment.id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId },
-        metadata: { invoiceId, amountPaise, paymentMode, referenceNo },
+        metadata: { invoiceId, invoiceNumber: invoice.invoiceNumber, studentId: invoice.studentId, amountPaise, paymentMode, referenceNo },
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: paymentIdempotencyKey,
@@ -406,7 +406,7 @@ const updateInvoice = async (req, res, next) => {
 
     // Emit notification event into outbox (after transaction commits) - fire and forget
     const updatedInvoice = await prisma.feeInvoice.findFirst({ where: { id, schoolId } });
-    const updateIdempotencyKey = generateIdempotencyKey('FEE_INVOICE_UPDATED', 'invoice', id, 0);
+    const updateIdempotencyKey = generateIdempotencyKey('FEE_INVOICE_UPDATED', 'invoice', id, Date.now());
     emitNotificationEvent({
       eventType: 'FEE_INVOICE_UPDATED',
       gate: 'FEATURE_GATE',
@@ -437,17 +437,20 @@ const deleteInvoice = async (req, res, next) => {
     const { id } = req.params;
     const schoolId = req.user.schoolId;
 
-    await prisma.$transaction(async (tx) => {
+    const deletedInvoice = await prisma.$transaction(async (tx) => {
       await lockInvoiceForUpdate(tx, id, schoolId);
       const invoice = await tx.feeInvoice.findFirst({ where: { id, schoolId } });
       if (!invoice) throw new NotFoundError('Invoice not found');
 
       await tx.payment.deleteMany({ where: { invoiceId: id } });
       await tx.feeInvoice.delete({ where: { id } });
+      // Snapshot recipient BEFORE deletion — the consumer resolves
+      // asynchronously, when the invoice no longer exists.
+      return { studentId: invoice.studentId, invoiceNumber: invoice.invoiceNumber };
     });
 
     // Emit notification event into outbox (after transaction commits) - fire and forget
-    const deleteIdempotencyKey = generateIdempotencyKey('FEE_INVOICE_DELETED', 'invoice', id, 0);
+    const deleteIdempotencyKey = generateIdempotencyKey('FEE_INVOICE_DELETED', 'invoice', id, Date.now());
     emitNotificationEvent({
       eventType: 'FEE_INVOICE_DELETED',
       gate: 'FEATURE_GATE',
@@ -461,7 +464,7 @@ const deleteInvoice = async (req, res, next) => {
         schoolId,
         entity: { type: 'invoice', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId },
-        metadata: {},
+        metadata: { studentId: deletedInvoice.studentId, invoiceNumber: deletedInvoice.invoiceNumber },
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: deleteIdempotencyKey,
@@ -543,7 +546,7 @@ const updatePayment = async (req, res, next) => {
     });
 
     // Emit notification event into outbox (after transaction commits) - fire and forget
-    const updatePaymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_UPDATED', 'payment', id, 0);
+    const updatePaymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_UPDATED', 'payment', id, Date.now());
     emitNotificationEvent({
       eventType: 'FEE_PAYMENT_UPDATED',
       gate: 'FEATURE_GATE',
@@ -577,10 +580,16 @@ const deletePayment = async (req, res, next) => {
     const payment = await prisma.payment.findFirst({ where: { id, schoolId } });
     if (!payment) throw new NotFoundError('Payment not found');
 
+    // Snapshot recipient BEFORE deletion — consumer resolves asynchronously,
+    // when the payment row no longer exists.
+    const invoiceSnap = payment.invoiceId
+      ? await prisma.feeInvoice.findUnique({ where: { id: payment.invoiceId }, select: { studentId: true, invoiceNumber: true } })
+      : null;
+
     await prisma.payment.delete({ where: { id } });
 
     // Emit notification event into outbox (after deletion) - fire and forget
-    const deletePaymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_DELETED', 'payment', id, 0);
+    const deletePaymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_DELETED', 'payment', id, Date.now());
     emitNotificationEvent({
       eventType: 'FEE_PAYMENT_DELETED',
       gate: 'FEATURE_GATE',
@@ -594,7 +603,7 @@ const deletePayment = async (req, res, next) => {
         schoolId,
         entity: { type: 'payment', id },
         actor: { userId: req.user.userId, role: req.user.role, schoolId },
-        metadata: { invoiceId: payment.invoiceId },
+        metadata: { invoiceId: payment.invoiceId, studentId: invoiceSnap?.studentId || null, invoiceNumber: invoiceSnap?.invoiceNumber || null },
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: deletePaymentIdempotencyKey,

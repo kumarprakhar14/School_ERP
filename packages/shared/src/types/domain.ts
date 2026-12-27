@@ -213,7 +213,7 @@ export interface FeeInvoiceItem {
   remarks?: string | null;
   status?: FeeStatus | string;
   createdAt?: string;
-  student?: Pick<AuthUser, 'id' | 'name' | 'erpId' | 'studentProfile' | 'contactDetails'>;
+  student?: Pick<AuthUser, 'id' | 'name' | 'erpId' | 'studentProfile' | 'email' | 'phoneNo'>;
   payments?: FeePaymentItem[];
   school?: {
     id?: string;
@@ -500,7 +500,8 @@ export interface CreateUserPayload {
   role: Role;
   password?: string;
   schoolId?: string;
-  contactDetails?: string;
+  email?: string | null;
+  phoneNo?: string | null;
   profileData?: Record<string, unknown>;
 }
 
@@ -509,7 +510,8 @@ export interface UpdateUserPayload {
   erpId?: string;
   password?: string;
   role?: Role;
-  contactDetails?: string;
+  email?: string | null;
+  phoneNo?: string | null;
   isPrimary?: boolean;
   profileData?: Record<string, unknown>;
   profilePic?: UploadFileInput | null;

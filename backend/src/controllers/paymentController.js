@@ -127,9 +127,10 @@ export const submitPayment = async (req, res, next) => {
 
     res.status(201).json({ message: 'Payment submitted successfully', payment });
 
-    // Emit notification event into outbox (after transaction commits)
+    // Emit notification event into outbox (after transaction commits;
+    // fire-and-forget — response already sent, must not throw into next())
     const submitIdempotencyKey = generateIdempotencyKey('FEE_UPI_PAYMENT_SUBMITTED', 'payment', payment.id, 0);
-    await emitNotificationEvent({
+    emitNotificationEvent({
       eventType: 'FEE_UPI_PAYMENT_SUBMITTED',
       gate: 'FEATURE_GATE',
       preferenceCategory: 'fees',
@@ -146,7 +147,7 @@ export const submitPayment = async (req, res, next) => {
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: submitIdempotencyKey,
-    });
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_UPI_PAYMENT_SUBMITTED:', err.message));
   } catch (error) {
     next(error);
   }
@@ -268,9 +269,10 @@ export const verifyPayment = async (req, res, next) => {
 
     res.json({ message: `Payment ${action}d successfully`, payment: updated });
 
-    // Emit notification event into outbox (after transaction commits)
+    // Emit notification event into outbox (after transaction commits;
+    // fire-and-forget — response already sent, must not throw into next())
     const verifyIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_VERIFIED', 'payment', payment.id, 0);
-    await emitNotificationEvent({
+    emitNotificationEvent({
       eventType: 'FEE_PAYMENT_VERIFIED',
       gate: 'FEATURE_GATE',
       preferenceCategory: 'fees',
@@ -287,7 +289,7 @@ export const verifyPayment = async (req, res, next) => {
         occurredAt: new Date().toISOString(),
       },
       idempotencyKey: verifyIdempotencyKey,
-    });
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_PAYMENT_VERIFIED:', err.message));
   } catch (error) {
     next(error);
   }

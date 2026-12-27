@@ -96,7 +96,8 @@ export async function processResendWebhookEvent(event) {
       newStatus = 'SUPPRESSED';
       break;
     case 'accepted':
-      newStatus = 'SENDING';
+      // email.sent must never regress an already-confirmed SENT delivery.
+      newStatus = delivery.status === 'SENT' ? 'SENT' : 'SENDING';
       break;
     default:
       break;

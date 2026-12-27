@@ -29,11 +29,19 @@ import { isSafePushEndpointUrl, isPrivateOrReservedIp } from '../validators/push
  *     "payment"     → /fees
  */
 
-// Default preferences when user has no overrides (all enabled)
+// Default preferences when user has no overrides (all enabled).
+// Categories mirror eventRegistry preferenceCategory values.
 const DEFAULT_PREFERENCES = {
   notices: true,
   assignments: true,
   fees: true,
+  attendance: true,
+  academics: true,
+  account: true,
+  security: true,
+  billing: true,
+  system: true,
+  reports: true,
 };
 
 /**
@@ -155,13 +163,23 @@ const removeSubscription = async (userId, endpoint) => {
 // ---------------------------------------------------------------------------
 
 /**
+ * Service Gate notifications are essential/system notifications and must
+ * NEVER be suppressed by User.notificationPreferences — on any channel.
+ * Bypass when explicitly requested or when payload carries the gate.
+ */
+const _bypassesPreferences = (payload = {}, entity = {}) =>
+  payload.bypassPreferences === true ||
+  entity.bypassPreferences === true ||
+  payload.gate === 'SERVICE_GATE';
+
+/**
  * Send a push notification to a specific user (all their devices).
  * @param {string} userId
- * @param {Object} payload       - { title, body, category }
- * @param {Object} [entity]      - { entityType, entityId }
+ * @param {Object} payload       - { title, body, category, gate?, bypassPreferences? }
+ * @param {Object} [entity]      - { entityType, entityId, bypassPreferences? }
  */
 const notifyUser = async (userId, payload, entity = {}) => {
-  if (payload.category) {
+  if (!_bypassesPreferences(payload, entity) && payload.category) {
     const shouldSend = await _checkPreference(userId, payload.category);
     if (!shouldSend) return;
   }
@@ -187,9 +205,9 @@ const notifySchoolByRoles = async (schoolId, roles, payload, entity = {}) => {
     select: { id: true, notificationPreferences: true },
   });
 
-  // Filter by user preferences
+  // Filter by user preferences (Service Gate bypasses — never suppressed)
   const eligibleUserIds = users
-    .filter(u => _checkPreferenceSync(u.notificationPreferences, payload.category))
+    .filter(u => _bypassesPreferences(payload) || _checkPreferenceSync(u.notificationPreferences, payload.category))
     .map(u => u.id);
 
   if (eligibleUserIds.length === 0) return;
@@ -222,7 +240,7 @@ const notifySection = async (sectionId, payload, entity = {}) => {
   });
 
   const eligibleUserIds = studentProfiles
-    .filter(sp => _checkPreferenceSync(sp.user.notificationPreferences, payload.category))
+    .filter(sp => _bypassesPreferences(payload) || _checkPreferenceSync(sp.user.notificationPreferences, payload.category))
     .map(sp => sp.user.id);
 
   if (eligibleUserIds.length === 0) return;
@@ -250,7 +268,7 @@ const notifySchool = async (schoolId, payload, entity = {}) => {
   });
 
   const eligibleUserIds = users
-    .filter(u => _checkPreferenceSync(u.notificationPreferences, payload.category))
+    .filter(u => _bypassesPreferences(payload) || _checkPreferenceSync(u.notificationPreferences, payload.category))
     .map(u => u.id);
 
   if (eligibleUserIds.length === 0) return;
@@ -320,6 +338,46 @@ const _sendToSubscriptions = async (subscriptions, payload, entity = {}) => {
  */
 const _logNotification = async (schoolId, title, body, targetType, targetId, sentCount, userIds = [], entity = {}) => {
   try {
+    // Shared-log mode (notification engine broadcasts): when the caller
+    // passes a stable per-event key (entity.eventId = outbox event id, same
+    // for every recipient of one event), reuse ONE NotificationLog row for
+    // the whole broadcast and attach each recipient's UserNotification to
+    // it — instead of N near-identical log rows. Keyed via the free-form
+    // targetType/targetId columns ('EVENT' / eventId) so no schema change
+    // is needed; entityType/entityId keep their click-routing meaning.
+    const sharedKey = entity.eventId || null;
+    if (sharedKey) {
+      const existing = await prisma.notificationLog.findFirst({
+        where: { targetType: 'EVENT', targetId: sharedKey },
+        select: { id: true },
+      });
+
+      if (existing) {
+        if (sentCount) {
+          await prisma.notificationLog.update({
+            where: { id: existing.id },
+            data: { sentCount: { increment: sentCount } },
+          });
+        }
+        if (userIds.length > 0) {
+          const already = await prisma.userNotification.findMany({
+            where: { notificationLogId: existing.id, userId: { in: userIds } },
+            select: { userId: true },
+          });
+          const have = new Set(already.map(r => r.userId));
+          const fresh = userIds.filter(id => !have.has(id));
+          if (fresh.length > 0) {
+            await prisma.userNotification.createMany({
+              data: fresh.map(userId => ({ userId, notificationLogId: existing.id })),
+            });
+          }
+        }
+        return;
+      }
+      targetType = 'EVENT';
+      targetId = sharedKey;
+    }
+
     const notificationLog = await prisma.notificationLog.create({
       data: {
         schoolId,
@@ -381,4 +439,5 @@ export {
   notifySchoolByRoles,
   notifySection,
   notifySchool,
+  _bypassesPreferences,
 };
