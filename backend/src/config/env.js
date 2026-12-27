@@ -40,4 +40,19 @@ export const config = {
     gitCommit: requireEnv("RENDER_GIT_COMMIT", "local-build"),
     databaseSslCa: process.env.DATABASE_SSL_CA || "",
     databaseSslRejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false",
+
+    // Resend (Email Provider) — optional, only required when email channel is enabled
+    resend: {
+        apiKey: process.env.RESEND_API_KEY || "",
+        fromAddress: process.env.RESEND_FROM_ADDRESS || "notifications@schoolchakra.com",
+        fromName: process.env.RESEND_FROM_NAME || "SchoolChakra",
+        replyTo: process.env.RESEND_REPLY_TO || "",
+        webhookSecret: process.env.RESEND_WEBHOOK_SECRET || "",
+    },
+
+    // Inngest (Durable Workflow Orchestration) — optional, only required when Inngest is enabled
+    inngest: {
+        eventKey: process.env.INNGEST_EVENT_KEY || "",
+        signingKey: process.env.INNGEST_SIGNING_KEY || "",
+    },
 };

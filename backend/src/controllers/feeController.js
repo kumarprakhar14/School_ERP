@@ -1,7 +1,7 @@
 import prisma from '../utils/db.js';
 import crypto from 'crypto';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../errors/index.js';
-import { notifyUser } from '../services/notificationService.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 import { lockInvoiceForUpdate } from '../utils/invoiceLock.js';
 
 const parseOptionalDueDate = (dueDate) => {
@@ -40,32 +40,48 @@ const createInvoice = async (req, res, next) => {
     
     const invoiceNumber = `INV-${year}-${month}-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
 
-    const invoice = await prisma.feeInvoice.create({
-      data: {
-        invoiceNumber,
+    const idempotencyKey = generateIdempotencyKey('FEE_INVOICE_CREATED', 'invoice', 'pending', 0);
+
+    const result = await prisma.$transaction(async (tx) => {
+      const invoice = await tx.feeInvoice.create({
+        data: {
+          invoiceNumber,
+          schoolId,
+          studentId,
+          totalAmount: Math.round(parseFloat(amount) * 100),
+          month: parseInt(month),
+          year: parseInt(year),
+          dueDate: parseOptionalDueDate(dueDate),
+          remarks,
+          createdBy: req.user.userId,
+        },
+      });
+
+      // Emit notification event into outbox (same transaction as business mutation)
+      await emitNotificationEvent({
+        eventType: 'FEE_INVOICE_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
         schoolId,
-        studentId,
-        totalAmount: Math.round(parseFloat(amount) * 100),
-        month: parseInt(month),
-        year: parseInt(year),
-        dueDate: parseOptionalDueDate(dueDate),
-        remarks,
-        createdBy: req.user.userId
-      }
+        payload: {
+          eventId: idempotencyKey,
+          eventType: 'FEE_INVOICE_CREATED',
+          gate: 'FEATURE_GATE',
+          preferenceCategory: 'fees',
+          schoolId,
+          entity: { type: 'invoice', id: invoice.id },
+          actor: { userId: req.user.userId, role: req.user.role, schoolId },
+          metadata: { invoiceNumber, totalAmountPaise: invoice.totalAmount, month: invoice.month, year: invoice.year },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey,
+        tx,
+      });
+
+      return { invoice, idempotencyKey };
     });
 
-    res.status(201).json(invoice);
-
-    // Fire-and-forget: Push notification to the student
-    notifyUser(
-      studentId,
-      {
-        title: '💰 New Fee Invoice',
-        body: 'A new fee invoice has been generated. Tap to view.',
-        category: 'fees',
-      },
-      { entityType: 'invoice', entityId: invoice.id }
-    ).catch(err => console.error('[Push] Invoice notify failed:', err));
+    res.status(201).json(result.invoice);
   } catch (error) {
     next(error);
   }
@@ -116,18 +132,29 @@ const recordPayment = async (req, res, next) => {
       return { invoice: foundInvoice, payment: createdPayment };
     });
 
-    res.status(201).json(payment);
-
-    // Fire-and-forget: Push notification to the student about payment confirmation
-    notifyUser(
-      invoice.studentId,
-      {
-        title: '✅ Payment Recorded',
-        body: 'A payment has been recorded for your fee invoice. Tap to view.',
-        category: 'fees',
+    // Emit notification event into outbox (after transaction commits) - fire and forget
+    // so the business response is never blocked by notification emission
+    const paymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_RECORDED', 'payment', payment.id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_PAYMENT_RECORDED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
+      schoolId,
+      payload: {
+        eventId: paymentIdempotencyKey,
+        eventType: 'FEE_PAYMENT_RECORDED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'payment', id: payment.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { invoiceId, amountPaise, paymentMode, referenceNo },
+        occurredAt: new Date().toISOString(),
       },
-      { entityType: 'payment', entityId: payment.id }
-    ).catch(err => console.error('[Push] Payment notify failed:', err));
+      idempotencyKey: paymentIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_PAYMENT_RECORDED:', err.message));
+
+    res.status(201).json(payment);
   } catch (error) {
     next(error);
   }
@@ -376,6 +403,29 @@ const updateInvoice = async (req, res, next) => {
         },
       });
     });
+
+    // Emit notification event into outbox (after transaction commits) - fire and forget
+    const updatedInvoice = await prisma.feeInvoice.findFirst({ where: { id, schoolId } });
+    const updateIdempotencyKey = generateIdempotencyKey('FEE_INVOICE_UPDATED', 'invoice', id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_INVOICE_UPDATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
+      schoolId,
+      payload: {
+        eventId: updateIdempotencyKey,
+        eventType: 'FEE_INVOICE_UPDATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'invoice', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { invoiceNumber: updatedInvoice?.invoiceNumber, totalAmountPaise: newTotalPaise, month: parseInt(month, 10), year: parseInt(year, 10) },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: updateIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_INVOICE_UPDATED:', err.message));
+
     res.json(updated);
   } catch (error) {
     next(error);
@@ -395,6 +445,27 @@ const deleteInvoice = async (req, res, next) => {
       await tx.payment.deleteMany({ where: { invoiceId: id } });
       await tx.feeInvoice.delete({ where: { id } });
     });
+
+    // Emit notification event into outbox (after transaction commits) - fire and forget
+    const deleteIdempotencyKey = generateIdempotencyKey('FEE_INVOICE_DELETED', 'invoice', id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_INVOICE_DELETED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
+      schoolId,
+      payload: {
+        eventId: deleteIdempotencyKey,
+        eventType: 'FEE_INVOICE_DELETED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'invoice', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: deleteIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_INVOICE_DELETED:', err.message));
 
     res.json({ message: 'Invoice and associated payments deleted successfully' });
   } catch (error) {
@@ -470,6 +541,28 @@ const updatePayment = async (req, res, next) => {
         data,
       });
     });
+
+    // Emit notification event into outbox (after transaction commits) - fire and forget
+    const updatePaymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_UPDATED', 'payment', id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_PAYMENT_UPDATED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
+      schoolId,
+      payload: {
+        eventId: updatePaymentIdempotencyKey,
+        eventType: 'FEE_PAYMENT_UPDATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'payment', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { invoiceId: updated.invoiceId, amountPaise: newAmountPaise },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: updatePaymentIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_PAYMENT_UPDATED:', err.message));
+
     res.json(updated);
   } catch (error) {
     next(error);
@@ -485,6 +578,28 @@ const deletePayment = async (req, res, next) => {
     if (!payment) throw new NotFoundError('Payment not found');
 
     await prisma.payment.delete({ where: { id } });
+
+    // Emit notification event into outbox (after deletion) - fire and forget
+    const deletePaymentIdempotencyKey = generateIdempotencyKey('FEE_PAYMENT_DELETED', 'payment', id, 0);
+    emitNotificationEvent({
+      eventType: 'FEE_PAYMENT_DELETED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'fees',
+      schoolId,
+      payload: {
+        eventId: deletePaymentIdempotencyKey,
+        eventType: 'FEE_PAYMENT_DELETED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'fees',
+        schoolId,
+        entity: { type: 'payment', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { invoiceId: payment.invoiceId },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: deletePaymentIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit FEE_PAYMENT_DELETED:', err.message));
+
     res.json({ message: 'Payment deleted successfully' });
   } catch (error) {
     next(error);

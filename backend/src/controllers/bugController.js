@@ -1,4 +1,5 @@
 import prisma from '../utils/db.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 const submitBug = async (req, res, next) => {
   try {
@@ -19,6 +20,27 @@ const submitBug = async (req, res, next) => {
         reportedById: req.user.userId,
       }
     });
+
+    // Emit BUG_REPORTED into outbox - fire and forget
+    const bugIdempotencyKey = generateIdempotencyKey('BUG_REPORTED', 'bug', bug.id, 0);
+    emitNotificationEvent({
+      eventType: 'BUG_REPORTED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event - SUPER_ADMIN audience
+      payload: {
+        eventId: bugIdempotencyKey,
+        eventType: 'BUG_REPORTED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'bug', id: bug.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: { title },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: bugIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit BUG_REPORTED:', err.message));
 
     res.status(201).json({ message: 'Bug reported successfully', bug });
   } catch (error) {
@@ -70,6 +92,27 @@ const updateBugStatus = async (req, res, next) => {
       where: { id },
       data: { status }
     });
+
+    // Emit BUG_STATUS_CHANGED into outbox - fire and forget
+    const bugStatusIdempotencyKey = generateIdempotencyKey('BUG_STATUS_CHANGED', 'bug', id, 0);
+    emitNotificationEvent({
+      eventType: 'BUG_STATUS_CHANGED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event
+      payload: {
+        eventId: bugStatusIdempotencyKey,
+        eventType: 'BUG_STATUS_CHANGED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'bug', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: { previousStatus: bug.status, newStatus: status },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: bugStatusIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit BUG_STATUS_CHANGED:', err.message));
 
     res.status(200).json({ message: 'Status updated successfully', bug });
   } catch (error) {

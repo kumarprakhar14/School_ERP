@@ -1,6 +1,7 @@
 import prisma from '../utils/db.js';
 import { AppError, BadRequestError, ForbiddenError } from '../errors/index.js';
 import academicCalendarService from '../services/academicCalendarService.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 const parseUtcDayRange = (dateInput) => {
   let start;
@@ -134,6 +135,27 @@ const markAttendance = async (req, res, next) => {
     });
 
     res.status(201).json({ message: 'Attendance marked successfully' });
+
+    // Emit ATTENDANCE_MARKED into outbox - fire and forget
+    const markIdempotencyKey = generateIdempotencyKey('ATTENDANCE_MARKED', 'section', sectionId, 0);
+    emitNotificationEvent({
+      eventType: 'ATTENDANCE_MARKED',
+      gate: 'FEATURE_GATE',
+      preferenceCategory: 'attendance',
+      schoolId,
+      payload: {
+        eventId: markIdempotencyKey,
+        eventType: 'ATTENDANCE_MARKED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'attendance',
+        schoolId,
+        entity: { type: 'section', id: sectionId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId },
+        metadata: { date, sectionId },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: markIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit ATTENDANCE_MARKED:', err.message));
   } catch (error) {
     next(error);
   }
@@ -218,6 +240,42 @@ const updateAttendanceState = async (req, res, next, stateUpdate, { workingDayAc
 
     if (result.count === 0) {
       throw new AppError('No attendance records found to update. Please save attendance first.', 400);
+    }
+
+    // Emit attendance state change into outbox - fire and forget
+    const eventTypeMap = {
+      'isLocked': 'ATTENDANCE_LOCKED',
+      'isUnlocked': 'ATTENDANCE_UNLOCKED',
+      'isSaved': 'ATTENDANCE_SAVED',
+    };
+    const stateKey = Object.keys(stateUpdate).find(k => eventTypeMap[k]);
+    const eventType = stateKey ? eventTypeMap[stateKey] : null;
+
+    if (eventType) {
+      const preferenceCategoryMap = {
+        'ATTENDANCE_LOCKED': 'attendance',
+        'ATTENDANCE_UNLOCKED': 'attendance',
+        'ATTENDANCE_SAVED': 'attendance',
+      };
+      const stateIdempotencyKey = generateIdempotencyKey(eventType, 'section', sectionId, 0);
+      emitNotificationEvent({
+        eventType,
+        gate: 'FEATURE_GATE',
+        preferenceCategory: preferenceCategoryMap[eventType],
+        schoolId,
+        payload: {
+          eventId: stateIdempotencyKey,
+          eventType,
+          gate: 'FEATURE_GATE',
+          preferenceCategory: preferenceCategoryMap[eventType],
+          schoolId,
+          entity: { type: 'section', id: sectionId },
+          actor: { userId: req.user.userId, role: req.user.role, schoolId },
+          metadata: { date, sectionId },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: stateIdempotencyKey,
+      }).catch(err => console.error(`[Outbox] Failed to emit ${eventType}:`, err.message));
     }
 
     res.json({ message: 'Attendance state updated successfully' });

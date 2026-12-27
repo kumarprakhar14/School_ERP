@@ -1,6 +1,7 @@
 import prisma from '../utils/db.js';
 import bcrypt from 'bcryptjs';
 import { NotFoundError } from '../errors/index.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 // SUPER ADMIN: Get all schools
 const getSchools = async (req, res, next) => {
@@ -134,6 +135,27 @@ const createSchool = async (req, res, next) => {
       return createdSchool;
     });
 
+    // Emit SCHOOL_CREATED into outbox - fire and forget
+    const createSchoolIdempotencyKey = generateIdempotencyKey('SCHOOL_CREATED', 'school', school.id, 0);
+    emitNotificationEvent({
+      eventType: 'SCHOOL_CREATED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event
+      payload: {
+        eventId: createSchoolIdempotencyKey,
+        eventType: 'SCHOOL_CREATED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'school', id: school.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
+        metadata: { schoolName: school.name, schoolCode: school.code },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: createSchoolIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SCHOOL_CREATED:', err.message));
+
     res.status(201).json(school);
   } catch (error) {
     next(error);
@@ -255,6 +277,28 @@ const disableSchool = async (req, res, next) => {
   try {
     const { id } = req.params;
     await prisma.school.update({ where: { id }, data: { status: 'INACTIVE' } });
+
+    // Emit SCHOOL_DISABLED into outbox - fire and forget
+    const disableIdempotencyKey = generateIdempotencyKey('SCHOOL_DISABLED', 'school', id, 0);
+    emitNotificationEvent({
+      eventType: 'SCHOOL_DISABLED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event
+      payload: {
+        eventId: disableIdempotencyKey,
+        eventType: 'SCHOOL_DISABLED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'school', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: disableIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SCHOOL_DISABLED:', err.message));
+
     res.json({ message: 'School disabled successfully' });
   } catch (error) {
     next(error);
@@ -265,6 +309,28 @@ const enableSchool = async (req, res, next) => {
   try {
     const { id } = req.params;
     await prisma.school.update({ where: { id }, data: { status: 'ACTIVE' } });
+
+    // Emit SCHOOL_ENABLED into outbox - fire and forget
+    const enableIdempotencyKey = generateIdempotencyKey('SCHOOL_ENABLED', 'school', id, 0);
+    emitNotificationEvent({
+      eventType: 'SCHOOL_ENABLED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event
+      payload: {
+        eventId: enableIdempotencyKey,
+        eventType: 'SCHOOL_ENABLED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'school', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: enableIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SCHOOL_ENABLED:', err.message));
+
     res.json({ message: 'School enabled successfully' });
   } catch (error) {
     next(error);
@@ -275,6 +341,28 @@ const archiveSchool = async (req, res, next) => {
   try {
     const { id } = req.params;
     await prisma.school.update({ where: { id }, data: { isArchived: true } });
+
+    // Emit SCHOOL_ARCHIVED into outbox - fire and forget
+    const archiveIdempotencyKey = generateIdempotencyKey('SCHOOL_ARCHIVED', 'school', id, 0);
+    emitNotificationEvent({
+      eventType: 'SCHOOL_ARCHIVED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event
+      payload: {
+        eventId: archiveIdempotencyKey,
+        eventType: 'SCHOOL_ARCHIVED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'school', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: archiveIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SCHOOL_ARCHIVED:', err.message));
+
     res.json({ message: 'School archived successfully' });
   } catch (error) {
     next(error);
@@ -285,6 +373,28 @@ const restoreSchool = async (req, res, next) => {
   try {
     const { id } = req.params;
     await prisma.school.update({ where: { id }, data: { isArchived: false } });
+
+    // Emit SCHOOL_RESTORED into outbox - fire and forget
+    const restoreIdempotencyKey = generateIdempotencyKey('SCHOOL_RESTORED', 'school', id, 0);
+    emitNotificationEvent({
+      eventType: 'SCHOOL_RESTORED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'system',
+      schoolId: null, // Platform event
+      payload: {
+        eventId: restoreIdempotencyKey,
+        eventType: 'SCHOOL_RESTORED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'system',
+        schoolId: null,
+        entity: { type: 'school', id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: null },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: restoreIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit SCHOOL_RESTORED:', err.message));
+
     res.json({ message: 'School restored successfully' });
   } catch (error) {
     next(error);

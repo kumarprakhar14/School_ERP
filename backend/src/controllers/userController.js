@@ -4,6 +4,7 @@ import { acquireErpLock, generateNextErpId } from '../services/erpService.js';
 import { assertUserQuotaInTx } from '../services/userQuotaService.js';
 import { profileDataSchema } from '../validators/userSchemas.js';
 import { NotFoundError, ForbiddenError, AppError } from '../errors/index.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 const validateSectionOwnership = async (db, schoolId, { sectionId, assignedSectionIds } = {}) => {
   if (sectionId) {
@@ -158,6 +159,27 @@ const createUser = async (req, res, next) => {
         select: { id: true, erpId: true, name: true, role: true }
       });
     });
+
+    // Emit USER_CREATED into outbox (same transaction context already committed)
+    const createIdempotencyKey = generateIdempotencyKey('USER_CREATED', 'user', user.id, 0);
+    emitNotificationEvent({
+      eventType: 'USER_CREATED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'account',
+      schoolId,
+      payload: {
+        eventId: createIdempotencyKey,
+        eventType: 'USER_CREATED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId,
+        entity: { type: 'user', id: user.id },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: { role, erpId: user.erpId },
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: createIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit USER_CREATED:', err.message));
 
     res.status(201).json({ message: 'User created successfully', user });
   } catch (error) {
@@ -462,10 +484,80 @@ const updateUser = async (req, res, next) => {
         }
       }
 
-      return updatedUser;
+      return { user: updatedUser, roleChanged, effectiveRole, targetSchoolId, transferPrimary };
     });
 
-    res.json(user);
+    // Emit user lifecycle events into outbox (after transaction commits) - fire and forget
+    const { user: updatedUserResult, roleChanged, effectiveRole, targetSchoolId, transferPrimary } = user;
+    const actor = { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId };
+
+    if (roleChanged) {
+      const roleChangeIdempotencyKey = generateIdempotencyKey('ROLE_CHANGED', 'user', userId, 0);
+      emitNotificationEvent({
+        eventType: 'ROLE_CHANGED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: preTargetUser.schoolId,
+        payload: {
+          eventId: roleChangeIdempotencyKey,
+          eventType: 'ROLE_CHANGED',
+          gate: 'SERVICE_GATE',
+          preferenceCategory: 'account',
+          schoolId: preTargetUser.schoolId,
+          entity: { type: 'user', id: userId },
+          actor,
+          metadata: { previousRole: preTargetUser.role, newRole: effectiveRole },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: roleChangeIdempotencyKey,
+      }).catch(err => console.error('[Outbox] Failed to emit ROLE_CHANGED:', err.message));
+    }
+
+    if (passwordHash) {
+      const passwordChangeIdempotencyKey = generateIdempotencyKey('PASSWORD_CHANGED', 'user', userId, 0);
+      emitNotificationEvent({
+        eventType: 'PASSWORD_CHANGED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'security',
+        schoolId: preTargetUser.schoolId,
+        payload: {
+          eventId: passwordChangeIdempotencyKey,
+          eventType: 'PASSWORD_CHANGED',
+          gate: 'SERVICE_GATE',
+          preferenceCategory: 'security',
+          schoolId: preTargetUser.schoolId,
+          entity: { type: 'user', id: userId },
+          actor,
+          metadata: {},
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: passwordChangeIdempotencyKey,
+      }).catch(err => console.error('[Outbox] Failed to emit PASSWORD_CHANGED:', err.message));
+    }
+
+    if (transferPrimary) {
+      const primaryTransferIdempotencyKey = generateIdempotencyKey('PRIMARY_TRANSFERRED', 'user', userId, 0);
+      emitNotificationEvent({
+        eventType: 'PRIMARY_TRANSFERRED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: preTargetUser.schoolId,
+        payload: {
+          eventId: primaryTransferIdempotencyKey,
+          eventType: 'PRIMARY_TRANSFERRED',
+          gate: 'SERVICE_GATE',
+          preferenceCategory: 'account',
+          schoolId: preTargetUser.schoolId,
+          entity: { type: 'user', id: userId },
+          actor,
+          metadata: { previousPrimary: false, newPrimary: true },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey: primaryTransferIdempotencyKey,
+      }).catch(err => console.error('[Outbox] Failed to emit PRIMARY_TRANSFERRED:', err.message));
+    }
+
+    res.json(updatedUserResult);
   } catch (error) {
     next(error);
   }
@@ -487,6 +579,28 @@ const disableUser = async (req, res, next) => {
         data: { isActive: false }
       });
     });
+
+    // Emit USER_DISABLED into outbox - fire and forget
+    const disableIdempotencyKey = generateIdempotencyKey('USER_DISABLED', 'user', userId, 0);
+    emitNotificationEvent({
+      eventType: 'USER_DISABLED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'account',
+      schoolId: req.user.schoolId,
+      payload: {
+        eventId: disableIdempotencyKey,
+        eventType: 'USER_DISABLED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: req.user.schoolId,
+        entity: { type: 'user', id: userId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: disableIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit USER_DISABLED:', err.message));
+
     res.json({ message: 'User disabled successfully' });
   } catch (error) {
     next(error);
@@ -508,6 +622,28 @@ const enableUser = async (req, res, next) => {
         data: { isActive: true }
       });
     });
+
+    // Emit USER_ENABLED into outbox - fire and forget
+    const enableIdempotencyKey = generateIdempotencyKey('USER_ENABLED', 'user', userId, 0);
+    emitNotificationEvent({
+      eventType: 'USER_ENABLED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'account',
+      schoolId: req.user.schoolId,
+      payload: {
+        eventId: enableIdempotencyKey,
+        eventType: 'USER_ENABLED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: req.user.schoolId,
+        entity: { type: 'user', id: userId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: enableIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit USER_ENABLED:', err.message));
+
     res.json({ message: 'User enabled successfully' });
   } catch (error) {
     next(error);
@@ -530,6 +666,28 @@ const archiveUser = async (req, res, next) => {
         data: { isArchived: true, isActive: false }
       });
     });
+
+    // Emit USER_ARCHIVED into outbox - fire and forget
+    const archiveIdempotencyKey = generateIdempotencyKey('USER_ARCHIVED', 'user', userId, 0);
+    emitNotificationEvent({
+      eventType: 'USER_ARCHIVED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'account',
+      schoolId: req.user.schoolId,
+      payload: {
+        eventId: archiveIdempotencyKey,
+        eventType: 'USER_ARCHIVED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: req.user.schoolId,
+        entity: { type: 'user', id: userId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: archiveIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit USER_ARCHIVED:', err.message));
+
     res.json({ message: 'User archived successfully' });
   } catch (error) {
     next(error);
@@ -555,6 +713,28 @@ const restoreUser = async (req, res, next) => {
         data: { isArchived: false, isActive: true }
       });
     });
+
+    // Emit USER_RESTORED into outbox - fire and forget
+    const restoreIdempotencyKey = generateIdempotencyKey('USER_RESTORED', 'user', userId, 0);
+    emitNotificationEvent({
+      eventType: 'USER_RESTORED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'account',
+      schoolId: req.user.schoolId,
+      payload: {
+        eventId: restoreIdempotencyKey,
+        eventType: 'USER_RESTORED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: req.user.schoolId,
+        entity: { type: 'user', id: userId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: restoreIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit USER_RESTORED:', err.message));
+
     res.json({ message: 'User restored successfully' });
   } catch (error) {
     next(error);
@@ -600,6 +780,27 @@ const deleteUser = async (req, res, next) => {
 
       await tx.user.delete({ where: { id: userId } });
     });
+
+    // Emit USER_DELETED into outbox - fire and forget (SUPER_ADMIN only)
+    const deleteIdempotencyKey = generateIdempotencyKey('USER_DELETED', 'user', userId, 0);
+    emitNotificationEvent({
+      eventType: 'USER_DELETED',
+      gate: 'SERVICE_GATE',
+      preferenceCategory: 'account',
+      schoolId: req.user.schoolId,
+      payload: {
+        eventId: deleteIdempotencyKey,
+        eventType: 'USER_DELETED',
+        gate: 'SERVICE_GATE',
+        preferenceCategory: 'account',
+        schoolId: req.user.schoolId,
+        entity: { type: 'user', id: userId },
+        actor: { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId },
+        metadata: {},
+        occurredAt: new Date().toISOString(),
+      },
+      idempotencyKey: deleteIdempotencyKey,
+    }).catch(err => console.error('[Outbox] Failed to emit USER_DELETED:', err.message));
 
     res.json({ message: 'User deleted successfully' });
   } catch (error) {

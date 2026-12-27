@@ -1,35 +1,50 @@
 import prisma from '../utils/db.js';
-import { notifySchoolByRoles } from '../services/notificationService.js';
+import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 
 const createNotice = async (req, res, next) => {
   try {
     const { title, content, targetRoles } = req.body;
     const schoolId = req.user.schoolId;
 
-    const notice = await prisma.notice.create({
-      data: {
-        title,
-        content,
-        targetRoles,
+    const roles = targetRoles.length > 0 ? targetRoles : ['STUDENT', 'TEACHER', 'ADMIN', 'ACCOUNTS'];
+    const idempotencyKey = generateIdempotencyKey('NOTICE_CREATED', 'notice', 'pending', 0);
+
+    const result = await prisma.$transaction(async (tx) => {
+      const notice = await tx.notice.create({
+        data: {
+          title,
+          content,
+          targetRoles,
+          schoolId,
+          createdBy: req.user.userId,
+        },
+      });
+
+      // Emit notification event into outbox (same transaction as business mutation)
+      await emitNotificationEvent({
+        eventType: 'NOTICE_CREATED',
+        gate: 'FEATURE_GATE',
+        preferenceCategory: 'notices',
         schoolId,
-        createdBy: req.user.userId
-      }
+        payload: {
+          eventId: idempotencyKey,
+          eventType: 'NOTICE_CREATED',
+          gate: 'FEATURE_GATE',
+          preferenceCategory: 'notices',
+          schoolId,
+          entity: { type: 'notice', id: notice.id },
+          actor: { userId: req.user.userId, role: req.user.role, schoolId },
+          metadata: { title, targetRoles: roles },
+          occurredAt: new Date().toISOString(),
+        },
+        idempotencyKey,
+        tx,
+      });
+
+      return { notice, idempotencyKey };
     });
 
-    res.status(201).json(notice);
-
-    // Fire-and-forget: Push notification to users matching target roles
-    const roles = targetRoles.length > 0 ? targetRoles : ['STUDENT', 'TEACHER', 'ADMIN', 'ACCOUNTS'];
-    notifySchoolByRoles(
-      schoolId,
-      roles,
-      {
-        title: '📢 New Notice Published',
-        body: 'A new notice has been published. Tap to read.',
-        category: 'notices',
-      },
-      { entityType: 'notice', entityId: notice.id }
-    ).catch(err => console.error('[Push] Notice notify failed:', err));
+    res.status(201).json(result.notice);
   } catch (error) {
     next(error);
   }
