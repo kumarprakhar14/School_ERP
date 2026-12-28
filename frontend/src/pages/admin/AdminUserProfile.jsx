@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { User, Phone, Mail, Edit2, Camera, Save, School, Shield, Briefcase, BookOpen, Layers, Star, KeyRound, AlertCircle } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import Badge from '../../components/ui/Badge';
 
 export default function AdminUserProfile() {
   const { id } = useParams();
@@ -247,11 +248,18 @@ export default function AdminUserProfile() {
               )}
             </div>
           ) : (
-            <div className="font-medium flex items-center justify-between">
-              <span>{value || 'Not provided'}</span>
+            <div className="font-medium flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="break-all">{value || 'Not provided'}</span>
+                {field === 'email' && user.email && (
+                  <Badge tone={user.emailVerifiedAt ? 'success' : 'warning'}>
+                    {user.emailVerifiedAt ? 'Verified' : 'Unverified'}
+                  </Badge>
+                )}
+              </div>
               <button 
                 onClick={() => setEditingField(field)}
-                className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all"
+                className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all shrink-0"
               >
                 <Edit2 className="w-4 h-4" />
               </button>

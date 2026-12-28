@@ -462,7 +462,15 @@ export default function AdminUserProfileScreen() {
               <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
                 <Mail size={17} color={theme.semantic.textSubtle} />
                 <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
-                  <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
+                  <View style={styles.valueRow}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
+                    {user.email ? (
+                      <Badge
+                        label={user.emailVerifiedAt ? 'Verified' : 'Unverified'}
+                        variant={user.emailVerifiedAt ? 'success' : 'warning'}
+                      />
+                    ) : null}
+                  </View>
                   {editingField === 'email' ? (
                     <Input
                       value={emailInput}

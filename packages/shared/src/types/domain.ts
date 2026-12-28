@@ -553,6 +553,53 @@ export interface TriggerPasswordResetResponse {
   resendCooldownSeconds: number;
 }
 
+export type EmailChangeStage = 'PENDING_OLD_OTP' | 'PENDING_NEW_OTP' | 'COMPLETED';
+
+export interface StartEmailChangePayload {
+  currentPassword: string;
+  newEmail: string;
+}
+
+export interface EmailChangeOtpStepResponse {
+  message: string;
+  requestId: string;
+  stage: EmailChangeStage;
+  otpTarget: 'old' | 'new';
+  oldEmailMasked: string | null;
+  newEmail: string;
+  issuedAt: string;
+  expiresAt: string;
+  expiresInMinutes: number;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export interface VerifyEmailChangeOtpPayload {
+  requestId: string;
+  otp: string;
+}
+
+export interface ResendEmailChangeOtpPayload {
+  requestId: string;
+}
+
+export interface CompleteEmailChangeResponse {
+  message: string;
+  email: string;
+  emailVerifiedAt: string;
+  revokeLinkSent: boolean;
+  user: Pick<AuthUser, 'id' | 'erpId' | 'name' | 'role' | 'email' | 'emailVerifiedAt' | 'phoneNo' | 'isPrimary'>;
+}
+
+export interface SendEmailVerificationResponse {
+  sent: boolean;
+  message: string;
+  email: string;
+  issuedAt: string;
+  expiresAt: string;
+  expiryHours: number;
+}
+
 // ---------------------------------------------------------------------------
 // Notifications, Search, Bugs & Imports
 // ---------------------------------------------------------------------------

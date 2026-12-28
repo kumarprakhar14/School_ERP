@@ -73,7 +73,7 @@ Read root `../AGENTS.md` and `../packages/shared/AGENTS.md` first. This guide do
 
 - **Root & Public:**
   - `app/_layout.tsx`: Holds native splash screen until `isInitialized` and Google Fonts (`Montserrat_600SemiBold`, `Plus Jakarta Sans`, `Inter`, `JetBrains Mono`) load, calls `fetchProfile()`, syncs `ThemeProvider` color, captures `Linking.useURL()` into `pendingRedirect`.
-  - `app/login.tsx`, `app/reset-password.tsx` (public, validates `?token=` immediately on mount), `app/user-guide.tsx` (`AsyncStorage` `userGuideTheme` + ToC modal).
+  - `app/login.tsx`, `app/reset-password.tsx`, `app/verify-email.tsx`, `app/revoke-email-change.tsx` (public link-validation screens), `app/user-guide.tsx` (`AsyncStorage` `userGuideTheme` + ToC modal).
 - **Protected Shell (`app/(app)/_layout.tsx`):** Redirects `!user` to `/login`; wraps `<Slot />` in `<AppShell>` + `<ErrorBoundary key={pathname}>`.
 - **Core & Document Screens:**
   - `index.tsx` (redirects `SUPER_ADMIN` to `/super-admin`, renders `AccountsDashboard` / `AdminDashboard` / `GeneralDashboard` / `FallbackDashboard`), `academics.tsx`, `assignments.tsx` (`expo-document-picker` + `Linking.openURL`), `attendance.tsx` (`STUDENT` shows `"Student Attendance View Coming Soon"`; Android `BackHandler` unsaved-changes confirm; calendar holiday banner), `fees.tsx` (*gotcha: `outstandingInvoices` and invoice delete checks filter the loaded `feeHistory` page in memory; fetches `limit: 100` students*), `notifications.tsx`, `profile.tsx`, `reports.tsx` (inline `"Access Denied"` for non-`ADMIN`/`ACCOUNTS`), `timetable.tsx`, `[...rest].tsx`, `invoices/[invoiceId].tsx`, `payments/[paymentId].tsx` (`expo-print` + `expo-sharing`).

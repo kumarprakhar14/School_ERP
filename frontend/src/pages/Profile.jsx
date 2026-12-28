@@ -22,6 +22,7 @@ export default function Profile() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isSendingVerify, setIsSendingVerify] = useState(false);
   
   // Local state for edits
   const [formData, setFormData] = useState({});
@@ -175,6 +176,18 @@ export default function Profile() {
     }
   };
 
+  const handleSendVerificationLink = async () => {
+    setIsSendingVerify(true);
+    try {
+      const res = await api.post('/users/me/email/send-verification', {});
+      toast.success(res.data?.message || 'Verification link sent to your email.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to send verification link');
+    } finally {
+      setIsSendingVerify(false);
+    }
+  };
+
   const renderField = (label, fieldKey, value, icon = null, isEditable = false, type = 'text') => {
     const isEditing = editingField === fieldKey;
 
@@ -211,19 +224,38 @@ export default function Profile() {
             </div>
           ) : (
             <div className="font-medium text-sm flex items-center justify-between gap-2">
-              <span className={fieldKey === 'erpId' ? 'font-mono' : ''}>
-                {fieldKey === 'password'
-                  ? '••••••••'
-                  : ((Object.prototype.hasOwnProperty.call(formData, fieldKey) ? formData[fieldKey] : value) || 'Not provided')}
-              </span>
+              <div className="min-w-0 flex flex-wrap items-center gap-2">
+                <span className={fieldKey === 'erpId' ? 'font-mono' : ''}>
+                  {fieldKey === 'password'
+                    ? '••••••••'
+                    : ((Object.prototype.hasOwnProperty.call(formData, fieldKey) ? formData[fieldKey] : value) || 'Not provided')}
+                </span>
+                {fieldKey === 'email' && user.email && (
+                  <Badge tone={user.emailVerifiedAt ? 'success' : 'warning'}>
+                    {user.emailVerifiedAt ? 'Verified' : 'Unverified'}
+                  </Badge>
+                )}
+              </div>
               {fieldKey === 'email' ? (
-                <button
-                  onClick={() => setShowEmailModal(true)}
-                  className="text-blue-700 hover:text-blue-800 p-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
-                  title="Update email via OTP"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {user.email && !user.emailVerifiedAt && (
+                    <button
+                      type="button"
+                      onClick={handleSendVerificationLink}
+                      disabled={isSendingVerify}
+                      className="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md cursor-pointer disabled:opacity-55"
+                    >
+                      {isSendingVerify ? 'Sending...' : 'Verify'}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setShowEmailModal(true)}
+                    className="text-blue-700 hover:text-blue-800 p-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
+                    title="Update email securely"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               ) : (
                 isEditable && isAdmin && (
                   <button 
@@ -445,6 +477,7 @@ export default function Profile() {
         isOpen={showEmailModal}
         onClose={() => setShowEmailModal(false)}
         currentEmail={user.email}
+        emailVerifiedAt={user.emailVerifiedAt}
         onSuccess={() => fetchProfile()}
       />
 

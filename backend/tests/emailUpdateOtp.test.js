@@ -15,7 +15,7 @@ import {
 import { renderEmailUpdateOtpMessage } from '../src/notifications/templates/index.js';
 import { formatDateTimeIST } from '../src/notifications/formatters.js';
 
-test('user.routes mounts self-service email OTP routes before /:userId without roleMiddleware restriction', () => {
+test('user.routes mounts secure self-service email change routes before /:userId without roleMiddleware restriction', () => {
   const routes = userRouter.stack
     .filter((layer) => layer.route)
     .map((layer) => ({
@@ -24,27 +24,26 @@ test('user.routes mounts self-service email OTP routes before /:userId without r
       handlerCount: layer.route.stack.length,
     }));
 
-  const reqOtpIdx = routes.findIndex((r) => r.path === '/me/email/request-otp' && r.methods.includes('post'));
-  const verifyOtpIdx = routes.findIndex((r) => r.path === '/me/email/verify-otp' && r.methods.includes('post'));
+  const expectedPaths = [
+    '/me/email/start',
+    '/me/email/verify-old-otp',
+    '/me/email/verify-new-otp',
+    '/me/email/resend-otp',
+    '/me/email/send-verification',
+  ];
   const getByIdIdx = routes.findIndex((r) => r.path === '/:userId' && r.methods.includes('get'));
-  const putByIdIdx = routes.findIndex((r) => r.path === '/:userId' && r.methods.includes('put'));
 
-  assert.notEqual(reqOtpIdx, -1, 'POST /me/email/request-otp route should be mounted');
-  assert.notEqual(verifyOtpIdx, -1, 'POST /me/email/verify-otp route should be mounted');
-  assert.ok(reqOtpIdx < getByIdIdx, '/me/email/request-otp must be registered before /:userId');
-  assert.ok(verifyOtpIdx < putByIdIdx, '/me/email/verify-otp must be registered before /:userId');
-
-  // Self-service routes must NOT invoke roleMiddleware (accessible to all authenticated roles)
-  const reqOtpLayer = userRouter.stack.find((l) => l.route?.path === '/me/email/request-otp');
-  const verifyOtpLayer = userRouter.stack.find((l) => l.route?.path === '/me/email/verify-otp');
-  assert.equal(
-    reqOtpLayer.route.stack.some((s) => s.handle?.toString().includes('Access forbidden')),
-    false
-  );
-  assert.equal(
-    verifyOtpLayer.route.stack.some((s) => s.handle?.toString().includes('Access forbidden')),
-    false
-  );
+  for (const routePath of expectedPaths) {
+    const idx = routes.findIndex((r) => r.path === routePath && r.methods.includes('post'));
+    assert.notEqual(idx, -1, `POST ${routePath} should be mounted`);
+    assert.ok(idx < getByIdIdx, `${routePath} must be registered before /:userId`);
+    const layer = userRouter.stack.find((l) => l.route?.path === routePath);
+    assert.equal(
+      layer.route.stack.some((s) => s.handle?.toString().includes('Access forbidden')),
+      false,
+      `${routePath} must be accessible to all authenticated roles`
+    );
+  }
 
   // Admin PUT /:userId must retain roleMiddleware
   const putByIdLayer = userRouter.stack.find((l) => l.route?.path === '/:userId' && l.route.methods.put);

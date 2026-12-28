@@ -66,6 +66,7 @@ export default function SuperAdminProfileScreen() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isSendingVerify, setIsSendingVerify] = useState(false);
 
   const authUserId = authUser?.id;
 
@@ -225,6 +226,21 @@ export default function SuperAdminProfileScreen() {
     }
   };
 
+  const handleSendVerificationLink = async () => {
+    setIsSendingVerify(true);
+    try {
+      const data = await apis.users.sendEmailVerification();
+      triggerToast(data.message || 'Verification link sent to your email.', 'success');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Failed to send verification link';
+      triggerToast(msg, 'error');
+    } finally {
+      setIsSendingVerify(false);
+    }
+  };
+
   if (loading || !profile) {
     return <DashboardSkeleton />;
   }
@@ -334,17 +350,34 @@ export default function SuperAdminProfileScreen() {
                   },
                 ]}
               >
-                <Text variant="caption" color={theme.semantic.textMuted}>
-                  Email
-                </Text>
+                <View style={styles.emailRow}>
+                  <Text variant="caption" color={theme.semantic.textMuted}>
+                    Email
+                  </Text>
+                  {profile.email ? (
+                    <Badge
+                      label={profile.emailVerifiedAt ? 'Verified' : 'Unverified'}
+                      variant={profile.emailVerifiedAt ? 'success' : 'warning'}
+                    />
+                  ) : null}
+                </View>
                 <View style={styles.emailRow}>
                   <Text variant="bodySmall" weight="semibold" style={{ flex: 1 }}>
                     {profile.email || 'Not provided'}
                   </Text>
+                  {profile.email && !profile.emailVerifiedAt ? (
+                    <Button
+                      title={isSendingVerify ? '...' : 'Verify'}
+                      size="sm"
+                      variant="soft"
+                      disabled={isSendingVerify}
+                      onPress={() => void handleSendVerificationLink()}
+                    />
+                  ) : null}
                   <Pressable
                     onPress={() => setShowEmailModal(true)}
                     hitSlop={8}
-                    accessibilityLabel="Update email via OTP"
+                    accessibilityLabel="Update email securely"
                   >
                     <Edit2 size={16} color={theme.blue[600]} />
                   </Pressable>
@@ -532,6 +565,7 @@ export default function SuperAdminProfileScreen() {
         visible={showEmailModal}
         onClose={() => setShowEmailModal(false)}
         currentEmail={profile.email}
+        emailVerifiedAt={profile.emailVerifiedAt}
         onSuccess={async () => {
           await Promise.all([loadUser(), fetchProfile().catch(() => {})]);
         }}

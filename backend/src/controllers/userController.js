@@ -6,6 +6,13 @@ import { profileDataSchema } from '../validators/userSchemas.js';
 import { NotFoundError, ForbiddenError, AppError } from '../errors/index.js';
 import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 import { requestEmailUpdateOtp, verifyEmailUpdateOtp } from '../services/emailOtpService.js';
+import {
+  startEmailChange,
+  verifyOldEmailOtp,
+  resendEmailChangeOtp,
+  verifyNewEmailOtp,
+  issueEmailVerificationLink,
+} from '../services/emailChangeService.js';
 import { requestUserPasswordReset, requestSelfPasswordReset } from '../services/passwordResetService.js';
 
 const validateSectionOwnership = async (db, schoolId, { sectionId, assignedSectionIds } = {}) => {
@@ -120,12 +127,13 @@ const createUser = async (req, res, next) => {
         ? await generateNextErpId(tx, null, null)
         : await generateNextErpId(tx, schoolId, schoolCode);
 
+      const normalizedEmail = email?.trim() ? String(email).trim().toLowerCase() : null;
       const userData = {
         erpId,
         passwordHash,
         role,
         name,
-        ...(email?.trim() ? { email: String(email).trim().toLowerCase() } : {}),
+        ...(normalizedEmail ? { email: normalizedEmail, emailVerifiedAt: null } : {}),
         ...(phoneNo?.trim() ? { phoneNo: String(phoneNo).trim() } : {}),
         schoolId: role === 'SUPER_ADMIN' ? null : schoolId
       };
@@ -182,6 +190,16 @@ const createUser = async (req, res, next) => {
       idempotencyKey: createIdempotencyKey,
     }).catch(err => console.error('[Outbox] Failed to emit USER_CREATED:', err.message));
 
+    const createdEmail = email?.trim() ? String(email).trim().toLowerCase() : null;
+    if (createdEmail) {
+      issueEmailVerificationLink({
+        userId: user.id,
+        email: createdEmail,
+        updatedByAdmin: true,
+        enforceCooldown: false,
+      }).catch((err) => console.error('[EmailVerify] Failed to send initial verification link:', err.message));
+    }
+
     res.status(201).json({ message: 'User created successfully', user });
   } catch (error) {
     next(error);
@@ -226,7 +244,7 @@ const getUsers = async (req, res, next) => {
             isArchived: true,
             isPrimary: true,
             profilePicUrl: true,
-            email: true, phoneNo: true,
+            email: true, emailVerifiedAt: true, phoneNo: true,
             studentProfile: { include: { section: { include: { class: true } } } },
             teacherProfile: { include: { teacherAssignments: { include: { section: { include: { class: true } } } } } }
           },
@@ -254,7 +272,7 @@ const getUsers = async (req, res, next) => {
         isArchived: true,
         isPrimary: true,
         profilePicUrl: true,
-        email: true, phoneNo: true,
+        email: true, emailVerifiedAt: true, phoneNo: true,
         studentProfile: { include: { section: { include: { class: true } } } },
         teacherProfile: { include: { teacherAssignments: { include: { section: { include: { class: true } } } } } }
       },
@@ -401,7 +419,18 @@ const updateUser = async (req, res, next) => {
       if (name !== undefined) data.name = name;
       if (trimmedErpId !== undefined) data.erpId = trimmedErpId;
       if (role !== undefined) data.role = role;
-      if (email !== undefined) data.email = email?.trim() ? String(email).trim().toLowerCase() : null;
+      let emailChanged = false;
+      let nextNormalizedEmail = null;
+      if (email !== undefined) {
+        nextNormalizedEmail = email?.trim() ? String(email).trim().toLowerCase() : null;
+        const prevNormalizedEmail = targetUser.email ? String(targetUser.email).trim().toLowerCase() : null;
+        data.email = nextNormalizedEmail;
+        if (nextNormalizedEmail !== prevNormalizedEmail) {
+          emailChanged = true;
+          // Any email set/updated by an admin stays unverified until the user confirms it
+          data.emailVerifiedAt = null;
+        }
+      }
       if (phoneNo !== undefined) data.phoneNo = phoneNo?.trim() ? String(phoneNo).trim() : null;
       if (profilePicUrl !== undefined) data.profilePicUrl = profilePicUrl;
       if (passwordHash) data.passwordHash = passwordHash;
@@ -486,12 +515,21 @@ const updateUser = async (req, res, next) => {
         }
       }
 
-      return { user: updatedUser, roleChanged, effectiveRole, targetSchoolId, transferPrimary };
+      return { user: updatedUser, roleChanged, effectiveRole, targetSchoolId, transferPrimary, emailChanged, nextNormalizedEmail };
     });
 
     // Emit user lifecycle events into outbox (after transaction commits) - fire and forget
-    const { user: updatedUserResult, roleChanged, effectiveRole, targetSchoolId, transferPrimary } = user;
+    const { user: updatedUserResult, roleChanged, effectiveRole, targetSchoolId, transferPrimary, emailChanged, nextNormalizedEmail } = user;
     const actor = { userId: req.user.userId, role: req.user.role, schoolId: req.user.schoolId };
+
+    if (emailChanged && nextNormalizedEmail) {
+      issueEmailVerificationLink({
+        userId,
+        email: nextNormalizedEmail,
+        updatedByAdmin: true,
+        enforceCooldown: false,
+      }).catch((err) => console.error('[EmailVerify] Failed to send verification link after admin update:', err.message));
+    }
 
     if (roleChanged) {
       const roleChangeIdempotencyKey = generateIdempotencyKey('ROLE_CHANGED', 'user', userId, Date.now());
@@ -777,6 +815,9 @@ const deleteUser = async (req, res, next) => {
       await tx.feeInvoice.deleteMany({ where: { studentId: userId } });
       await tx.bugReport.deleteMany({ where: { reportedById: userId } });
       await tx.emailVerificationOtp.deleteMany({ where: { userId } });
+      await tx.emailChangeRequest.deleteMany({ where: { userId } });
+      await tx.emailChangeRevokeToken.deleteMany({ where: { userId } });
+      await tx.emailVerificationToken.deleteMany({ where: { userId } });
       await tx.passwordResetToken.deleteMany({ where: { userId } });
       await tx.studentProfile.deleteMany({ where: { userId } });
 
@@ -834,7 +875,7 @@ const getUser = async (req, res, next) => {
         ...(req.user.role !== 'SUPER_ADMIN' && { schoolId: req.user.schoolId })
       },
       select: {
-        id: true, erpId: true, name: true, role: true, profilePicUrl: true, email: true, phoneNo: true,
+        id: true, erpId: true, name: true, role: true, profilePicUrl: true, email: true, emailVerifiedAt: true, phoneNo: true,
         isActive: true, isArchived: true, isPrimary: true, createdAt: true, updatedAt: true,
         school: { select: { name: true, code: true } },
         studentProfile: { include: { section: { include: { class: true } } } },
@@ -900,4 +941,92 @@ const triggerSelfPasswordReset = async (req, res, next) => {
   }
 };
 
-export { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset, triggerSelfPasswordReset };
+const startSelfEmailChange = async (req, res, next) => {
+  try {
+    const result = await startEmailChange({
+      userId: req.user.userId,
+      currentPassword: req.body.currentPassword,
+      newEmail: req.body.newEmail,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const verifySelfOldEmailOtp = async (req, res, next) => {
+  try {
+    const result = await verifyOldEmailOtp({
+      userId: req.user.userId,
+      requestId: req.body.requestId,
+      otp: req.body.otp,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resendSelfEmailChangeOtp = async (req, res, next) => {
+  try {
+    const result = await resendEmailChangeOtp({
+      userId: req.user.userId,
+      requestId: req.body.requestId,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const verifySelfNewEmailOtp = async (req, res, next) => {
+  try {
+    const result = await verifyNewEmailOtp({
+      userId: req.user.userId,
+      requestId: req.body.requestId,
+      otp: req.body.otp,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const sendSelfEmailVerification = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { email: true },
+    });
+    const result = await issueEmailVerificationLink({
+      userId: req.user.userId,
+      email: user?.email,
+      updatedByAdmin: false,
+      enforceCooldown: true,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export {
+  createUser,
+  getUsers,
+  getUser,
+  updateUser,
+  disableUser,
+  enableUser,
+  archiveUser,
+  restoreUser,
+  deleteUser,
+  requestSelfEmailOtp,
+  verifySelfEmailOtp,
+  startSelfEmailChange,
+  verifySelfOldEmailOtp,
+  resendSelfEmailChangeOtp,
+  verifySelfNewEmailOtp,
+  sendSelfEmailVerification,
+  triggerPasswordReset,
+  triggerSelfPasswordReset,
+};
