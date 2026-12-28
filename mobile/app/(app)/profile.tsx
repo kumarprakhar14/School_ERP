@@ -38,6 +38,7 @@ import {
   Input,
   Text,
 } from '@/components/primitives';
+import { EmailUpdateModal } from '@/components/modals/EmailUpdateModal';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
@@ -73,19 +74,18 @@ export default function ProfileScreen() {
   const isAdmin = user?.role === 'ADMIN';
 
   const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const [emailDraft, setEmailDraft] = useState<string | null>(null);
   const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [passwordInput, setPasswordInput] = useState('');
-  const [editingField, setEditingField] = useState<'name' | 'email' | 'phoneNo' | 'password' | null>(null);
+  const [editingField, setEditingField] = useState<'name' | 'phoneNo' | 'password' | null>(null);
   const [picOverride, setPicOverride] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [showImageModal, setShowImageModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
 
   const nameInput = nameDraft ?? (user?.name || '');
-  const emailInput = emailDraft ?? (user?.email || '');
   const phoneInput = phoneDraft ?? (user?.phoneNo || '');
   const previewPicUrl = picOverride ?? user?.profilePicUrl ?? null;
 
@@ -144,19 +144,13 @@ export default function ProfileScreen() {
 
   const handleUpdateProfile = async () => {
     if (!user || !isAdmin) return;
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
-    if (emailInput.trim() && !emailRegex.test(emailInput.trim())) {
-      triggerToast('Invalid email address', 'error');
-      return;
-    }
     if (phoneInput.trim() && !phoneRegex.test(phoneInput.trim())) {
       triggerToast('Invalid phone number', 'error');
       return;
     }
     const payload: UpdateUserPayload = {};
     if (nameInput.trim() !== user.name) payload.name = nameInput.trim();
-    if (emailInput.trim() !== (user.email || '')) payload.email = emailInput.trim() || null;
     if (phoneInput.trim() !== (user.phoneNo || '')) payload.phoneNo = phoneInput.trim() || null;
     if (passwordInput.trim()) payload.password = passwordInput.trim();
 
@@ -173,7 +167,6 @@ export default function ProfileScreen() {
       setEditingField(null);
       await fetchProfile();
       setNameDraft(null);
-      setEmailDraft(null);
       setPhoneDraft(null);
     } catch (err: unknown) {
       const msg =
@@ -329,7 +322,8 @@ export default function ProfileScreen() {
                   color={theme.colors.amber[800]}
                   style={{ flex: 1, marginLeft: theme.spacing[2] }}
                 >
-                  Please contact your school administrator to update your profile details.
+                  You can update your email address below via OTP verification. Contact your school
+                  administrator for other profile changes.
                 </Text>
               </View>
             ) : null}
@@ -420,33 +414,23 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {/* Editable Email */}
+              {/* Editable Email (OTP-verified for all users) */}
               <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
                 <Mail size={18} color={theme.semantic.textSubtle} />
                 <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
                   <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
-                  {editingField === 'email' && isAdmin ? (
-                    <Input
-                      value={emailInput}
-                      onChangeText={setEmailDraft}
-                      onBlur={() => setEditingField(null)}
-                      autoFocus
-                      keyboardType="email-address"
-                      placeholder="Enter email"
-                      containerStyle={{ marginTop: theme.spacing[1] }}
-                    />
-                  ) : (
-                    <View style={styles.valueRow}>
-                      <Text variant="bodySmall" weight="semibold">
-                        {emailInput || 'Not provided'}
-                      </Text>
-                      {isAdmin ? (
-                        <Pressable onPress={() => setEditingField('email')} hitSlop={8}>
-                          <Edit2 size={15} color={theme.blue[600]} />
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  )}
+                  <View style={styles.valueRow}>
+                    <Text variant="bodySmall" weight="semibold" style={{ flex: 1 }}>
+                      {user.email || 'Not provided'}
+                    </Text>
+                    <Pressable
+                      onPress={() => setShowEmailModal(true)}
+                      hitSlop={8}
+                      accessibilityLabel="Update email via OTP"
+                    >
+                      <Edit2 size={15} color={theme.blue[600]} />
+                    </Pressable>
+                  </View>
                 </View>
               </View>
 
@@ -665,6 +649,13 @@ export default function ProfileScreen() {
         isLoading={isSubmitting}
         onConfirm={handleDeleteAccount}
         onCancel={() => setShowDeleteConfirm(false)}
+      />
+
+      <EmailUpdateModal
+        visible={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
+        currentEmail={user.email}
+        onSuccess={() => fetchProfile()}
       />
     </KeyboardAvoidingView>
   );

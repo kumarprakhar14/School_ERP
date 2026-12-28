@@ -38,6 +38,11 @@ export function formatINR(paise) {
   }).format(rupees);
 }
 
+const MONTHS_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
 /**
  * Format a Date or ISO string to IST date string (DD MMM YYYY).
  */
@@ -45,12 +50,31 @@ export function formatDateIST(dateInput) {
   if (!dateInput) return '';
   const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
   if (isNaN(d.getTime())) return '';
-  // IST is UTC+5:30
   const istOffsetMs = 5 * 60 * 60 * 1000 + 30 * 60 * 1000;
   const istTime = new Date(d.getTime() + istOffsetMs);
-  return istTime.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const day = String(istTime.getUTCDate()).padStart(2, '0');
+  const month = MONTHS_SHORT[istTime.getUTCMonth()];
+  const year = istTime.getUTCFullYear();
+  return `${day} ${month} ${year}`;
+}
+
+/**
+ * Deterministic IST date + time formatter with seconds and timezone label
+ * e.g. "29 Dec 2026, 12:47:01 AM IST (UTC+05:30)".
+ */
+export function formatDateTimeIST(dateInput) {
+  if (!dateInput) return '';
+  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  if (isNaN(d.getTime())) return '';
+  const istOffsetMs = 5 * 60 * 60 * 1000 + 30 * 60 * 1000;
+  const istTime = new Date(d.getTime() + istOffsetMs);
+  const day = String(istTime.getUTCDate()).padStart(2, '0');
+  const month = MONTHS_SHORT[istTime.getUTCMonth()];
+  const year = istTime.getUTCFullYear();
+  const h24 = istTime.getUTCHours();
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = String(h24 % 12 || 12).padStart(2, '0');
+  const min = String(istTime.getUTCMinutes()).padStart(2, '0');
+  const sec = String(istTime.getUTCSeconds()).padStart(2, '0');
+  return `${day} ${month} ${year}, ${h12}:${min}:${sec} ${period} IST (UTC+05:30)`;
 }

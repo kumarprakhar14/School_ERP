@@ -111,4 +111,4 @@ Click on any assignment to see a list of all student submissions. You can see wh
 | Assignments | View, create, view submissions | Cannot submit as a teacher; cannot edit/delete after posting |
 | Fees & Reports | Not accessible | Restricted to Admin and Accounts roles |
 | Admin modules (/admin/*) | Not accessible | "Access Denied" |
-| Profile | Read-only | Contact your school Admin to update profile details |
+| Profile | Self-service Email OTP | You can update your own email via OTP verification; contact your school Admin for other profile changes |

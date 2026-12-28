@@ -7,6 +7,7 @@ import { resolveRecipientEmail } from '../formatters.js';
 import {
   resolveEmailTemplate,
   mapTemplateVariables,
+  renderEmailUpdateOtpMessage,
   layoutHtml,
   layoutText,
   escapeHtml,
@@ -152,6 +153,19 @@ export function renderEmailMessage(eventType, templateVars) {
  * @returns {Promise<Object>} { providerMessageId, providerStatus, error }
  */
 export async function sendEmail({ to, subject, html, text, idempotencyKey, replyTo }) {
+  if (!config.resend.apiKey) {
+    return {
+      providerMessageId: null,
+      providerStatus: 'failed',
+      error: {
+        code: 'RESEND_NOT_CONFIGURED',
+        message: 'Email service is not configured',
+        retryable: false,
+        statusCode: 503,
+      },
+    };
+  }
+
   try {
     const resendClient = await getResend();
     // Resend idempotency is a per-request option (2nd argument), NOT an
@@ -176,6 +190,41 @@ export async function sendEmail({ to, subject, html, text, idempotencyKey, reply
       error: normalizeResendError(err),
     };
   }
+}
+
+/**
+ * Send a transactional OTP email for self-service email verification.
+ */
+export async function sendEmailUpdateOtpEmail({
+  to,
+  recipientName,
+  otp,
+  issuedAt,
+  expiresAt,
+  expiryMinutes,
+  schoolName,
+  brandColor,
+  otpRecordId,
+}) {
+  const rendered = renderEmailUpdateOtpMessage({
+    recipientName,
+    newEmail: to,
+    otp,
+    issuedAt,
+    expiresAt,
+    expiryMinutes,
+    schoolName,
+    brandColor,
+  });
+
+  return sendEmail({
+    to,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    idempotencyKey: `email_otp_${otpRecordId}`,
+    replyTo: REPLY_TO,
+  });
 }
 
 /**

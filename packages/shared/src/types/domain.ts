@@ -517,6 +517,32 @@ export interface UpdateUserPayload {
   profilePic?: UploadFileInput | null;
 }
 
+export interface RequestEmailOtpPayload {
+  email: string;
+}
+
+export interface RequestEmailOtpResponse {
+  message: string;
+  email: string;
+  issuedAt: string;
+  expiresAt: string;
+  expiresInMinutes: number;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export interface VerifyEmailOtpPayload {
+  otp: string;
+  email?: string;
+}
+
+export interface VerifyEmailOtpResponse {
+  message: string;
+  email: string;
+  verifiedAt: string;
+  user: Pick<AuthUser, 'id' | 'erpId' | 'name' | 'role' | 'email' | 'phoneNo' | 'isPrimary'>;
+}
+
 // ---------------------------------------------------------------------------
 // Notifications, Search, Bugs & Imports
 // ---------------------------------------------------------------------------

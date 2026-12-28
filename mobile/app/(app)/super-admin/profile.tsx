@@ -17,6 +17,7 @@ import {
 } from '@schoolchakra/shared';
 import {
   Camera,
+  Edit2,
   Save,
   Shield,
   Star,
@@ -32,6 +33,7 @@ import {
   Input,
   Text,
 } from '@/components/primitives';
+import { EmailUpdateModal } from '@/components/modals/EmailUpdateModal';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
@@ -53,7 +55,6 @@ export default function SuperAdminProfileScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [phoneNo, setPhoneNo] = useState('');
   const [erpId, setErpId] = useState('');
   const [password, setPassword] = useState('');
@@ -61,6 +62,7 @@ export default function SuperAdminProfileScreen() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showZoom, setShowZoom] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
 
   const authUserId = authUser?.id;
 
@@ -70,7 +72,6 @@ export default function SuperAdminProfileScreen() {
       const data = await apis.users.getById(authUserId);
       setProfile(data);
       setName(data.name || '');
-      setEmail(data.email || '');
       setPhoneNo(data.phoneNo || '');
       setErpId(data.erpId || '');
       setPassword('');
@@ -94,7 +95,6 @@ export default function SuperAdminProfileScreen() {
         if (!active) return;
         setProfile(data);
         setName(data.name || '');
-        setEmail(data.email || '');
         setPhoneNo(data.phoneNo || '');
         setErpId(data.erpId || '');
         setPassword('');
@@ -144,12 +144,7 @@ export default function SuperAdminProfileScreen() {
       triggerToast('Name and ERP ID are required', 'error');
       return;
     }
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const phoneRegex = /^\+?[\d\s\-\(\)]{7,20}$/;
-    if (email.trim() && !emailRegex.test(email.trim())) {
-      triggerToast('Invalid email address', 'error');
-      return;
-    }
     if (phoneNo.trim() && !phoneRegex.test(phoneNo.trim())) {
       triggerToast('Invalid phone number', 'error');
       return;
@@ -159,7 +154,6 @@ export default function SuperAdminProfileScreen() {
       await apis.users.update(authUser.id, {
         name: name.trim(),
         erpId: erpId.trim(),
-        email: email.trim() || null,
         phoneNo: phoneNo.trim() || null,
         ...(password.trim() ? { password } : {}),
         ...(profilePic ? { profilePic } : {}),
@@ -296,13 +290,31 @@ export default function SuperAdminProfileScreen() {
                 EDITABLE PROFILE DETAILS
               </Text>
               <Input label="Full Name" required value={name} onChangeText={setName} />
-              <Input
-                label="Email"
-                placeholder="Email address"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
-              />
+              <View
+                style={[
+                  styles.emailBox,
+                  {
+                    backgroundColor: theme.semantic.surfaceSubtle,
+                    borderColor: theme.semantic.border,
+                  },
+                ]}
+              >
+                <Text variant="caption" color={theme.semantic.textMuted}>
+                  Email
+                </Text>
+                <View style={styles.emailRow}>
+                  <Text variant="bodySmall" weight="semibold" style={{ flex: 1 }}>
+                    {profile.email || 'Not provided'}
+                  </Text>
+                  <Pressable
+                    onPress={() => setShowEmailModal(true)}
+                    hitSlop={8}
+                    accessibilityLabel="Update email via OTP"
+                  >
+                    <Edit2 size={16} color={theme.blue[600]} />
+                  </Pressable>
+                </View>
+              </View>
               <Input
                 label="Phone No."
                 placeholder="Phone number"
@@ -448,6 +460,15 @@ export default function SuperAdminProfileScreen() {
           ) : null}
         </View>
       </RNModal>
+
+      <EmailUpdateModal
+        visible={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
+        currentEmail={profile.email}
+        onSuccess={async () => {
+          await Promise.all([loadUser(), fetchProfile().catch(() => {})]);
+        }}
+      />
     </View>
   );
 }
@@ -539,6 +560,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing[2],
+  },
+  emailBox: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing[3.5],
+    paddingVertical: spacing[3],
+  },
+  emailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+    marginTop: spacing[0.5],
   },
   dangerBox: {
     marginTop: spacing[5],

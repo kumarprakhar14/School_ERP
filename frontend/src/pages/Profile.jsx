@@ -6,6 +6,7 @@ import api from '../lib/api';
 import { toast } from 'sonner';
 import { User, Phone, Mail, AlertCircle, School, Shield, Briefcase, BookOpen, Layers, Edit2, Save, Trash2, Camera, Star } from 'lucide-react';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import EmailUpdateModal from '../components/modals/EmailUpdateModal';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import { DashboardSkeleton } from '../components/ui/Skeleton';
@@ -18,6 +19,7 @@ export default function Profile() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   
   // Local state for edits
   const [formData, setFormData] = useState({});
@@ -101,7 +103,6 @@ export default function Profile() {
     try {
       const payload = {};
       if ((formData.name ?? '') !== (user.name ?? '')) payload.name = formData.name;
-      if ((formData.email ?? '') !== (user.email ?? '')) payload.email = formData.email;
       if ((formData.phoneNo ?? '') !== (user.phoneNo ?? '')) payload.phoneNo = formData.phoneNo;
       if (formData.password) payload.password = formData.password;
 
@@ -180,14 +181,24 @@ export default function Profile() {
                   ? '••••••••'
                   : ((Object.prototype.hasOwnProperty.call(formData, fieldKey) ? formData[fieldKey] : value) || 'Not provided')}
               </span>
-              {isEditable && isAdmin && (
-                <button 
-                  onClick={() => setEditingField(fieldKey)}
+              {fieldKey === 'email' ? (
+                <button
+                  onClick={() => setShowEmailModal(true)}
                   className="text-blue-700 hover:text-blue-800 p-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
-                  title="Edit"
+                  title="Update email via OTP"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
+              ) : (
+                isEditable && isAdmin && (
+                  <button 
+                    onClick={() => setEditingField(fieldKey)}
+                    className="text-blue-700 hover:text-blue-800 p-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                )
               )}
             </div>
           )}
@@ -234,7 +245,7 @@ export default function Profile() {
             {!isAdmin ? (
               <div className="inline-flex items-center px-3 py-2 bg-amber-50 text-amber-900 rounded-xl border border-amber-200 text-xs font-medium">
                 <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0 text-amber-700" />
-                <span>Please contact your school administrator to update your profile details.</span>
+                <span>You can update your email address below via OTP verification. Contact your school administrator for other profile changes.</span>
               </div>
             ) : (
               user.isPrimary && (
@@ -359,6 +370,13 @@ export default function Profile() {
         message="Are you absolutely sure you want to permanently delete your admin account? You will be logged out immediately."
         confirmText="Yes, delete my account"
         isDestructive={true}
+      />
+
+      <EmailUpdateModal
+        isOpen={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
+        currentEmail={user.email}
+        onSuccess={() => fetchProfile()}
       />
 
       {showImageModal && previewPicUrl && createPortal(
