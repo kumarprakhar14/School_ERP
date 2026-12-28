@@ -2,9 +2,11 @@ import axios from 'axios';
 
 import { toast } from 'sonner';
 
-const API_URL = import.meta.env.MODE === 'production' 
-  ? 'https://api.kumarprakhar.online/api' 
-  : 'http://localhost:5000/api';
+// const API_URL = import.meta.env.MODE === 'production' 
+//   ? import.meta.env.VITE_API_BASE_URL
+//   : 'http://localhost:5000/api';
+
+API_KEY = import.meta.env.VITE_API_BASE_URL
 
 const api = axios.create({
   baseURL: API_URL,
