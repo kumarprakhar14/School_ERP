@@ -3,6 +3,8 @@ import type {
   AuthUser,
   ConfirmPasswordResetPayload,
   ConfirmPasswordResetResponse,
+  ForgotPasswordPayload,
+  ForgotPasswordResponse,
   LoginPayload,
   LoginResponse,
   MeResponse,
@@ -68,6 +70,10 @@ export function createAuthAndUserApis(api: AxiosInstance) {
         const res = await api.post<ConfirmPasswordResetResponse>('/auth/reset-password', payload);
         return res.data;
       },
+      forgotPassword: async (payload: ForgotPasswordPayload): Promise<ForgotPasswordResponse> => {
+        const res = await api.post<ForgotPasswordResponse>('/auth/forgot-password', payload);
+        return res.data;
+      },
     },
 
     users: {
@@ -126,6 +132,10 @@ export function createAuthAndUserApis(api: AxiosInstance) {
       },
       triggerPasswordReset: async (userId: string): Promise<TriggerPasswordResetResponse> => {
         const res = await api.post<TriggerPasswordResetResponse>(`/users/${userId}/reset-password`, {});
+        return res.data;
+      },
+      triggerSelfPasswordReset: async (): Promise<TriggerPasswordResetResponse> => {
+        const res = await api.post<TriggerPasswordResetResponse>('/users/me/password-reset', {});
         return res.data;
       },
     },

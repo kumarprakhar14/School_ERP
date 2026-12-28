@@ -25,6 +25,7 @@ import Svg, {
 } from 'react-native-svg';
 import { AlertCircle, BookOpen, LogIn } from 'lucide-react-native';
 import { Wordmark } from '@/components/Wordmark';
+import { ForgotPasswordModal } from '@/components/modals/ForgotPasswordModal';
 import { Button, Input, Text } from '@/components/primitives';
 import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
@@ -44,6 +45,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [fieldWarnings, setFieldWarnings] = useState({ erpId: false, password: false });
+  const [showForgotModal, setShowForgotModal] = useState(false);
 
   const erpInputRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -326,7 +328,25 @@ export default function LoginScreen() {
                 </View>
 
                 <View>
-                  <Text style={heroLabelStyle}>Password</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: theme.spacing[1] }}>
+                    <Text style={{ ...heroLabelStyle, marginBottom: 0 }}>Password</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Forgot password"
+                      onPress={() => setShowForgotModal(true)}
+                      hitSlop={8}
+                    >
+                      <Text
+                        style={{
+                          fontSize: theme.typography.sizes.heroLabel,
+                          fontWeight: theme.typography.weights.semibold,
+                          color: authColors.link,
+                        }}
+                      >
+                        Forgot password?
+                      </Text>
+                    </Pressable>
+                  </View>
                   <Input
                     inputRef={passwordRef}
                     value={password}
@@ -392,6 +412,12 @@ export default function LoginScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <ForgotPasswordModal
+        visible={showForgotModal}
+        onClose={() => setShowForgotModal(false)}
+        initialErpId={erpId}
+      />
     </LinearGradient>
   );
 }

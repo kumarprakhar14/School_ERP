@@ -19,6 +19,7 @@ import {
   Briefcase,
   Camera,
   Edit2,
+  KeyRound,
   Layers,
   Mail,
   Phone,
@@ -84,6 +85,8 @@ export default function ProfileScreen() {
   const [showImageModal, setShowImageModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const nameInput = nameDraft ?? (user?.name || '');
   const phoneInput = phoneDraft ?? (user?.phoneNo || '');
@@ -195,6 +198,39 @@ export default function ProfileScreen() {
       setShowDeleteConfirm(false);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const hasSavedEmail = Boolean(user?.email && user.email.trim());
+
+  const handleResetPasswordPress = () => {
+    if (!hasSavedEmail) {
+      triggerToast(
+        'No email address is set for your account. Please update your email first and then come back to reset your password.',
+        'info'
+      );
+      return;
+    }
+    setShowResetConfirm(true);
+  };
+
+  const handleConfirmResetPassword = async () => {
+    if (!user) return;
+    setIsResettingPassword(true);
+    try {
+      const data = await apis.users.triggerSelfPasswordReset();
+      triggerToast(`${data.message} (${data.email})`, 'success');
+      setShowResetConfirm(false);
+    } catch (err: unknown) {
+      const resp = (err as { response?: { data?: { code?: string; message?: string } } })?.response
+        ?.data;
+      triggerToast(
+        resp?.message || 'Failed to send password reset link',
+        resp?.code === 'EMAIL_NOT_SET' ? 'info' : 'error'
+      );
+      setShowResetConfirm(false);
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -322,8 +358,8 @@ export default function ProfileScreen() {
                   color={theme.colors.amber[800]}
                   style={{ flex: 1, marginLeft: theme.spacing[2] }}
                 >
-                  You can update your email address below via OTP verification. Contact your school
-                  administrator for other profile changes.
+                  You can update your email address or request a password reset link below. Contact
+                  your school administrator for other profile changes.
                 </Text>
               </View>
             ) : null}
@@ -570,6 +606,58 @@ export default function ProfileScreen() {
               </View>
             ) : null}
 
+            {/* Self-service Password Reset (all roles) */}
+            <View style={[styles.saveFooter, { borderTopColor: theme.semantic.borderSubtle, gap: theme.spacing[2.5] }]}>
+              <Text variant="overline" color={theme.semantic.textMuted}>
+                Password Reset
+              </Text>
+              <View
+                style={[
+                  styles.detailRow,
+                  {
+                    backgroundColor: theme.semantic.surfaceSubtle,
+                    borderColor: theme.semantic.border,
+                    flexDirection: 'column',
+                    alignItems: 'stretch',
+                    gap: theme.spacing[3],
+                  },
+                ]}
+              >
+                <View>
+                  <Text variant="bodySmall" weight="semibold">
+                    Send Password Reset Link
+                  </Text>
+                  {hasSavedEmail ? (
+                    <Text
+                      variant="caption"
+                      color={theme.semantic.textMuted}
+                      style={{ marginTop: theme.spacing[1] }}
+                    >
+                      Sends a secure, single-use reset link (valid for 30 minutes) to {user.email}.
+                    </Text>
+                  ) : (
+                    <Text
+                      variant="caption"
+                      color={theme.colors.amber[800]}
+                      style={{ marginTop: theme.spacing[1] }}
+                    >
+                      No email address is set for your account. Please update your email first,
+                      then come back to reset your password.
+                    </Text>
+                  )}
+                </View>
+                <Button
+                  title={isResettingPassword ? 'Sending...' : 'Reset Password'}
+                  variant="soft"
+                  loading={isResettingPassword}
+                  disabled={isResettingPassword}
+                  onPress={handleResetPasswordPress}
+                  leftIcon={<KeyRound size={15} color={theme.blue[800]} />}
+                  fullWidth
+                />
+              </View>
+            </View>
+
             {/* Danger Zone (Non-primary Admin only) */}
             {isAdmin && !user.isPrimary ? (
               <View style={[styles.dangerWrap, { borderTopColor: theme.colors.red[100] }]}>
@@ -656,6 +744,17 @@ export default function ProfileScreen() {
         onClose={() => setShowEmailModal(false)}
         currentEmail={user.email}
         onSuccess={() => fetchProfile()}
+      />
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Send Password Reset Link"
+        message={`A secure, single-use password reset link will be sent to ${user.email}. The link will expire after 30 minutes.`}
+        confirmText="Send Reset Link"
+        cancelText="Cancel"
+        isLoading={isResettingPassword}
+        onConfirm={() => void handleConfirmResetPassword()}
+        onCancel={() => setShowResetConfirm(false)}
       />
     </KeyboardAvoidingView>
   );

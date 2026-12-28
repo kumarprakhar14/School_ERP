@@ -6,7 +6,7 @@ import { profileDataSchema } from '../validators/userSchemas.js';
 import { NotFoundError, ForbiddenError, AppError } from '../errors/index.js';
 import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 import { requestEmailUpdateOtp, verifyEmailUpdateOtp } from '../services/emailOtpService.js';
-import { requestUserPasswordReset } from '../services/passwordResetService.js';
+import { requestUserPasswordReset, requestSelfPasswordReset } from '../services/passwordResetService.js';
 
 const validateSectionOwnership = async (db, schoolId, { sectionId, assignedSectionIds } = {}) => {
   if (sectionId) {
@@ -889,4 +889,15 @@ const triggerPasswordReset = async (req, res, next) => {
   }
 };
 
-export { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset };
+const triggerSelfPasswordReset = async (req, res, next) => {
+  try {
+    const result = await requestSelfPasswordReset({
+      actorUser: req.user,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset, triggerSelfPasswordReset };

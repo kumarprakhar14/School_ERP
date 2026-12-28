@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 import rateLimit from 'express-rate-limit';
-import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset } from '../controllers/userController.js';
+import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset, triggerSelfPasswordReset } from '../controllers/userController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
@@ -57,9 +57,10 @@ const enforceUserQuota = (req, res, next) => {
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-// Self-service email update (available to all authenticated roles)
+// Self-service email update & password reset (available to all authenticated roles)
 router.post('/me/email/request-otp', emailOtpRequestLimiter, validate({ body: requestEmailOtpSchema }), requestSelfEmailOtp);
 router.post('/me/email/verify-otp', emailOtpVerifyLimiter, validate({ body: verifyEmailOtpSchema }), verifySelfEmailOtp);
+router.post('/me/password-reset', passwordResetTriggerLimiter, validate({ body: triggerPasswordResetSchema }), triggerSelfPasswordReset);
 
 router.get('/', roleMiddleware(['ADMIN', 'ACCOUNTS', 'TEACHER', 'SUPER_ADMIN']), validate({ query: paginatedSearchQuerySchema }), getUsers);
 router.get('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), getUser);

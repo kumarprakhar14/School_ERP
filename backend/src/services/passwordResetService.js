@@ -109,46 +109,40 @@ function assertResetRecordUsable(record, now) {
   }
 }
 
+const TARGET_USER_SELECT = {
+  id: true,
+  name: true,
+  erpId: true,
+  email: true,
+  role: true,
+  schoolId: true,
+  isPrimary: true,
+  isActive: true,
+  isArchived: true,
+  school: {
+    select: {
+      name: true,
+      isArchived: true,
+      settings: { select: { themeColor: true } },
+    },
+  },
+};
+
 /**
- * Trigger a password reset email containing a single-use reset link for a target user.
- * Never accepts or sets a password directly.
+ * Shared internal helper that enforces archived/email/cooldown checks,
+ * creates a single hashed PasswordResetToken row (invalidating prior unused ones),
+ * emails the single-use reset link, and rolls back if sending fails.
  */
-export async function requestUserPasswordReset({
-  actorUser,
-  targetUserId,
+async function issuePasswordResetForUser({
+  targetUser,
+  requestedBy,
+  actorName,
+  actorRole,
+  missingEmailMessage,
   sendResetEmailFn = sendPasswordResetEmail,
   now = new Date(),
+  successMessage = 'Password reset link sent to the user\'s email address',
 }) {
-  const targetUser = await prisma.user.findFirst({
-    where: {
-      id: targetUserId,
-      ...(actorUser.role !== 'SUPER_ADMIN' && { schoolId: actorUser.schoolId }),
-    },
-    select: {
-      id: true,
-      name: true,
-      erpId: true,
-      email: true,
-      role: true,
-      schoolId: true,
-      isPrimary: true,
-      isActive: true,
-      isArchived: true,
-      school: {
-        select: {
-          name: true,
-          settings: { select: { themeColor: true } },
-        },
-      },
-    },
-  });
-
-  if (!targetUser) {
-    throw new NotFoundError('User');
-  }
-
-  await assertCanResetTargetUser(prisma, actorUser, targetUser);
-
   if (targetUser.isArchived) {
     throw makeCodedError(
       BadRequestError,
@@ -157,11 +151,19 @@ export async function requestUserPasswordReset({
     );
   }
 
+  if (targetUser.school?.isArchived) {
+    throw makeCodedError(
+      BadRequestError,
+      'Cannot reset password because this school account is archived.',
+      'SCHOOL_ARCHIVED'
+    );
+  }
+
   const recipientEmail = targetUser.email ? String(targetUser.email).trim().toLowerCase() : '';
   if (!recipientEmail) {
     throw makeCodedError(
       BadRequestError,
-      'This user does not have an email address set. Please update their email address first and then try resetting the password.',
+      missingEmailMessage,
       'EMAIL_NOT_SET'
     );
   }
@@ -186,11 +188,6 @@ export async function requestUserPasswordReset({
     }
   }
 
-  const actorProfile = await prisma.user.findUnique({
-    where: { id: actorUser.userId },
-    select: { name: true, role: true },
-  });
-
   const rawToken = generateResetToken();
   const tokenHash = hashResetToken(rawToken);
   const issuedAt = new Date(now.getTime());
@@ -205,7 +202,7 @@ export async function requestUserPasswordReset({
       data: {
         userId: targetUser.id,
         tokenHash,
-        requestedBy: actorUser.userId,
+        requestedBy,
         issuedAt,
         expiresAt,
       },
@@ -220,8 +217,8 @@ export async function requestUserPasswordReset({
     schoolName: targetUser.school?.name || 'SchoolChakra',
     brandColor: targetUser.school?.settings?.themeColor || '#3b82f6',
     resetUrl,
-    requestedByName: actorProfile?.name || 'Administrator',
-    requestedByRole: actorProfile?.role || actorUser.role,
+    requestedByName: actorName,
+    requestedByRole: actorRole,
     issuedAt,
     expiresAt,
     expiryMinutes: PASSWORD_RESET_EXPIRY_MINUTES,
@@ -247,13 +244,146 @@ export async function requestUserPasswordReset({
   }
 
   return {
-    message: 'Password reset link sent to the user\'s email address',
+    message: successMessage,
     email: maskEmail(recipientEmail),
     issuedAt: issuedAt.toISOString(),
     expiresAt: expiresAt.toISOString(),
     expiresInMinutes: PASSWORD_RESET_EXPIRY_MINUTES,
     expiresInSeconds: PASSWORD_RESET_EXPIRY_MINUTES * 60,
     resendCooldownSeconds: PASSWORD_RESET_COOLDOWN_SECONDS,
+  };
+}
+
+/**
+ * Admin-initiated password reset email for a target user within tenant/role rules.
+ * Never accepts or sets a password directly.
+ */
+export async function requestUserPasswordReset({
+  actorUser,
+  targetUserId,
+  sendResetEmailFn = sendPasswordResetEmail,
+  now = new Date(),
+}) {
+  const targetUser = await prisma.user.findFirst({
+    where: {
+      id: targetUserId,
+      ...(actorUser.role !== 'SUPER_ADMIN' && { schoolId: actorUser.schoolId }),
+    },
+    select: TARGET_USER_SELECT,
+  });
+
+  if (!targetUser) {
+    throw new NotFoundError('User');
+  }
+
+  await assertCanResetTargetUser(prisma, actorUser, targetUser);
+
+  const actorProfile = await prisma.user.findUnique({
+    where: { id: actorUser.userId },
+    select: { name: true, role: true },
+  });
+
+  return issuePasswordResetForUser({
+    targetUser,
+    requestedBy: actorUser.userId,
+    actorName: actorProfile?.name || 'Administrator',
+    actorRole: actorProfile?.role || actorUser.role,
+    missingEmailMessage:
+      'This user does not have an email address set. Please update their email address first and then try resetting the password.',
+    sendResetEmailFn,
+    now,
+    successMessage: 'Password reset link sent to the user\'s email address',
+  });
+}
+
+/**
+ * Authenticated self-service password reset email (available to all roles on their profile).
+ */
+export async function requestSelfPasswordReset({
+  actorUser,
+  sendResetEmailFn = sendPasswordResetEmail,
+  now = new Date(),
+}) {
+  const targetUser = await prisma.user.findUnique({
+    where: { id: actorUser.userId },
+    select: TARGET_USER_SELECT,
+  });
+
+  if (!targetUser) {
+    throw new NotFoundError('User');
+  }
+
+  return issuePasswordResetForUser({
+    targetUser,
+    requestedBy: actorUser.userId,
+    actorName: targetUser.name || 'You',
+    actorRole: 'SELF',
+    missingEmailMessage:
+      'You do not have an email address set. Please update your email address first and then come back to reset your password.',
+    sendResetEmailFn,
+    now,
+    successMessage: 'Password reset link sent to your email address',
+  });
+}
+
+/**
+ * Unauthenticated self-service forgot-password request by ERP ID (+ optional schoolId).
+ * Shares the same token, expiry, cooldown, and email-check security rules.
+ */
+export async function requestForgotPasswordReset({
+  erpId,
+  schoolId,
+  sendResetEmailFn = sendPasswordResetEmail,
+  now = new Date(),
+}) {
+  const trimmedErpId = String(erpId || '').trim();
+  const trimmedSchoolId = schoolId && String(schoolId).trim() ? String(schoolId).trim() : null;
+
+  const genericMessage =
+    'If an account with that ERP ID exists and has an email address set, a password reset link has been sent.';
+
+  let targetUser = null;
+  if (trimmedSchoolId) {
+    targetUser = await prisma.user.findFirst({
+      where: { erpId: trimmedErpId, schoolId: trimmedSchoolId },
+      select: TARGET_USER_SELECT,
+    });
+  } else {
+    const candidates = await prisma.user.findMany({
+      where: { erpId: trimmedErpId },
+      select: TARGET_USER_SELECT,
+    });
+    if (candidates.length > 1) {
+      throw makeCodedError(
+        BadRequestError,
+        'Multiple accounts share this ERP ID. Please specify your School ID or contact your school administrator.',
+        'SCHOOL_ID_REQUIRED'
+      );
+    }
+    targetUser = candidates[0] || null;
+  }
+
+  if (!targetUser) {
+    return { message: genericMessage };
+  }
+
+  const result = await issuePasswordResetForUser({
+    targetUser,
+    requestedBy: targetUser.id,
+    actorName: targetUser.name || 'Self-Service Request',
+    actorRole: 'SELF',
+    missingEmailMessage:
+      'No email address is set for this account. Please update your email address first (or contact your school administrator), then come back to reset your password.',
+    sendResetEmailFn,
+    now,
+    successMessage: genericMessage,
+  });
+
+  return {
+    message: genericMessage,
+    expiresInMinutes: result.expiresInMinutes,
+    expiresInSeconds: result.expiresInSeconds,
+    resendCooldownSeconds: result.resendCooldownSeconds,
   };
 }
 

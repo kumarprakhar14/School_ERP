@@ -9,12 +9,15 @@ import { triggerPasswordResetSchema } from '../src/validators/userSchemas.js';
 import { confirmPasswordResetSchema, validateResetTokenQuerySchema } from '../src/validators/authSchemas.js';
 import {
   requestUserPasswordReset,
+  requestSelfPasswordReset,
+  requestForgotPasswordReset,
   validatePasswordResetToken,
   confirmPasswordReset,
   hashResetToken,
   PASSWORD_RESET_EXPIRY_MINUTES,
   PASSWORD_RESET_COOLDOWN_SECONDS,
 } from '../src/services/passwordResetService.js';
+import { forgotPasswordSchema } from '../src/validators/authSchemas.js';
 import { renderPasswordResetMessage } from '../src/notifications/templates/index.js';
 import { formatDateTimeIST } from '../src/notifications/formatters.js';
 
@@ -361,5 +364,136 @@ test('confirmPasswordReset atomically consumes token and hashes new password', a
     prisma.passwordResetToken.findUnique = origFindUnique;
     prisma.$transaction = origTx;
     prisma.notificationOutbox.create = origOutboxCreate;
+  }
+});
+
+test('self-service password reset routes are mounted and enforce missing-email warning and shared security logic', async () => {
+  const selfResetLayer = userRouter.stack.find(
+    (l) => l.route?.path === '/me/password-reset' && l.route.methods.post
+  );
+  const getByIdIdx = userRouter.stack.findIndex(
+    (l) => l.route?.path === '/:userId' && l.route.methods.get
+  );
+  const selfResetIdx = userRouter.stack.findIndex(
+    (l) => l.route?.path === '/me/password-reset' && l.route.methods.post
+  );
+  assert.ok(selfResetLayer, 'POST /users/me/password-reset should be mounted');
+  assert.ok(selfResetIdx < getByIdIdx, '/me/password-reset must be mounted before /:userId');
+  assert.equal(
+    selfResetLayer.route.stack.some((s) => s.handle?.toString().includes('Access forbidden')),
+    false,
+    '/me/password-reset must be accessible to all authenticated roles'
+  );
+
+  const forgotLayer = authRouter.stack.find(
+    (l) => l.route?.path === '/forgot-password' && l.route.methods.post
+  );
+  assert.ok(forgotLayer, 'POST /auth/forgot-password should be mounted');
+  assert.equal(forgotPasswordSchema.safeParse({ erpId: '660010' }).success, true);
+  assert.equal(forgotPasswordSchema.safeParse({ erpId: '' }).success, false);
+
+  const origFindUnique = prisma.user.findUnique;
+  const origFindMany = prisma.user.findMany;
+  const origTokenFindFirst = prisma.passwordResetToken.findFirst;
+  const origTx = prisma.$transaction;
+
+  try {
+    // Logged-in self-service with no email -> EMAIL_NOT_SET warning
+    prisma.user.findUnique = async () => ({
+      id: 'teacher-1',
+      name: 'Meera',
+      erpId: '660003',
+      email: null,
+      role: 'TEACHER',
+      schoolId: 'sch-1',
+      isPrimary: false,
+      isActive: true,
+      isArchived: false,
+      school: { name: 'Sunrise High', isArchived: false, settings: null },
+    });
+
+    await assert.rejects(
+      () => requestSelfPasswordReset({ actorUser: { userId: 'teacher-1', role: 'TEACHER', schoolId: 'sch-1' } }),
+      (err) => err.statusCode === 400 && err.code === 'EMAIL_NOT_SET'
+    );
+
+    // Forgot-password ambiguous ERP ID -> SCHOOL_ID_REQUIRED
+    prisma.user.findMany = async () => [
+      { id: 'u1', email: 'a@x.com' },
+      { id: 'u2', email: 'b@y.com' },
+    ];
+    await assert.rejects(
+      () => requestForgotPasswordReset({ erpId: '100001' }),
+      (err) => err.statusCode === 400 && err.code === 'SCHOOL_ID_REQUIRED'
+    );
+
+    // Forgot-password nonexistent ERP ID -> generic 200 (no leak)
+    prisma.user.findMany = async () => [];
+    const unknownRes = await requestForgotPasswordReset({ erpId: '999999' });
+    assert.match(unknownRes.message, /if an account with that erp id exists/i);
+
+    // Forgot-password user without email -> EMAIL_NOT_SET warning
+    prisma.user.findMany = async () => [
+      {
+        id: 'student-2',
+        name: 'Kabir',
+        erpId: '660020',
+        email: '',
+        role: 'STUDENT',
+        schoolId: 'sch-1',
+        isPrimary: false,
+        isActive: true,
+        isArchived: false,
+        school: { name: 'Sunrise High', isArchived: false, settings: null },
+      },
+    ];
+    await assert.rejects(
+      () => requestForgotPasswordReset({ erpId: '660020' }),
+      (err) => err.statusCode === 400 && err.code === 'EMAIL_NOT_SET'
+    );
+
+    // Forgot-password happy path sends reset link and does not leak token or email
+    const now = new Date('2026-12-28T20:00:00.000Z');
+    prisma.user.findMany = async () => [
+      {
+        id: 'student-2',
+        name: 'Kabir',
+        erpId: '660020',
+        email: 'kabir@school.edu',
+        role: 'STUDENT',
+        schoolId: 'sch-1',
+        isPrimary: false,
+        isActive: true,
+        isArchived: false,
+        school: { name: 'Sunrise High', isArchived: false, settings: null },
+      },
+    ];
+    prisma.passwordResetToken.findFirst = async () => null;
+    let sentPayload = null;
+    prisma.$transaction = async (fn) =>
+      fn({
+        passwordResetToken: {
+          deleteMany: async () => ({ count: 0 }),
+          create: async ({ data }) => ({ id: 'tok-forgot-1', ...data }),
+        },
+      });
+
+    const okRes = await requestForgotPasswordReset({
+      erpId: '660020',
+      now,
+      sendResetEmailFn: async (payload) => {
+        sentPayload = payload;
+        return { providerMessageId: 'msg-forgot', providerStatus: 'accepted', error: null };
+      },
+    });
+    assert.ok(sentPayload?.resetUrl?.includes('/reset-password?token='));
+    assert.equal(sentPayload.requestedByRole, 'SELF');
+    assert.equal('email' in okRes, false);
+    assert.equal('token' in okRes, false);
+  } finally {
+    prisma.user.findUnique = origFindUnique;
+    prisma.user.findMany = origFindMany;
+    prisma.passwordResetToken.findFirst = origTokenFindFirst;
+    prisma.$transaction = origTx;
   }
 });

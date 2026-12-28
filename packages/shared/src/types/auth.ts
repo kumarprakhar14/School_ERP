@@ -88,3 +88,15 @@ export interface ConfirmPasswordResetPayload {
 export interface ConfirmPasswordResetResponse {
   message: string;
 }
+
+export interface ForgotPasswordPayload {
+  erpId: string;
+  schoolId?: string | null;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+  expiresInMinutes?: number;
+  expiresInSeconds?: number;
+  resendCooldownSeconds?: number;
+}
