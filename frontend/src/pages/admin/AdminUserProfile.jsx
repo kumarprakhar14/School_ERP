@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { toast } from 'sonner';
-import { User, Phone, Mail, Edit2, Camera, Save, School, Shield, Briefcase, BookOpen, Layers, Star } from 'lucide-react';
+import { User, Phone, Mail, Edit2, Camera, Save, School, Shield, Briefcase, BookOpen, Layers, Star, KeyRound, AlertCircle } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 export default function AdminUserProfile() {
   const { id } = useParams();
@@ -15,6 +16,8 @@ export default function AdminUserProfile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [classes, setClasses] = useState([]);
   
   // Local state for edits
@@ -137,6 +140,48 @@ export default function AdminUserProfile() {
       fetchUser();
     } catch (error) {
       toast.error(error.response?.data?.message || `Failed to ${action} user`);
+    }
+  };
+
+  const isRestrictedAdminTarget =
+    !isSelf &&
+    currentUser?.role === 'ADMIN' &&
+    !currentUser?.isPrimary &&
+    user?.role === 'ADMIN';
+  const hasSavedEmail = Boolean(user?.email && user.email.trim());
+
+  const handleResetPasswordClick = () => {
+    if (isRestrictedAdminTarget) {
+      toast.error('Only the primary Admin can reset passwords for other Admin accounts.');
+      return;
+    }
+    if (!hasSavedEmail) {
+      toast.warning(
+        'No email address is set for this user. Please update their email first and then come back to reset the password.'
+      );
+      return;
+    }
+    setShowResetConfirm(true);
+  };
+
+  const handleConfirmResetPassword = async () => {
+    setIsResettingPassword(true);
+    try {
+      const res = await api.post(`/users/${id}/reset-password`, {});
+      toast.success(
+        `${res.data?.message || 'Password reset link sent'} (${res.data?.email || user.email})`
+      );
+      setShowResetConfirm(false);
+    } catch (error) {
+      const msg = error.response?.data?.message || 'Failed to send password reset link';
+      if (error.response?.data?.code === 'EMAIL_NOT_SET') {
+        toast.warning(msg);
+      } else {
+        toast.error(msg);
+      }
+      setShowResetConfirm(false);
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -528,8 +573,60 @@ export default function AdminUserProfile() {
             </button>
           </div>
 
+          <div className="mt-8 pt-6 border-t border-hairline">
+            <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider mb-3 flex items-center gap-1.5">
+              <KeyRound className="w-4 h-4" /> Password Reset
+            </h3>
+
+            {isRestrictedAdminTarget ? (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                <AlertCircle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+                <p className="text-xs text-amber-900">
+                  Only the primary Admin can reset passwords for other Admin accounts.
+                </p>
+              </div>
+            ) : (
+              <div className="bg-surface-subtle border border-hairline rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <h4 className="font-semibold text-ink text-sm">Send Password Reset Link</h4>
+                  {hasSavedEmail ? (
+                    <p className="text-xs text-ink-muted">
+                      Sends a secure, single-use reset link (valid for 30 minutes) to{' '}
+                      <span className="font-medium text-ink">{user.email}</span>. You do not need to enter a new password.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-amber-800 inline-flex items-start gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-700 mt-0.5 shrink-0" />
+                      <span>
+                        No email address is set for this user. Please update and save their email first, then come back to send a reset link.
+                      </span>
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetPasswordClick}
+                  disabled={isResettingPassword || user.isArchived}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl hover:bg-blue-100 transition-colors font-semibold text-sm shrink-0 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  {isResettingPassword ? 'Sending...' : 'Reset Password'}
+                </button>
+              </div>
+            )}
+          </div>
+
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        onCancel={() => setShowResetConfirm(false)}
+        onConfirm={handleConfirmResetPassword}
+        title="Send Password Reset Link"
+        message={`A secure, single-use password reset link will be sent to ${user.email}. The link will expire after 30 minutes.`}
+        confirmText="Send Reset Link"
+      />
 
       {showImageModal && previewPicUrl && createPortal(
         <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>

@@ -1,11 +1,11 @@
 import express from 'express';
 const router = express.Router();
 import rateLimit from 'express-rate-limit';
-import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp } from '../controllers/userController.js';
+import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset } from '../controllers/userController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { createUserSchema, updateUserSchema, requestEmailOtpSchema, verifyEmailOtpSchema } from '../validators/userSchemas.js';
+import { createUserSchema, updateUserSchema, requestEmailOtpSchema, verifyEmailOtpSchema, triggerPasswordResetSchema } from '../validators/userSchemas.js';
 import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 import { requireFeature } from '../middlewares/feature.middleware.js';
 import { FEATURES } from '../config/features.js';
@@ -29,6 +29,15 @@ const emailOtpVerifyLimiter = rateLimit({
   legacyHeaders: false,
   skip: () => config.nodeEnv === 'test',
   message: { message: 'Too many OTP verification attempts. Please try again after 15 minutes.' },
+});
+
+const passwordResetTriggerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: { message: 'Too many password reset requests. Please try again after 15 minutes.' },
 });
 
 const enforceUserQuota = (req, res, next) => {
@@ -58,6 +67,7 @@ router.post('/', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), validate({ body: crea
 // Note: updateUser uses multer for profilePic upload, so validation runs after multer parses multipart form
 router.put('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), uploadImage.single('profilePic'), validate({ body: updateUserSchema }), updateUser);
 
+router.post('/:userId/reset-password', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), passwordResetTriggerLimiter, validate({ body: triggerPasswordResetSchema }), triggerPasswordReset);
 router.patch('/:userId/disable', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), disableUser);
 router.patch('/:userId/enable', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), enableUser);
 router.patch('/:userId/archive', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), archiveUser);

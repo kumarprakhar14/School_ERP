@@ -15,4 +15,16 @@ const refreshTokenSchema = z.object({
   token: z.string().optional().nullable(),
 });
 
-export { loginSchema, refreshTokenSchema };
+const validateResetTokenQuerySchema = z.object({
+  token: z.string(reqMsg('Reset token is required')).trim().min(1, 'Reset token is required'),
+});
+
+const confirmPasswordResetSchema = z.object({
+  token: z.string(reqMsg('Reset token is required')).trim().min(1, 'Reset token is required'),
+  password: z
+    .string(reqMsg('New password is required'))
+    .min(6, 'Password must be at least 6 characters')
+    .max(128, 'Password must be at most 128 characters'),
+});
+
+export { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema };

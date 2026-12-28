@@ -1183,3 +1183,73 @@ ${dividerHtml()}
     expiresAtFormatted,
   };
 }
+
+/**
+ * Render a secure password reset email containing a single-use reset link and IST timestamps.
+ */
+export function renderPasswordResetMessage({
+  recipientName = 'User',
+  schoolName = 'SchoolChakra',
+  brandColor = '#3b82f6',
+  resetUrl,
+  requestedByName = 'Administrator',
+  requestedByRole = 'ADMIN',
+  issuedAt,
+  expiresAt,
+  expiryMinutes = 30,
+}) {
+  const issuedAtFormatted = formatDateTimeIST(issuedAt);
+  const expiresAtFormatted = formatDateTimeIST(expiresAt);
+
+  const safeRecipientName = escapeHtml(recipientName || 'User');
+  const safeSchoolName = escapeHtml(schoolName || 'SchoolChakra');
+  const safeResetUrl = escapeHtml(resetUrl || '');
+  const safeRequester = escapeHtml(
+    requestedByName ? `${requestedByName} (${requestedByRole || 'ADMIN'})` : (requestedByRole || 'Administrator')
+  );
+  const safeIssuedAt = escapeHtml(issuedAtFormatted);
+  const safeExpiresAt = escapeHtml(expiresAtFormatted);
+  const safeMinutes = escapeHtml(String(expiryMinutes));
+
+  const body = `
+<p>Hello ${safeRecipientName},</p>
+<p>A password reset was requested for your <strong>${safeSchoolName}</strong> account by <strong>${safeRequester}</strong>.</p>
+<p>Click the button below to choose a new password. This link can only be used once.</p>
+<div style="margin:24px 0;text-align:center;">
+  ${buttonHtml({ text: 'Reset Password', url: resetUrl || '#', brandColor: brandColor || '#3b82f6' })}
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:#f9fafb;border-radius:6px;padding:12px;">
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Sent At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeIssuedAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Expires At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeExpiresAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Validity:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeMinutes} minutes</td></tr>
+</table>
+<p style="font-size:12px;color:#6b7280;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br>${safeResetUrl}</p>
+${dividerHtml()}
+<p style="font-size:12px;color:#6b7280;">If you did not expect this password reset, you can safely ignore this email — your password will remain unchanged.</p>
+`;
+
+  const text = [
+    `Hello ${recipientName || 'User'},`,
+    '',
+    `A password reset was requested for your ${schoolName || 'SchoolChakra'} account by ${requestedByName ? `${requestedByName} (${requestedByRole || 'ADMIN'})` : (requestedByRole || 'Administrator')}.`,
+    '',
+    'Use the single-use link below to set a new password:',
+    resetUrl || '',
+    '',
+    `Sent At: ${issuedAtFormatted}`,
+    `Expires At: ${expiresAtFormatted}`,
+    `Validity: ${expiryMinutes} minutes`,
+    '',
+    'If you did not expect this password reset, you can safely ignore this email — your password will remain unchanged.',
+  ].join('\n');
+
+  const subject = `Reset Your Password — ${schoolName || 'SchoolChakra'}`;
+
+  return {
+    subject,
+    html: layoutHtml({ body, schoolName: schoolName || 'SchoolChakra', brandColor: brandColor || '#3b82f6' }),
+    text: layoutText({ body: text, schoolName: schoolName || 'SchoolChakra' }),
+    issuedAtFormatted,
+    expiresAtFormatted,
+  };
+}

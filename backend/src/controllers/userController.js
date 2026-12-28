@@ -6,6 +6,7 @@ import { profileDataSchema } from '../validators/userSchemas.js';
 import { NotFoundError, ForbiddenError, AppError } from '../errors/index.js';
 import { emitNotificationEvent, generateIdempotencyKey } from '../notifications/outbox/repository.js';
 import { requestEmailUpdateOtp, verifyEmailUpdateOtp } from '../services/emailOtpService.js';
+import { requestUserPasswordReset } from '../services/passwordResetService.js';
 
 const validateSectionOwnership = async (db, schoolId, { sectionId, assignedSectionIds } = {}) => {
   if (sectionId) {
@@ -776,6 +777,7 @@ const deleteUser = async (req, res, next) => {
       await tx.feeInvoice.deleteMany({ where: { studentId: userId } });
       await tx.bugReport.deleteMany({ where: { reportedById: userId } });
       await tx.emailVerificationOtp.deleteMany({ where: { userId } });
+      await tx.passwordResetToken.deleteMany({ where: { userId } });
       await tx.studentProfile.deleteMany({ where: { userId } });
 
       if (targetUser.teacherProfile) {
@@ -875,4 +877,16 @@ const verifySelfEmailOtp = async (req, res, next) => {
   }
 };
 
-export { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp };
+const triggerPasswordReset = async (req, res, next) => {
+  try {
+    const result = await requestUserPasswordReset({
+      actorUser: req.user,
+      targetUserId: req.params.userId,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset };

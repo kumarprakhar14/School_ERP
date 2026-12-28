@@ -12,6 +12,7 @@ import { getSafeRedirectPath } from './lib/sanitizeRedirect';
 
 const Layout = lazy(() => import('./components/layout/Layout'));
 const LazyUserGuide = lazy(() => import('./pages/UserGuide'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 
 const SuperAdminDashboard = lazy(() => import('./pages/super-admin/SuperAdminDashboard'));
 const SchoolsManagement = lazy(() => import('./pages/super-admin/SchoolsManagement'));
@@ -132,6 +133,14 @@ export function AppRoutes({ UserGuideComponent = LazyUserGuide }) {
       <SeoHead />
       <Routes>
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+        <Route
+          path="/reset-password"
+          element={
+            <Suspense fallback={PageLoader}>
+              <ResetPassword />
+            </Suspense>
+          }
+        />
         <Route
           path="/user-guide"
           element={

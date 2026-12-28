@@ -66,3 +66,25 @@ export type AuthErrorCode =
   | 'TOKEN_REVOKED'
   | 'INVALID_TOKEN'
   | 'SCHOOL_EXPIRED_ADMIN';
+
+export interface ValidateResetTokenResponse {
+  valid: boolean;
+  issuedAt: string;
+  expiresAt: string;
+  user: {
+    name: string;
+    erpId: string;
+    emailMasked: string;
+    schoolName: string;
+    themeColor?: string | null;
+  };
+}
+
+export interface ConfirmPasswordResetPayload {
+  token: string;
+  password: string;
+}
+
+export interface ConfirmPasswordResetResponse {
+  message: string;
+}

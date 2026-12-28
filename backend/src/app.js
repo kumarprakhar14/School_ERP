@@ -122,7 +122,11 @@ app.use((err, req, res, next) => {
 
   // 1. Our own AppError subclasses (isOperational = true) — safe to send message to client
   if (err.isOperational) {
-    return res.status(err.statusCode).json({ message: err.message });
+    return res.status(err.statusCode).json({
+      message: err.message,
+      ...(err.code ? { code: err.code } : {}),
+      ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}),
+    });
   }
 
   // 2. Zod validation errors (from middleware or thrown manually)

@@ -69,7 +69,7 @@ function AuthThemeAndDeepLinkBridge() {
     const parsed = Linking.parse(incomingUrl);
     if (!parsed.path) return;
     const normalizedPath = parsed.path.startsWith('/') ? parsed.path : `/${parsed.path}`;
-    if (normalizedPath !== '/login' && !user) {
+    if (normalizedPath !== '/login' && normalizedPath !== '/reset-password' && !user) {
       setPendingRedirect(normalizedPath);
     }
   }, [incomingUrl, user, setPendingRedirect]);
@@ -96,7 +96,7 @@ function AuthThemeAndDeepLinkBridge() {
     }
   }, [ready]);
 
-  if (!ready && segments[0] !== 'login') {
+  if (!ready && segments[0] !== 'login' && segments[0] !== 'reset-password') {
     return <SplashScreenView />;
   }
 

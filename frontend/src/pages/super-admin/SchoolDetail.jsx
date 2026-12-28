@@ -147,9 +147,6 @@ export default function SchoolDetail() {
         phoneNo: adminFormData.phoneNo || null,
         role: 'ADMIN'
       };
-      if (adminFormData.password?.trim()) {
-        payload.password = adminFormData.password;
-      }
       await api.put(`/users/${selectedAdmin.id}`, payload);
       toast.success('Admin updated successfully');
       setShowEditAdminModal(false);
@@ -159,6 +156,32 @@ export default function SchoolDetail() {
       else setAdminsPage(1);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update admin');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSendAdminPasswordReset = async () => {
+    if (!selectedAdmin) return;
+    if (!selectedAdmin.email?.trim()) {
+      toast.warning(
+        'No email address is set for this admin. Please update and save their email first, then come back to reset the password.'
+      );
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const res = await api.post(`/users/${selectedAdmin.id}/reset-password`, {});
+      toast.success(
+        `${res.data?.message || 'Password reset link sent'} (${res.data?.email || selectedAdmin.email})`
+      );
+    } catch (error) {
+      const msg = error.response?.data?.message || 'Failed to send password reset link';
+      if (error.response?.data?.code === 'EMAIL_NOT_SET') {
+        toast.warning(msg);
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -604,9 +627,29 @@ export default function SchoolDetail() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Phone No.</label>
                 <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
               </div>
-              <div className="bg-indigo-50/50 p-3 rounded-lg border border-indigo-100">
-                <label className="block text-sm font-medium text-indigo-900 mb-1 flex items-center"><Key className="w-3.5 h-3.5 mr-1" /> Reset Password</label>
-                <input type="password" value={adminFormData.password} onChange={e => setAdminFormData({...adminFormData, password: e.target.value})} className="w-full border border-indigo-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-white" placeholder="Leave blank to keep unchanged" />
+              <div className="bg-surface-subtle p-3.5 rounded-xl border border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                    <Key className="w-3.5 h-3.5 text-blue-700" /> Password Reset
+                  </p>
+                  {selectedAdmin?.email?.trim() ? (
+                    <p className="text-xs text-ink-muted mt-0.5 break-all">
+                      Sends a secure reset link to {selectedAdmin.email}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-amber-800 mt-0.5">
+                      No email set. Save an email address first before sending a reset link.
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleSendAdminPasswordReset}
+                  className="px-3 py-1.5 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors shrink-0 cursor-pointer disabled:opacity-55"
+                >
+                  Send Reset Link
+                </button>
               </div>
               <div className="pt-4 flex justify-end space-x-3">
                 <button type="button" onClick={() => setShowEditAdminModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancel</button>

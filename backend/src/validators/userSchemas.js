@@ -62,4 +62,6 @@ const verifyEmailOtpSchema = z.object({
     .optional(),
 });
 
-export { createUserSchema, updateUserSchema, profileDataSchema, requestEmailOtpSchema, verifyEmailOtpSchema };
+const triggerPasswordResetSchema = z.object({}).strict().optional().default({});
+
+export { createUserSchema, updateUserSchema, profileDataSchema, requestEmailOtpSchema, verifyEmailOtpSchema, triggerPasswordResetSchema };

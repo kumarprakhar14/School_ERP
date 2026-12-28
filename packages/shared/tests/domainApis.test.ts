@@ -106,4 +106,23 @@ describe('createDomainApis', () => {
       email: 'student@school.edu',
     });
   });
+
+  it('calls password reset trigger, validate, and confirm endpoints', async () => {
+    const api = createMockAxios();
+    const domains = createDomainApis(api);
+
+    await domains.users.triggerPasswordReset('user-42');
+    expect(api.post).toHaveBeenCalledWith('/users/user-42/reset-password', {});
+
+    await domains.auth.validateResetToken('tok_abc123');
+    expect(api.get).toHaveBeenCalledWith('/auth/reset-password/validate', {
+      params: { token: 'tok_abc123' },
+    });
+
+    await domains.auth.resetPassword({ token: 'tok_abc123', password: 'newpassword123' });
+    expect(api.post).toHaveBeenLastCalledWith('/auth/reset-password', {
+      token: 'tok_abc123',
+      password: 'newpassword123',
+    });
+  });
 });
