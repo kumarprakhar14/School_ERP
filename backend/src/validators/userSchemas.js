@@ -62,6 +62,40 @@ const verifyEmailOtpSchema = z.object({
     .optional(),
 });
 
+const startEmailChangeSchema = z.object({
+  currentPassword: z
+    .string(reqMsg('Current password is required'))
+    .min(1, 'Current password is required'),
+  newEmail: z
+    .string(reqMsg('New email address is required'))
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(254, 'Email address is too long'),
+});
+
+const verifyEmailChangeOtpSchema = z.object({
+  requestId: z.string(reqMsg('Request ID is required')).uuid('Invalid request ID'),
+  otp: z
+    .string(reqMsg('OTP is required'))
+    .trim()
+    .regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
+});
+
+const resendEmailChangeOtpSchema = z.object({
+  requestId: z.string(reqMsg('Request ID is required')).uuid('Invalid request ID'),
+});
+
 const triggerPasswordResetSchema = z.object({}).strict().optional().default({});
 
-export { createUserSchema, updateUserSchema, profileDataSchema, requestEmailOtpSchema, verifyEmailOtpSchema, triggerPasswordResetSchema };
+export {
+  createUserSchema,
+  updateUserSchema,
+  profileDataSchema,
+  requestEmailOtpSchema,
+  verifyEmailOtpSchema,
+  startEmailChangeSchema,
+  verifyEmailChangeOtpSchema,
+  resendEmailChangeOtpSchema,
+  triggerPasswordResetSchema,
+};

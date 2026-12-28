@@ -1,6 +1,8 @@
 import type { AxiosInstance } from 'axios';
 import type {
   AuthUser,
+  ConfirmEmailChangeRevokeResponse,
+  ConfirmEmailVerificationResponse,
   ConfirmPasswordResetPayload,
   ConfirmPasswordResetResponse,
   ForgotPasswordPayload,
@@ -11,20 +13,28 @@ import type {
   RefreshResponse,
   Role,
   SchoolSettings,
+  ValidateEmailChangeRevokeTokenResponse,
+  ValidateEmailVerificationTokenResponse,
   ValidateResetTokenResponse,
 } from '../../types/auth';
 import type {
   ApiMessageResponse,
+  CompleteEmailChangeResponse,
   CreateSchoolPayload,
   CreateUserPayload,
+  EmailChangeOtpStepResponse,
   PaginationParams,
   RequestEmailOtpPayload,
   RequestEmailOtpResponse,
+  ResendEmailChangeOtpPayload,
   SchoolItem,
+  SendEmailVerificationResponse,
+  StartEmailChangePayload,
   TriggerPasswordResetResponse,
   UpdateSchoolPayload,
   UpdateSchoolSettingsPayload,
   UpdateUserPayload,
+  VerifyEmailChangeOtpPayload,
   VerifyEmailOtpPayload,
   VerifyEmailOtpResponse,
 } from '../../types/domain';
@@ -72,6 +82,36 @@ export function createAuthAndUserApis(api: AxiosInstance) {
       },
       forgotPassword: async (payload: ForgotPasswordPayload): Promise<ForgotPasswordResponse> => {
         const res = await api.post<ForgotPasswordResponse>('/auth/forgot-password', payload);
+        return res.data;
+      },
+      validateEmailVerificationToken: async (
+        token: string
+      ): Promise<ValidateEmailVerificationTokenResponse> => {
+        const res = await api.get<ValidateEmailVerificationTokenResponse>(
+          '/auth/verify-email/validate',
+          { params: { token } }
+        );
+        return res.data;
+      },
+      confirmEmailVerification: async (token: string): Promise<ConfirmEmailVerificationResponse> => {
+        const res = await api.post<ConfirmEmailVerificationResponse>('/auth/verify-email', {
+          token,
+        });
+        return res.data;
+      },
+      validateEmailChangeRevokeToken: async (
+        token: string
+      ): Promise<ValidateEmailChangeRevokeTokenResponse> => {
+        const res = await api.get<ValidateEmailChangeRevokeTokenResponse>(
+          '/auth/revoke-email-change/validate',
+          { params: { token } }
+        );
+        return res.data;
+      },
+      confirmEmailChangeRevoke: async (token: string): Promise<ConfirmEmailChangeRevokeResponse> => {
+        const res = await api.post<ConfirmEmailChangeRevokeResponse>('/auth/revoke-email-change', {
+          token,
+        });
         return res.data;
       },
     },
@@ -136,6 +176,46 @@ export function createAuthAndUserApis(api: AxiosInstance) {
       },
       triggerSelfPasswordReset: async (): Promise<TriggerPasswordResetResponse> => {
         const res = await api.post<TriggerPasswordResetResponse>('/users/me/password-reset', {});
+        return res.data;
+      },
+      startEmailChange: async (
+        payload: StartEmailChangePayload
+      ): Promise<EmailChangeOtpStepResponse> => {
+        const res = await api.post<EmailChangeOtpStepResponse>('/users/me/email/start', payload);
+        return res.data;
+      },
+      verifyOldEmailOtp: async (
+        payload: VerifyEmailChangeOtpPayload
+      ): Promise<EmailChangeOtpStepResponse> => {
+        const res = await api.post<EmailChangeOtpStepResponse>(
+          '/users/me/email/verify-old-otp',
+          payload
+        );
+        return res.data;
+      },
+      verifyNewEmailOtp: async (
+        payload: VerifyEmailChangeOtpPayload
+      ): Promise<CompleteEmailChangeResponse> => {
+        const res = await api.post<CompleteEmailChangeResponse>(
+          '/users/me/email/verify-new-otp',
+          payload
+        );
+        return res.data;
+      },
+      resendEmailChangeOtp: async (
+        payload: ResendEmailChangeOtpPayload
+      ): Promise<EmailChangeOtpStepResponse> => {
+        const res = await api.post<EmailChangeOtpStepResponse>(
+          '/users/me/email/resend-otp',
+          payload
+        );
+        return res.data;
+      },
+      sendEmailVerification: async (): Promise<SendEmailVerificationResponse> => {
+        const res = await api.post<SendEmailVerificationResponse>(
+          '/users/me/email/send-verification',
+          {}
+        );
         return res.data;
       },
     },

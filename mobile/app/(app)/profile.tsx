@@ -87,6 +87,7 @@ export default function ProfileScreen() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isSendingVerify, setIsSendingVerify] = useState(false);
 
   const nameInput = nameDraft ?? (user?.name || '');
   const phoneInput = phoneDraft ?? (user?.phoneNo || '');
@@ -231,6 +232,21 @@ export default function ProfileScreen() {
       setShowResetConfirm(false);
     } finally {
       setIsResettingPassword(false);
+    }
+  };
+
+  const handleSendVerificationLink = async () => {
+    setIsSendingVerify(true);
+    try {
+      const data = await apis.users.sendEmailVerification();
+      triggerToast(data.message || 'Verification link sent to your email.', 'success');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Failed to send verification link';
+      triggerToast(msg, 'error');
+    } finally {
+      setIsSendingVerify(false);
     }
   };
 
@@ -450,19 +466,36 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {/* Editable Email (OTP-verified for all users) */}
+              {/* Editable Email (secure 2-step OTP for all users) */}
               <View style={[styles.detailRow, { backgroundColor: theme.semantic.surfaceSubtle, borderColor: theme.semantic.border }]}>
                 <Mail size={18} color={theme.semantic.textSubtle} />
                 <View style={{ flex: 1, marginLeft: theme.spacing[3] }}>
-                  <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
+                  <View style={styles.valueRow}>
+                    <Text variant="caption" color={theme.semantic.textMuted}>Email</Text>
+                    {user.email ? (
+                      <Badge
+                        label={user.emailVerifiedAt ? 'Verified' : 'Unverified'}
+                        variant={user.emailVerifiedAt ? 'success' : 'warning'}
+                      />
+                    ) : null}
+                  </View>
                   <View style={styles.valueRow}>
                     <Text variant="bodySmall" weight="semibold" style={{ flex: 1 }}>
                       {user.email || 'Not provided'}
                     </Text>
+                    {user.email && !user.emailVerifiedAt ? (
+                      <Button
+                        title={isSendingVerify ? '...' : 'Verify'}
+                        size="sm"
+                        variant="soft"
+                        disabled={isSendingVerify}
+                        onPress={() => void handleSendVerificationLink()}
+                      />
+                    ) : null}
                     <Pressable
                       onPress={() => setShowEmailModal(true)}
                       hitSlop={8}
-                      accessibilityLabel="Update email via OTP"
+                      accessibilityLabel="Update email securely"
                     >
                       <Edit2 size={15} color={theme.blue[600]} />
                     </Pressable>
@@ -743,6 +776,7 @@ export default function ProfileScreen() {
         visible={showEmailModal}
         onClose={() => setShowEmailModal(false)}
         currentEmail={user.email}
+        emailVerifiedAt={user.emailVerifiedAt}
         onSuccess={() => fetchProfile()}
       />
 

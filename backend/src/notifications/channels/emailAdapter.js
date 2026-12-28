@@ -8,6 +8,9 @@ import {
   resolveEmailTemplate,
   mapTemplateVariables,
   renderEmailUpdateOtpMessage,
+  renderEmailChangeOtpMessage,
+  renderEmailChangeConfirmedMessage,
+  renderEmailVerificationLinkMessage,
   renderPasswordResetMessage,
   layoutHtml,
   layoutText,
@@ -262,6 +265,119 @@ export async function sendPasswordResetEmail({
     html: rendered.html,
     text: rendered.text,
     idempotencyKey: `pw_reset_${resetTokenId}`,
+    replyTo: REPLY_TO,
+  });
+}
+
+/**
+ * Send OTP email for either the old or new email step of a secure email change.
+ */
+export async function sendEmailChangeOtpEmail({
+  to,
+  recipientName,
+  schoolName,
+  brandColor,
+  target,
+  newEmail,
+  otp,
+  issuedAt,
+  expiresAt,
+  expiryMinutes,
+  idempotencySuffix,
+}) {
+  const rendered = renderEmailChangeOtpMessage({
+    recipientName,
+    schoolName,
+    brandColor,
+    target,
+    newEmail,
+    otp,
+    issuedAt,
+    expiresAt,
+    expiryMinutes,
+  });
+
+  return sendEmail({
+    to,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    idempotencyKey: `email_chg_otp_${idempotencySuffix}`,
+    replyTo: REPLY_TO,
+  });
+}
+
+/**
+ * Send confirmation email after an email update succeeds (with 24h revoke link for old email).
+ */
+export async function sendEmailChangeConfirmedEmail({
+  to,
+  recipientName,
+  schoolName,
+  brandColor,
+  recipientKind,
+  oldEmail,
+  newEmail,
+  changedAt,
+  revokeUrl,
+  revokeExpiresAt,
+  idempotencySuffix,
+}) {
+  const rendered = renderEmailChangeConfirmedMessage({
+    recipientName,
+    schoolName,
+    brandColor,
+    recipientKind,
+    oldEmail,
+    newEmail,
+    changedAt,
+    revokeUrl,
+    revokeExpiresAt,
+  });
+
+  return sendEmail({
+    to,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    idempotencyKey: `email_chg_done_${idempotencySuffix}`,
+    replyTo: REPLY_TO,
+  });
+}
+
+/**
+ * Send email verification/confirmation link (used after admin sets/updates email or on resend).
+ */
+export async function sendEmailVerificationLinkEmail({
+  to,
+  recipientName,
+  schoolName,
+  brandColor,
+  verifyUrl,
+  issuedAt,
+  expiresAt,
+  expiryHours,
+  updatedByAdmin,
+  verificationTokenId,
+}) {
+  const rendered = renderEmailVerificationLinkMessage({
+    recipientName,
+    schoolName,
+    brandColor,
+    email: to,
+    verifyUrl,
+    issuedAt,
+    expiresAt,
+    expiryHours,
+    updatedByAdmin,
+  });
+
+  return sendEmail({
+    to,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    idempotencyKey: `email_verify_${verificationTokenId}`,
     replyTo: REPLY_TO,
   });
 }

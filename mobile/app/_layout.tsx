@@ -69,7 +69,8 @@ function AuthThemeAndDeepLinkBridge() {
     const parsed = Linking.parse(incomingUrl);
     if (!parsed.path) return;
     const normalizedPath = parsed.path.startsWith('/') ? parsed.path : `/${parsed.path}`;
-    if (normalizedPath !== '/login' && normalizedPath !== '/reset-password' && !user) {
+    const publicPaths = ['/login', '/reset-password', '/verify-email', '/revoke-email-change'];
+    if (!publicPaths.includes(normalizedPath) && !user) {
       setPendingRedirect(normalizedPath);
     }
   }, [incomingUrl, user, setPendingRedirect]);
@@ -96,7 +97,8 @@ function AuthThemeAndDeepLinkBridge() {
     }
   }, [ready]);
 
-  if (!ready && segments[0] !== 'login' && segments[0] !== 'reset-password') {
+  const publicSegments = ['login', 'reset-password', 'verify-email', 'revoke-email-change'];
+  if (!ready && !publicSegments.includes(segments[0] ?? '')) {
     return <SplashScreenView />;
   }
 

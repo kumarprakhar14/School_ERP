@@ -132,5 +132,50 @@ describe('createDomainApis', () => {
     expect(api.post).toHaveBeenLastCalledWith('/auth/forgot-password', {
       erpId: '660010',
     });
+
+    await domains.users.startEmailChange({
+      currentPassword: 'secret',
+      newEmail: 'new@school.edu',
+    });
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/email/start', {
+      currentPassword: 'secret',
+      newEmail: 'new@school.edu',
+    });
+
+    await domains.users.verifyOldEmailOtp({ requestId: 'req-1', otp: '111111' });
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/email/verify-old-otp', {
+      requestId: 'req-1',
+      otp: '111111',
+    });
+
+    await domains.users.verifyNewEmailOtp({ requestId: 'req-1', otp: '222222' });
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/email/verify-new-otp', {
+      requestId: 'req-1',
+      otp: '222222',
+    });
+
+    await domains.users.resendEmailChangeOtp({ requestId: 'req-1' });
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/email/resend-otp', {
+      requestId: 'req-1',
+    });
+
+    await domains.users.sendEmailVerification();
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/email/send-verification', {});
+
+    await domains.auth.validateEmailVerificationToken('vtok_1');
+    expect(api.get).toHaveBeenLastCalledWith('/auth/verify-email/validate', {
+      params: { token: 'vtok_1' },
+    });
+
+    await domains.auth.confirmEmailVerification('vtok_1');
+    expect(api.post).toHaveBeenLastCalledWith('/auth/verify-email', { token: 'vtok_1' });
+
+    await domains.auth.validateEmailChangeRevokeToken('rtok_1');
+    expect(api.get).toHaveBeenLastCalledWith('/auth/revoke-email-change/validate', {
+      params: { token: 'rtok_1' },
+    });
+
+    await domains.auth.confirmEmailChangeRevoke('rtok_1');
+    expect(api.post).toHaveBeenLastCalledWith('/auth/revoke-email-change', { token: 'rtok_1' });
   });
 });

@@ -71,9 +71,9 @@ Mounted under `/api` in `src/routes/index.routes.js`:
 
 | Prefix | Route -> Controller -> Key Services / Repos | Notes & Guardrails |
 |---|---|---|
-| `/auth` | `auth.routes.js` -> `authController.js` + `utils/jwt.js` + `passwordResetService.js` | `login` supports optional `schoolId`, rejects ambiguous multi-school `erpId`. `refresh` rotates `jti` & checks `pwSig`. Public `POST /forgot-password`, `GET /reset-password/validate` & `POST /reset-password` for single-use reset links. |
+| `/auth` | `auth.routes.js` -> `authController.js` + `utils/jwt.js` + `passwordResetService.js` + `emailChangeService.js` | `login` supports optional `schoolId`, rejects ambiguous multi-school `erpId`. `refresh` rotates `jti` & checks `pwSig`. Public `POST /forgot-password`, `GET /reset-password/validate`, `POST /reset-password`, `GET /verify-email/validate`, `POST /verify-email`, `GET /revoke-email-change/validate`, `POST /revoke-email-change`. |
 | `/schools` | `school.routes.js` -> `schoolController.js` | `ADMIN` `/settings` (`uploadImage.single('logo')`); `SUPER_ADMIN` CRUD, lifecycle, 29-table cascading `deleteSchool`, default plan assignment. |
-| `/users` | `user.routes.js` -> `userController.js` + `erpService.js` + `userQuotaService.js` + `emailOtpService.js` + `passwordResetService.js` | Self-service routes (`/me/email/request-otp`, `/me/email/verify-otp`, `/me/password-reset` for all authenticated roles, mounted before `/:userId`); `POST /:userId/reset-password` sends a single-use reset link email (no password accepted, enforces `EMAIL_NOT_SET` + primary-admin hierarchy); advisory ERP + quota locks in `$transaction`. |
+| `/users` | `user.routes.js` -> `userController.js` + `erpService.js` + `userQuotaService.js` + `emailChangeService.js` + `passwordResetService.js` | Self-service routes (`/me/email/start`, `/me/email/verify-old-otp`, `/me/email/verify-new-otp`, `/me/email/resend-otp`, `/me/email/send-verification`, `/me/password-reset`, mounted before `/:userId`): password check + zero-PII `EMAIL_TAKEN` + old-then-new OTP + 24h revoke link to old email. Admin email changes mark `emailVerifiedAt = null` and send a 24h verification link. |
 | `/classes` | `class.routes.js` -> `classController.js` | Tenant-scoped Class/Section CRUD (`deleteSection` hard-deletes) + paginated student lists. |
 | `/attendance` | `attendance.routes.js` -> `attendanceController.js` + `academicCalendarService.js` | Feature `attendance`; UTC `YYYY-MM-DD`; `TEACHER` section check; `ensureWorkingDay` blocks `HOLIDAY`/`VACATION` on `mark`/`lock`/`save`; lock/save immutability in `$transaction`. |
 | `/notices` | `notice.routes.js` -> `noticeController.js` + `notificationService.js` | Feature `notices`; `targetRoles` filtering; author/Admin edit/delete check; fire-and-forget Web Push. |
@@ -94,7 +94,7 @@ Mounted under `/api` in `src/routes/index.routes.js`:
 
 ## 4. Prisma Schema & Migrations (`backend/prisma/`)
 
-- **14 Enums & 31 Models** in `prisma/schema.prisma`, configured via `prisma.config.js` (`DIRECT_URL || DATABASE_URL`).
+- **15 Enums & 34 Models** in `prisma/schema.prisma`, configured via `prisma.config.js` (`DIRECT_URL || DATABASE_URL`).
 - **Schema vs Migration Drift (`0_init/migration.sql`):** `FeeStructure.schoolId`, `FeeInvoice.schoolId`, `Payment.schoolId`, and `ImportJob.schoolId` have `@relation` in `schema.prisma` but lack PostgreSQL `FOREIGN KEY` constraints in `0_init/migration.sql`.
 - **SQL-Only Partial Unique Indexes:**
   - `Payment_schoolId_utr_active_key` (`UNIQUE ("schoolId", "utr") WHERE "utr" IS NOT NULL AND "status" <> 'REJECTED'`)

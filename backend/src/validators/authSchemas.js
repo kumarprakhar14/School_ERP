@@ -35,4 +35,20 @@ const forgotPasswordSchema = z.object({
   ]).optional().nullable(),
 });
 
-export { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema, forgotPasswordSchema };
+const emailTokenQuerySchema = z.object({
+  token: z.string(reqMsg('Token is required')).trim().min(1, 'Token is required'),
+});
+
+const emailTokenBodySchema = z.object({
+  token: z.string(reqMsg('Token is required')).trim().min(1, 'Token is required'),
+});
+
+export {
+  loginSchema,
+  refreshTokenSchema,
+  validateResetTokenQuerySchema,
+  confirmPasswordResetSchema,
+  forgotPasswordSchema,
+  emailTokenQuerySchema,
+  emailTokenBodySchema,
+};

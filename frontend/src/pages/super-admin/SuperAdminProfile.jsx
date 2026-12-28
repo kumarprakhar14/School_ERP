@@ -7,6 +7,7 @@ import { User, Phone, Mail, Edit2, Camera, Save, Shield, Calendar, Activity, Dat
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import EmailUpdateModal from '../../components/modals/EmailUpdateModal';
+import Badge from '../../components/ui/Badge';
 
 export default function SuperAdminProfile() {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export default function SuperAdminProfile() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isSendingVerify, setIsSendingVerify] = useState(false);
   
   // Local state for edits
   const [formData, setFormData] = useState({});
@@ -160,6 +162,18 @@ export default function SuperAdminProfile() {
       setShowResetConfirm(false);
     } finally {
       setIsResettingPassword(false);
+    }
+  };
+
+  const handleSendVerificationLink = async () => {
+    setIsSendingVerify(true);
+    try {
+      const res = await api.post('/users/me/email/send-verification', {});
+      toast.success(res.data?.message || 'Verification link sent to your email.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to send verification link');
+    } finally {
+      setIsSendingVerify(false);
     }
   };
 
@@ -326,15 +340,34 @@ export default function SuperAdminProfile() {
                     <div className="mr-3 text-gray-400"><Mail className="w-5 h-5" /></div>
                     <div className="flex-1">
                       <p className="text-xs text-gray-500 mb-1">Email</p>
-                      <div className="font-medium flex items-center justify-between">
-                        <span>{user.email || 'Email address'}</span>
-                        <button
-                          onClick={() => setShowEmailModal(true)}
-                          className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all cursor-pointer"
-                          title="Update email via OTP"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
+                      <div className="font-medium flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="break-all">{user.email || 'Email address'}</span>
+                          {user.email && (
+                            <Badge tone={user.emailVerifiedAt ? 'success' : 'warning'}>
+                              {user.emailVerifiedAt ? 'Verified' : 'Unverified'}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {user.email && !user.emailVerifiedAt && (
+                            <button
+                              type="button"
+                              onClick={handleSendVerificationLink}
+                              disabled={isSendingVerify}
+                              className="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md cursor-pointer disabled:opacity-55"
+                            >
+                              {isSendingVerify ? 'Sending...' : 'Verify'}
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setShowEmailModal(true)}
+                            className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all cursor-pointer"
+                            title="Update email securely"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -448,6 +481,7 @@ export default function SuperAdminProfile() {
         isOpen={showEmailModal}
         onClose={() => setShowEmailModal(false)}
         currentEmail={user.email}
+        emailVerifiedAt={user.emailVerifiedAt}
         onSuccess={async () => {
           await Promise.all([fetchUser(), useAuthStore.getState().fetchProfile()]);
         }}

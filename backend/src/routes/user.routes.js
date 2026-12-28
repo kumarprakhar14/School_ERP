@@ -1,11 +1,35 @@
 import express from 'express';
 const router = express.Router();
 import rateLimit from 'express-rate-limit';
-import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp, triggerPasswordReset, triggerSelfPasswordReset } from '../controllers/userController.js';
+import {
+  createUser,
+  getUsers,
+  getUser,
+  updateUser,
+  disableUser,
+  enableUser,
+  archiveUser,
+  restoreUser,
+  deleteUser,
+  startSelfEmailChange,
+  verifySelfOldEmailOtp,
+  resendSelfEmailChangeOtp,
+  verifySelfNewEmailOtp,
+  sendSelfEmailVerification,
+  triggerPasswordReset,
+  triggerSelfPasswordReset,
+} from '../controllers/userController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { createUserSchema, updateUserSchema, requestEmailOtpSchema, verifyEmailOtpSchema, triggerPasswordResetSchema } from '../validators/userSchemas.js';
+import {
+  createUserSchema,
+  updateUserSchema,
+  startEmailChangeSchema,
+  verifyEmailChangeOtpSchema,
+  resendEmailChangeOtpSchema,
+  triggerPasswordResetSchema,
+} from '../validators/userSchemas.js';
 import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 import { requireFeature } from '../middlewares/feature.middleware.js';
 import { FEATURES } from '../config/features.js';
@@ -57,9 +81,12 @@ const enforceUserQuota = (req, res, next) => {
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-// Self-service email update & password reset (available to all authenticated roles)
-router.post('/me/email/request-otp', emailOtpRequestLimiter, validate({ body: requestEmailOtpSchema }), requestSelfEmailOtp);
-router.post('/me/email/verify-otp', emailOtpVerifyLimiter, validate({ body: verifyEmailOtpSchema }), verifySelfEmailOtp);
+// Self-service secure email change & verification + password reset (all authenticated roles)
+router.post('/me/email/start', emailOtpRequestLimiter, validate({ body: startEmailChangeSchema }), startSelfEmailChange);
+router.post('/me/email/verify-old-otp', emailOtpVerifyLimiter, validate({ body: verifyEmailChangeOtpSchema }), verifySelfOldEmailOtp);
+router.post('/me/email/verify-new-otp', emailOtpVerifyLimiter, validate({ body: verifyEmailChangeOtpSchema }), verifySelfNewEmailOtp);
+router.post('/me/email/resend-otp', emailOtpRequestLimiter, validate({ body: resendEmailChangeOtpSchema }), resendSelfEmailChangeOtp);
+router.post('/me/email/send-verification', emailOtpRequestLimiter, validate({ body: triggerPasswordResetSchema }), sendSelfEmailVerification);
 router.post('/me/password-reset', passwordResetTriggerLimiter, validate({ body: triggerPasswordResetSchema }), triggerSelfPasswordReset);
 
 router.get('/', roleMiddleware(['ADMIN', 'ACCOUNTS', 'TEACHER', 'SUPER_ADMIN']), validate({ query: paginatedSearchQuerySchema }), getUsers);

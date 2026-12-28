@@ -1,13 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   extractErrorMessage,
   toISTDateParts,
-  type RequestEmailOtpResponse,
-  type VerifyEmailOtpResponse,
+  type CompleteEmailChangeResponse,
+  type EmailChangeOtpStepResponse,
 } from '@schoolchakra/shared';
-import { ArrowLeft, CheckCircle2, Clock, Mail, RefreshCw, ShieldCheck } from 'lucide-react-native';
-import { Button, Input, Modal, Text } from '@/components/primitives';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  KeyRound,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react-native';
+import { Badge, Button, Input, Modal, Text } from '@/components/primitives';
 import { apis } from '@/lib/api';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -38,21 +46,25 @@ function formatCountdown(totalSeconds: number): string {
   return `${mins}:${secs}`;
 }
 
+type ModalStep = 'credentials' | 'verify_old' | 'verify_new' | 'done';
+
 export interface EmailUpdateModalProps {
   visible: boolean;
   onClose: () => void;
   currentEmail?: string | null;
-  onSuccess?: (result: VerifyEmailOtpResponse) => void | Promise<void>;
+  emailVerifiedAt?: string | null;
+  onSuccess?: (result: CompleteEmailChangeResponse) => void | Promise<void>;
 }
 
 interface EmailUpdateFormProps {
-  step: 'input' | 'verify';
-  setStep: React.Dispatch<React.SetStateAction<'input' | 'verify'>>;
+  step: ModalStep;
+  setStep: React.Dispatch<React.SetStateAction<ModalStep>>;
   isBusy: boolean;
   setIsBusy: React.Dispatch<React.SetStateAction<boolean>>;
   onClose: () => void;
   currentEmail?: string | null;
-  onSuccess?: (result: VerifyEmailOtpResponse) => void | Promise<void>;
+  emailVerifiedAt?: string | null;
+  onSuccess?: (result: CompleteEmailChangeResponse) => void | Promise<void>;
 }
 
 function EmailUpdateForm({
@@ -62,20 +74,21 @@ function EmailUpdateForm({
   setIsBusy,
   onClose,
   currentEmail,
+  emailVerifiedAt,
   onSuccess,
 }: EmailUpdateFormProps) {
   const theme = useTheme();
   const [newEmail, setNewEmail] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [otp, setOtp] = useState('');
-  const [otpMeta, setOtpMeta] = useState<RequestEmailOtpResponse | null>(null);
+  const [otpMeta, setOtpMeta] = useState<EmailChangeOtpStepResponse | null>(null);
+  const [doneResult, setDoneResult] = useState<CompleteEmailChangeResponse | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [isRequesting, setIsRequesting] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (step !== 'verify' || !otpMeta?.expiresAt) return undefined;
-
+    if ((step !== 'verify_old' && step !== 'verify_new') || !otpMeta?.expiresAt) return undefined;
     const timer = setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
@@ -96,101 +109,135 @@ function EmailUpdateForm({
         )
       )
     : 0;
+  const isExpired = (step === 'verify_old' || step === 'verify_new') && secondsLeft <= 0;
+  const anyBusy = isBusy || isResending;
 
-  const isExpired = step === 'verify' && secondsLeft <= 0;
-
-  const handleRequestOtp = async (targetEmail?: string) => {
-    const trimmed = String(targetEmail ?? newEmail).trim().toLowerCase();
+  const handleStart = async () => {
     setErrorMsg('');
-
-    if (!trimmed) {
-      setErrorMsg('Please enter a new email address.');
+    const trimmedEmail = newEmail.trim().toLowerCase();
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setErrorMsg('Please enter a valid new email address.');
       return;
     }
-    if (!EMAIL_REGEX.test(trimmed)) {
-      setErrorMsg('Please enter a valid email address.');
-      return;
-    }
-    if (currentEmail && currentEmail.trim().toLowerCase() === trimmed) {
+    if (currentEmail && currentEmail.trim().toLowerCase() === trimmedEmail) {
       setErrorMsg('New email must be different from your current email address.');
       return;
     }
+    if (!currentPassword) {
+      setErrorMsg('Please enter your current password to continue.');
+      return;
+    }
 
-    setIsRequesting(true);
     setIsBusy(true);
     try {
-      const data = await apis.users.requestEmailOtp({ email: trimmed });
+      const data = await apis.users.startEmailChange({
+        currentPassword,
+        newEmail: trimmedEmail,
+      });
       setOtpMeta(data);
       setNowMs(Date.now());
       setOtp('');
-      setStep('verify');
-      triggerToast(data.message || 'Verification OTP sent to your email.', 'success');
+      setCurrentPassword('');
+      setStep(data.stage === 'PENDING_OLD_OTP' ? 'verify_old' : 'verify_new');
+      triggerToast(data.message || 'Verification OTP sent.', 'success');
     } catch (err) {
-      const msg = extractErrorMessage(err, 'Failed to send verification OTP.');
-      setErrorMsg(msg);
-      triggerToast(msg, 'error');
+      setErrorMsg(extractErrorMessage(err, 'Failed to start email change.'));
     } finally {
-      setIsRequesting(false);
       setIsBusy(false);
     }
   };
 
-  const handleVerifyOtp = async () => {
-    const cleanOtp = otp.trim();
+  const handleResend = async () => {
+    if (!otpMeta?.requestId) return;
     setErrorMsg('');
+    setIsResending(true);
+    try {
+      const data = await apis.users.resendEmailChangeOtp({ requestId: otpMeta.requestId });
+      setOtpMeta(data);
+      setNowMs(Date.now());
+      setOtp('');
+      triggerToast(data.message || 'OTP resent.', 'success');
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err, 'Failed to resend OTP.'));
+    } finally {
+      setIsResending(false);
+    }
+  };
 
+  const handleVerifyOtp = async () => {
+    if (!otpMeta?.requestId) return;
+    setErrorMsg('');
+    const cleanOtp = otp.trim();
     if (!/^\d{6}$/.test(cleanOtp)) {
       setErrorMsg('Please enter the 6-digit numeric OTP.');
       return;
     }
     if (secondsLeft <= 0) {
-      setErrorMsg('OTP has expired. Please request a new OTP.');
+      setErrorMsg('OTP has expired. Please tap Resend OTP.');
       return;
     }
 
-    setIsVerifying(true);
     setIsBusy(true);
     try {
-      const data = await apis.users.verifyEmailOtp({
-        otp: cleanOtp,
-        email: otpMeta?.email,
-      });
-      triggerToast(data.message || 'Email address updated successfully.', 'success');
-      if (onSuccess) {
-        await onSuccess(data);
+      if (step === 'verify_old') {
+        const data = await apis.users.verifyOldEmailOtp({
+          requestId: otpMeta.requestId,
+          otp: cleanOtp,
+        });
+        setOtpMeta(data);
+        setNowMs(Date.now());
+        setOtp('');
+        setStep('verify_new');
+        triggerToast(data.message || 'Current email verified. OTP sent to new email.', 'success');
+      } else {
+        const data = await apis.users.verifyNewEmailOtp({
+          requestId: otpMeta.requestId,
+          otp: cleanOtp,
+        });
+        setDoneResult(data);
+        setStep('done');
+        triggerToast('Email address updated and verified.', 'success');
+        if (onSuccess) {
+          await onSuccess(data);
+        }
       }
-      onClose();
     } catch (err) {
-      const msg = extractErrorMessage(err, 'Failed to verify OTP.');
-      setErrorMsg(msg);
+      setErrorMsg(extractErrorMessage(err, 'Failed to verify OTP.'));
     } finally {
-      setIsVerifying(false);
       setIsBusy(false);
     }
   };
 
-  if (step === 'input') {
+  if (step === 'credentials') {
     return (
       <View style={{ gap: theme.spacing[4] }}>
-        <Text variant="bodySmall" color={theme.semantic.textMuted}>
-          We will send a 6-digit verification OTP to your new email address.
-        </Text>
-
         <View
           style={[
             styles.infoBox,
             {
               backgroundColor: theme.semantic.surfaceSubtle,
               borderColor: theme.semantic.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: theme.spacing[2],
             },
           ]}
         >
-          <Text variant="caption" color={theme.semantic.textMuted}>
-            Current Email
-          </Text>
-          <Text variant="bodySmall" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
-            {currentEmail || 'Not provided'}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="caption" color={theme.semantic.textMuted}>
+              Current Email
+            </Text>
+            <Text variant="bodySmall" weight="semibold" style={{ marginTop: theme.spacing[0.5] }}>
+              {currentEmail || 'Not provided'}
+            </Text>
+          </View>
+          {currentEmail ? (
+            <Badge
+              label={emailVerifiedAt ? 'Verified' : 'Unverified'}
+              variant={emailVerifiedAt ? 'success' : 'warning'}
+            />
+          ) : null}
         </View>
 
         <Input
@@ -205,21 +252,56 @@ function EmailUpdateForm({
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
-          editable={!isBusy}
+          editable={!anyBusy}
           leftIcon={<Mail size={16} color={theme.semantic.textSubtle} />}
         />
+
+        <Input
+          label="Current Password"
+          required
+          isPassword
+          value={currentPassword}
+          onChangeText={(val) => {
+            setCurrentPassword(val);
+            if (errorMsg) setErrorMsg('');
+          }}
+          placeholder="Enter your current password"
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!anyBusy}
+          leftIcon={<KeyRound size={16} color={theme.semantic.textSubtle} />}
+        />
+
+        {currentEmail ? (
+          <View
+            style={[
+              styles.noticeBox,
+              {
+                backgroundColor: theme.blue[50],
+                borderColor: theme.blue[200],
+              },
+            ]}
+          >
+            <Text variant="caption" color={theme.blue[900]} style={{ flex: 1 }}>
+              2-step verification required: we will send an OTP to your current email first, then
+              to your new email. Don&apos;t have access to your old email? Contact your school
+              administrator.
+            </Text>
+          </View>
+        ) : null}
 
         {errorMsg ? (
           <View
             style={[
-              styles.errorBox,
+              styles.noticeBox,
               {
                 backgroundColor: theme.colors.red[50],
                 borderColor: theme.colors.red[200],
               },
             ]}
           >
-            <Text variant="caption" color={theme.colors.red[700]}>
+            <AlertCircle size={15} color={theme.colors.red[700]} style={{ marginTop: theme.spacing[0.5] }} />
+            <Text variant="caption" color={theme.colors.red[700]} style={{ flex: 1 }}>
               {errorMsg}
             </Text>
           </View>
@@ -230,15 +312,15 @@ function EmailUpdateForm({
             title="Cancel"
             variant="secondary"
             onPress={onClose}
-            disabled={isBusy}
+            disabled={anyBusy}
             style={{ flex: 1 }}
           />
           <Button
-            title={isRequesting ? 'Sending...' : 'Send OTP'}
-            loading={isRequesting}
-            disabled={isBusy}
-            onPress={() => void handleRequestOtp()}
-            leftIcon={<Mail size={15} color={theme.colors.white} />}
+            title={isBusy ? 'Checking...' : 'Continue'}
+            loading={isBusy}
+            disabled={anyBusy}
+            onPress={() => void handleStart()}
+            leftIcon={<ShieldCheck size={15} color={theme.colors.white} />}
             style={{ flex: 1 }}
           />
         </View>
@@ -246,147 +328,197 @@ function EmailUpdateForm({
     );
   }
 
+  if (step === 'verify_old' || step === 'verify_new') {
+    return (
+      <View style={{ gap: theme.spacing[4] }}>
+        <View
+          style={[
+            styles.metaCard,
+            {
+              backgroundColor: theme.blue[50],
+              borderColor: theme.blue[200],
+            },
+          ]}
+        >
+          <Text variant="caption" weight="semibold" color={theme.blue[800]}>
+            {step === 'verify_old'
+              ? 'Step 1 of 2: OTP sent to your current (old) email'
+              : otpMeta?.oldEmailMasked
+                ? 'Step 2 of 2: OTP sent to your new email'
+                : 'OTP sent to your new email'}
+          </Text>
+          <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[1] }}>
+            {step === 'verify_old' ? otpMeta?.oldEmailMasked : otpMeta?.newEmail}
+          </Text>
+          <View
+            style={[
+              styles.timestampDivider,
+              {
+                borderTopColor: theme.blue[200],
+                marginTop: theme.spacing[2.5],
+                paddingTop: theme.spacing[2],
+              },
+            ]}
+          >
+            <View style={styles.metaRow}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
+                Sent at
+              </Text>
+              <Text variant="caption" weight="semibold" tabularNums>
+                {formatTimestampIST(otpMeta?.issuedAt)}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text variant="caption" color={theme.semantic.textMuted}>
+                Expires at
+              </Text>
+              <Text variant="caption" weight="semibold" tabularNums>
+                {formatTimestampIST(otpMeta?.expiresAt)}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <View style={styles.timerLabel}>
+                <Clock size={13} color={theme.semantic.textMuted} />
+                <Text variant="caption" color={theme.semantic.textMuted}>
+                  Time remaining
+                </Text>
+              </View>
+              <Text
+                variant="caption"
+                weight="bold"
+                tabularNums
+                color={isExpired ? theme.colors.red[700] : theme.blue[800]}
+              >
+                {isExpired ? 'Expired' : formatCountdown(secondsLeft)}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {step === 'verify_old' ? (
+          <View
+            style={[
+              styles.noticeBox,
+              {
+                backgroundColor: theme.colors.amber[50],
+                borderColor: theme.colors.amber[200],
+              },
+            ]}
+          >
+            <AlertCircle size={15} color={theme.colors.amber[700]} style={{ marginTop: theme.spacing[0.5] }} />
+            <Text variant="caption" color={theme.colors.amber[800]} style={{ flex: 1 }}>
+              Don&apos;t have access to your old email? Please contact your school administrator to
+              update your email address.
+            </Text>
+          </View>
+        ) : null}
+
+        <Input
+          label="6-Digit Verification OTP"
+          required
+          value={otp}
+          onChangeText={(val) => {
+            const digitsOnly = val.replace(/\D/g, '').slice(0, 6);
+            setOtp(digitsOnly);
+            if (errorMsg) setErrorMsg('');
+          }}
+          placeholder="000000"
+          keyboardType="number-pad"
+          maxLength={6}
+          editable={!anyBusy}
+          leftIcon={<ShieldCheck size={16} color={theme.semantic.textSubtle} />}
+        />
+
+        {errorMsg ? (
+          <View
+            style={[
+              styles.noticeBox,
+              {
+                backgroundColor: theme.colors.red[50],
+                borderColor: theme.colors.red[200],
+              },
+            ]}
+          >
+            <AlertCircle size={15} color={theme.colors.red[700]} style={{ marginTop: theme.spacing[0.5] }} />
+            <Text variant="caption" color={theme.colors.red[700]} style={{ flex: 1 }}>
+              {errorMsg}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={{ gap: theme.spacing[3] }}>
+          <Button
+            title={resendLeft > 0 ? `Resend in ${resendLeft}s` : 'Resend OTP'}
+            variant="ghost"
+            size="sm"
+            loading={isResending}
+            disabled={anyBusy || resendLeft > 0}
+            onPress={() => void handleResend()}
+            leftIcon={<RefreshCw size={13} color={theme.semantic.textSecondary} />}
+            style={{ alignSelf: 'flex-start' }}
+          />
+          <View style={styles.footerRow}>
+            <Button
+              title="Cancel"
+              variant="secondary"
+              onPress={onClose}
+              disabled={anyBusy}
+              style={{ flex: 1 }}
+            />
+            <Button
+              title={
+                isBusy
+                  ? 'Verifying...'
+                  : step === 'verify_old'
+                    ? 'Verify & Continue'
+                    : 'Verify & Update'
+              }
+              loading={isBusy}
+              disabled={anyBusy || isExpired || otp.length !== 6}
+              onPress={() => void handleVerifyOtp()}
+              leftIcon={<CheckCircle2 size={15} color={theme.colors.white} />}
+              style={{ flex: 1 }}
+            />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={{ gap: theme.spacing[4] }}>
+    <View style={styles.doneWrap}>
       <View
         style={[
-          styles.metaCard,
+          styles.iconCircle,
           {
-            backgroundColor: theme.blue[50],
-            borderColor: theme.blue[200],
+            backgroundColor: theme.colors.emerald[50],
+            borderColor: theme.colors.emerald[200],
           },
         ]}
       >
-        <View style={styles.metaTopRow}>
-          <Text variant="caption" weight="semibold" color={theme.blue[800]}>
-            Verification sent to
-          </Text>
-          <Pressable
-            disabled={isBusy}
-            onPress={() => {
-              setStep('input');
-              setErrorMsg('');
-            }}
-            style={styles.changeBtn}
-          >
-            <ArrowLeft size={13} color={theme.blue[700]} />
-            <Text variant="caption" weight="bold" color={theme.blue[700]}>
-              Change
-            </Text>
-          </Pressable>
-        </View>
-
-        <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[1] }}>
-          {otpMeta?.email}
+        <CheckCircle2 size={26} color={theme.colors.emerald[700]} />
+      </View>
+      <Text variant="h3" style={{ marginTop: theme.spacing[3], textAlign: 'center' }}>
+        Email Verified &amp; Updated
+      </Text>
+      <Text
+        variant="bodySmall"
+        color={theme.semantic.textSecondary}
+        style={{ marginTop: theme.spacing[1.5], textAlign: 'center' }}
+      >
+        {doneResult?.message}
+      </Text>
+      {doneResult?.email ? (
+        <Text variant="bodySmall" weight="bold" style={{ marginTop: theme.spacing[2] }}>
+          {doneResult.email}
         </Text>
-
-        <View
-          style={[
-            styles.timestampDivider,
-            {
-              borderTopColor: theme.blue[200],
-              marginTop: theme.spacing[2.5],
-              paddingTop: theme.spacing[2],
-            },
-          ]}
-        >
-          <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.semantic.textMuted}>
-              Sent at
-            </Text>
-            <Text variant="caption" weight="semibold" tabularNums>
-              {formatTimestampIST(otpMeta?.issuedAt)}
-            </Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text variant="caption" color={theme.semantic.textMuted}>
-              Expires at
-            </Text>
-            <Text variant="caption" weight="semibold" tabularNums>
-              {formatTimestampIST(otpMeta?.expiresAt)}
-            </Text>
-          </View>
-          <View style={styles.metaRow}>
-            <View style={styles.timerLabel}>
-              <Clock size={13} color={theme.semantic.textMuted} />
-              <Text variant="caption" color={theme.semantic.textMuted}>
-                Time remaining
-              </Text>
-            </View>
-            <Text
-              variant="caption"
-              weight="bold"
-              tabularNums
-              color={isExpired ? theme.colors.red[700] : theme.blue[800]}
-            >
-              {isExpired ? 'Expired' : formatCountdown(secondsLeft)}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      <Input
-        label="6-Digit Verification OTP"
-        required
-        value={otp}
-        onChangeText={(val) => {
-          const digitsOnly = val.replace(/\D/g, '').slice(0, 6);
-          setOtp(digitsOnly);
-          if (errorMsg) setErrorMsg('');
-        }}
-        placeholder="000000"
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!isBusy}
-        leftIcon={<ShieldCheck size={16} color={theme.semantic.textSubtle} />}
-      />
-
-      {errorMsg ? (
-        <View
-          style={[
-            styles.errorBox,
-            {
-              backgroundColor: theme.colors.red[50],
-              borderColor: theme.colors.red[200],
-            },
-          ]}
-        >
-          <Text variant="caption" color={theme.colors.red[700]}>
-            {errorMsg}
-          </Text>
-        </View>
       ) : null}
-
-      <View style={styles.actionsWrap}>
-        <Button
-          title={resendLeft > 0 ? `Resend in ${resendLeft}s` : 'Resend OTP'}
-          variant="ghost"
-          size="sm"
-          loading={isRequesting}
-          disabled={isBusy || resendLeft > 0}
-          onPress={() => void handleRequestOtp(otpMeta?.email)}
-          leftIcon={<RefreshCw size={13} color={theme.semantic.textSecondary} />}
-          style={{ alignSelf: 'flex-start' }}
-        />
-
-        <View style={styles.footerRow}>
-          <Button
-            title="Cancel"
-            variant="secondary"
-            onPress={onClose}
-            disabled={isBusy}
-            style={{ flex: 1 }}
-          />
-          <Button
-            title={isVerifying ? 'Verifying...' : 'Verify & Update'}
-            loading={isVerifying}
-            disabled={isBusy || isExpired || otp.length !== 6}
-            onPress={() => void handleVerifyOtp()}
-            leftIcon={<CheckCircle2 size={15} color={theme.colors.white} />}
-            style={{ flex: 1 }}
-          />
-        </View>
-      </View>
+      <Button
+        title="Done"
+        onPress={onClose}
+        fullWidth
+        style={{ marginTop: theme.spacing[5] }}
+      />
     </View>
   );
 }
@@ -395,23 +527,29 @@ export function EmailUpdateModal({
   visible,
   onClose,
   currentEmail,
+  emailVerifiedAt,
   onSuccess,
 }: EmailUpdateModalProps) {
-  const [step, setStep] = useState<'input' | 'verify'>('input');
+  const [step, setStep] = useState<ModalStep>('credentials');
   const [isBusy, setIsBusy] = useState(false);
 
   const handleClose = () => {
     if (isBusy) return;
-    setStep('input');
+    setStep('credentials');
     onClose();
   };
 
+  const title =
+    step === 'credentials'
+      ? 'Update Email Address'
+      : step === 'verify_old'
+        ? 'Verify Current Email'
+        : step === 'verify_new'
+          ? 'Verify New Email'
+          : 'Email Updated';
+
   return (
-    <Modal
-      visible={visible}
-      onClose={handleClose}
-      title={step === 'input' ? 'Update Email Address' : 'Verify New Email'}
-    >
+    <Modal visible={visible} onClose={handleClose} title={title}>
       {visible ? (
         <EmailUpdateForm
           step={step}
@@ -420,6 +558,7 @@ export function EmailUpdateModal({
           setIsBusy={setIsBusy}
           onClose={handleClose}
           currentEmail={currentEmail}
+          emailVerifiedAt={emailVerifiedAt}
           onSuccess={onSuccess}
         />
       ) : null}
@@ -438,17 +577,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
   },
-  metaTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[2],
-  },
-  changeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[1],
-  },
   timestampDivider: {
     borderTopWidth: 1,
     gap: spacing[1],
@@ -464,16 +592,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing[1],
   },
-  errorBox: {
+  noticeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing[2],
     padding: spacing[3],
     borderRadius: radii.lg,
     borderWidth: 1,
   },
-  actionsWrap: {
-    gap: spacing[3],
-  },
   footerRow: {
     flexDirection: 'row',
     gap: spacing[2.5],
+  },
+  doneWrap: {
+    alignItems: 'center',
+    paddingVertical: spacing[2],
+  },
+  iconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

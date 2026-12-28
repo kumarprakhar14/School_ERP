@@ -1253,3 +1253,234 @@ ${dividerHtml()}
     expiresAtFormatted,
   };
 }
+
+/**
+ * Render an OTP email for verifying either the old (current) email or the new email during a secure email change.
+ */
+export function renderEmailChangeOtpMessage({
+  recipientName = 'User',
+  schoolName = 'SchoolChakra',
+  brandColor = '#3b82f6',
+  target = 'new', // 'old' | 'new'
+  newEmail,
+  otp,
+  issuedAt,
+  expiresAt,
+  expiryMinutes = 10,
+}) {
+  const issuedAtFormatted = formatDateTimeIST(issuedAt);
+  const expiresAtFormatted = formatDateTimeIST(expiresAt);
+  const isOldStep = target === 'old';
+
+  const safeRecipientName = escapeHtml(recipientName || 'User');
+  const safeSchoolName = escapeHtml(schoolName || 'SchoolChakra');
+  const safeNewEmail = escapeHtml(newEmail || '');
+  const safeOtp = escapeHtml(otp || '');
+  const safeIssuedAt = escapeHtml(issuedAtFormatted);
+  const safeExpiresAt = escapeHtml(expiresAtFormatted);
+  const safeBrandColor = escapeHtml(brandColor || '#3b82f6');
+  const safeMinutes = escapeHtml(String(expiryMinutes));
+
+  const introHtml = isOldStep
+    ? `<p>A request was made to change the email address on your <strong>${safeSchoolName}</strong> account to <strong>${safeNewEmail}</strong>.</p><p>First, confirm it is really you by entering the OTP below to verify your current email address:</p>`
+    : `<p>You requested to update your email address on <strong>${safeSchoolName}</strong> to <strong>${safeNewEmail}</strong>.</p><p>Enter the OTP below to verify and complete the change:</p>`;
+
+  const footerNoteHtml = isOldStep
+    ? `<p style="font-size:12px;color:#dc2626;"><strong>Did not request this change?</strong> Do not share this code and consider changing your password immediately.</p><p style="font-size:12px;color:#6b7280;">If you no longer have access to this old email address, please contact your school administrator to update your email.</p>`
+    : `<p style="font-size:12px;color:#6b7280;">If you did not request this email update, you can safely ignore this message. Your email address will remain unchanged until verified.</p>`;
+
+  const body = `
+<p>Hello ${safeRecipientName},</p>
+${introHtml}
+<div style="margin:20px 0;padding:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;text-align:center;">
+  <p style="margin:0 0 6px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">${isOldStep ? 'Current Email Verification Code' : 'New Email Verification Code'}</p>
+  <p style="margin:0;font-size:28px;font-weight:700;letter-spacing:6px;color:${safeBrandColor};font-family:'JetBrains Mono',Consolas,monospace;">${safeOtp}</p>
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:#f9fafb;border-radius:6px;padding:12px;">
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Sent At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeIssuedAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Expires At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeExpiresAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Validity:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeMinutes} minutes</td></tr>
+</table>
+${dividerHtml()}
+${footerNoteHtml}
+`;
+
+  const text = [
+    `Hello ${recipientName || 'User'},`,
+    '',
+    isOldStep
+      ? `A request was made to change your email address on ${schoolName || 'SchoolChakra'} to ${newEmail}. Verify your current email first with this OTP:`
+      : `Enter this OTP to verify your new email address (${newEmail}) on ${schoolName || 'SchoolChakra'}:`,
+    '',
+    `Verification OTP: ${otp}`,
+    `Sent At: ${issuedAtFormatted}`,
+    `Expires At: ${expiresAtFormatted}`,
+    `Validity: ${expiryMinutes} minutes`,
+    '',
+    isOldStep
+      ? 'If you did not request this change, do not share this code and consider changing your password. If you do not have access to this old email, contact your school administrator.'
+      : 'If you did not request this email update, you can safely ignore this message.',
+  ].join('\n');
+
+  const subject = isOldStep
+    ? `Verify Current Email Change (${otp}) — ${schoolName || 'SchoolChakra'}`
+    : `Verify New Email Address (${otp}) — ${schoolName || 'SchoolChakra'}`;
+
+  return {
+    subject,
+    html: layoutHtml({ body, schoolName: schoolName || 'SchoolChakra', brandColor: brandColor || '#3b82f6' }),
+    text: layoutText({ body: text, schoolName: schoolName || 'SchoolChakra' }),
+    issuedAtFormatted,
+    expiresAtFormatted,
+  };
+}
+
+/**
+ * Render confirmation email sent after an email update succeeds.
+ * When sent to the OLD email, includes a 24-hour revoke link to revert the change.
+ */
+export function renderEmailChangeConfirmedMessage({
+  recipientName = 'User',
+  schoolName = 'SchoolChakra',
+  brandColor = '#3b82f6',
+  recipientKind = 'new', // 'old' | 'new'
+  oldEmail,
+  newEmail,
+  changedAt,
+  revokeUrl,
+  revokeExpiresAt,
+}) {
+  const changedAtFormatted = formatDateTimeIST(changedAt);
+  const revokeExpiresFormatted = revokeExpiresAt ? formatDateTimeIST(revokeExpiresAt) : '';
+  const isOldRecipient = recipientKind === 'old';
+
+  const safeRecipientName = escapeHtml(recipientName || 'User');
+  const safeSchoolName = escapeHtml(schoolName || 'SchoolChakra');
+  const safeOldEmail = escapeHtml(oldEmail || 'None');
+  const safeNewEmail = escapeHtml(newEmail || '');
+  const safeChangedAt = escapeHtml(changedAtFormatted);
+  const safeRevokeExpires = escapeHtml(revokeExpiresFormatted);
+  const safeRevokeUrl = escapeHtml(revokeUrl || '');
+
+  const securityBlockHtml = isOldRecipient
+    ? `
+<div style="margin:20px 0;padding:16px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
+  <p style="margin:0 0 8px;font-size:13px;color:#991b1b;"><strong>Didn't make this change?</strong></p>
+  <p style="margin:0 0 14px;font-size:13px;color:#7f1d1d;">If you suspect your account was compromised, click below within 24 hours to revert your email address back to <strong>${safeOldEmail}</strong>.</p>
+  ${buttonHtml({ text: 'Revoke Email Change', url: revokeUrl || '#', brandColor: '#dc2626' })}
+  <p style="margin:10px 0 0;font-size:11px;color:#991b1b;">Revoke link expires at: ${safeRevokeExpires}</p>
+</div>
+<p style="font-size:12px;color:#6b7280;word-break:break-all;">Or copy this link into your browser:<br>${safeRevokeUrl}</p>
+`
+    : `<p style="font-size:13px;color:#374151;">Your new email address is now verified and active for notifications and account recovery.</p>`;
+
+  const body = `
+<p>Hello ${safeRecipientName},</p>
+<p>The email address on your <strong>${safeSchoolName}</strong> account has been successfully updated.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:#f9fafb;border-radius:6px;padding:12px;">
+  ${oldEmail ? `<tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Previous Email:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeOldEmail}</td></tr>` : ''}
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>New Email:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeNewEmail}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Changed At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeChangedAt}</td></tr>
+</table>
+${securityBlockHtml}
+${dividerHtml()}
+<p style="font-size:12px;color:#6b7280;">If you need help, please contact your school administrator.</p>
+`;
+
+  const textLines = [
+    `Hello ${recipientName || 'User'},`,
+    '',
+    `The email address on your ${schoolName || 'SchoolChakra'} account has been updated.`,
+    ...(oldEmail ? [`Previous Email: ${oldEmail}`] : []),
+    `New Email: ${newEmail}`,
+    `Changed At: ${changedAtFormatted}`,
+    '',
+    ...(isOldRecipient
+      ? [
+          'DID NOT MAKE THIS CHANGE?',
+          `Use this link within 24 hours to revert your email back to ${oldEmail}:`,
+          revokeUrl || '',
+          `Revoke link expires at: ${revokeExpiresFormatted}`,
+        ]
+      : ['Your new email address is now verified and active for notifications and account recovery.']),
+  ];
+
+  const subject = isOldRecipient
+    ? `Security Alert: Email Address Changed — ${schoolName || 'SchoolChakra'}`
+    : `Email Address Updated — ${schoolName || 'SchoolChakra'}`;
+
+  return {
+    subject,
+    html: layoutHtml({ body, schoolName: schoolName || 'SchoolChakra', brandColor: brandColor || '#3b82f6' }),
+    text: layoutText({ body: textLines.join('\n'), schoolName: schoolName || 'SchoolChakra' }),
+  };
+}
+
+/**
+ * Render verification/confirmation link email sent when an admin sets/updates a user's email
+ * (or when a user resends verification for an unverified email).
+ */
+export function renderEmailVerificationLinkMessage({
+  recipientName = 'User',
+  schoolName = 'SchoolChakra',
+  brandColor = '#3b82f6',
+  email,
+  verifyUrl,
+  issuedAt,
+  expiresAt,
+  expiryHours = 24,
+  updatedByAdmin = true,
+}) {
+  const issuedAtFormatted = formatDateTimeIST(issuedAt);
+  const expiresAtFormatted = formatDateTimeIST(expiresAt);
+
+  const safeRecipientName = escapeHtml(recipientName || 'User');
+  const safeSchoolName = escapeHtml(schoolName || 'SchoolChakra');
+  const safeEmail = escapeHtml(email || '');
+  const safeVerifyUrl = escapeHtml(verifyUrl || '');
+  const safeIssuedAt = escapeHtml(issuedAtFormatted);
+  const safeExpiresAt = escapeHtml(expiresAtFormatted);
+  const safeHours = escapeHtml(String(expiryHours));
+
+  const body = `
+<p>Hello ${safeRecipientName},</p>
+<p>${updatedByAdmin ? `An administrator set <strong>${safeEmail}</strong> as the email address for your <strong>${safeSchoolName}</strong> account.` : `Please verify <strong>${safeEmail}</strong> for your <strong>${safeSchoolName}</strong> account.`}</p>
+<p>Click the button below to confirm and verify this email address. Until verified, it will remain marked as unverified on your profile.</p>
+<div style="margin:24px 0;text-align:center;">
+  ${buttonHtml({ text: 'Verify Email Address', url: verifyUrl || '#', brandColor: brandColor || '#3b82f6' })}
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:#f9fafb;border-radius:6px;padding:12px;">
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Sent At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeIssuedAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Expires At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeExpiresAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Validity:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeHours} hours</td></tr>
+</table>
+<p style="font-size:12px;color:#6b7280;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br>${safeVerifyUrl}</p>
+${dividerHtml()}
+<p style="font-size:12px;color:#6b7280;">If this email address does not belong to your account, you can safely ignore this message.</p>
+`;
+
+  const text = [
+    `Hello ${recipientName || 'User'},`,
+    '',
+    updatedByAdmin
+      ? `An administrator set ${email} as the email address for your ${schoolName || 'SchoolChakra'} account.`
+      : `Please verify ${email} for your ${schoolName || 'SchoolChakra'} account.`,
+    '',
+    'Click the link below to verify this email address:',
+    verifyUrl || '',
+    '',
+    `Sent At: ${issuedAtFormatted}`,
+    `Expires At: ${expiresAtFormatted}`,
+    `Validity: ${expiryHours} hours`,
+  ].join('\n');
+
+  const subject = `Confirm Your Email Address — ${schoolName || 'SchoolChakra'}`;
+
+  return {
+    subject,
+    html: layoutHtml({ body, schoolName: schoolName || 'SchoolChakra', brandColor: brandColor || '#3b82f6' }),
+    text: layoutText({ body: text, schoolName: schoolName || 'SchoolChakra' }),
+    issuedAtFormatted,
+    expiresAtFormatted,
+  };
+}

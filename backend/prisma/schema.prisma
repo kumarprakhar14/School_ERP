@@ -140,6 +140,7 @@ model User {
   name           String
   profilePicUrl  String?
   email          String?
+  emailVerifiedAt DateTime?
   phoneNo        String?
   isActive       Boolean  @default(true)
   isArchived     Boolean  @default(false)
@@ -165,11 +166,78 @@ model User {
   updatedGlobalFlags      GlobalFeatureFlag[] @relation("GlobalFlagUpdater")
   createdCalendarOverrides AcademicCalendarOverride[] @relation("OverrideCreator")
   emailVerificationOtps   EmailVerificationOtp[]
+  emailChangeRequests     EmailChangeRequest[]
+  emailChangeRevokeTokens EmailChangeRevokeToken[]
+  emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
 
   @@unique([schoolId, erpId]) // Unique per school
   @@index([schoolId, name])
   @@index([schoolId, role])
+}
+
+enum EmailChangeStage {
+  PENDING_OLD_OTP
+  PENDING_NEW_OTP
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+model EmailChangeRequest {
+  id               String           @id @default(uuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  oldEmail         String?
+  newEmail         String
+  stage            EmailChangeStage
+  oldOtpHash       String?
+  oldOtpAttempts   Int              @default(0)
+  oldOtpIssuedAt   DateTime?
+  oldOtpExpiresAt  DateTime?
+  oldOtpVerifiedAt DateTime?
+  newOtpHash       String?
+  newOtpAttempts   Int              @default(0)
+  newOtpIssuedAt   DateTime?
+  newOtpExpiresAt  DateTime?
+  newOtpVerifiedAt DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([stage, createdAt])
+}
+
+model EmailChangeRevokeToken {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique
+  previousEmail String
+  newEmail      String
+  issuedAt      DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email      String
+  tokenHash  String    @unique
+  issuedAt   DateTime  @default(now())
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 model PasswordResetToken {

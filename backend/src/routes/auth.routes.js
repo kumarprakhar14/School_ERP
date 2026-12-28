@@ -1,8 +1,28 @@
 import express from 'express';
-import { login, getMe, refreshToken, logout, validateResetToken, resetPasswordWithToken, forgotPassword } from '../controllers/authController.js';
+import {
+  login,
+  getMe,
+  refreshToken,
+  logout,
+  validateResetToken,
+  resetPasswordWithToken,
+  forgotPassword,
+  validateEmailVerifyToken,
+  confirmEmailVerifyToken,
+  validateRevokeEmailToken,
+  confirmRevokeEmailToken,
+} from '../controllers/authController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema, forgotPasswordSchema } from '../validators/authSchemas.js';
+import {
+  loginSchema,
+  refreshTokenSchema,
+  validateResetTokenQuerySchema,
+  confirmPasswordResetSchema,
+  forgotPasswordSchema,
+  emailTokenQuerySchema,
+  emailTokenBodySchema,
+} from '../validators/authSchemas.js';
 import { config } from '../config/env.js';
 import rateLimit from 'express-rate-limit';
 
@@ -60,5 +80,9 @@ router.get('/me', authMiddleware, getMe);
 router.post('/forgot-password', forgotPasswordLimiter, validate({ body: forgotPasswordSchema }), forgotPassword);
 router.get('/reset-password/validate', resetTokenValidateLimiter, validate({ query: validateResetTokenQuerySchema }), validateResetToken);
 router.post('/reset-password', resetPasswordSubmitLimiter, validate({ body: confirmPasswordResetSchema }), resetPasswordWithToken);
+router.get('/verify-email/validate', resetTokenValidateLimiter, validate({ query: emailTokenQuerySchema }), validateEmailVerifyToken);
+router.post('/verify-email', resetPasswordSubmitLimiter, validate({ body: emailTokenBodySchema }), confirmEmailVerifyToken);
+router.get('/revoke-email-change/validate', resetTokenValidateLimiter, validate({ query: emailTokenQuerySchema }), validateRevokeEmailToken);
+router.post('/revoke-email-change', resetPasswordSubmitLimiter, validate({ body: emailTokenBodySchema }), confirmRevokeEmailToken);
 
 export default router;

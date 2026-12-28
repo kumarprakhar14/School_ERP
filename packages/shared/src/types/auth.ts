@@ -25,6 +25,7 @@ export interface AuthUser {
   schoolCode?: string | null;
   school?: { id?: string; name?: string; code?: string } | null;
   email?: string | null;
+  emailVerifiedAt?: string | null;
   phoneNo?: string | null;
   studentProfile?: Record<string, unknown> | null;
   teacherProfile?: Record<string, unknown> | null;
@@ -99,4 +100,39 @@ export interface ForgotPasswordResponse {
   expiresInMinutes?: number;
   expiresInSeconds?: number;
   resendCooldownSeconds?: number;
+}
+
+export interface ValidateEmailVerificationTokenResponse {
+  valid: boolean;
+  issuedAt: string;
+  expiresAt: string;
+  emailMasked: string;
+  user: {
+    name: string;
+    schoolName: string;
+  };
+}
+
+export interface ConfirmEmailVerificationResponse {
+  message: string;
+  emailMasked: string;
+  emailVerifiedAt: string;
+}
+
+export interface ValidateEmailChangeRevokeTokenResponse {
+  valid: boolean;
+  issuedAt: string;
+  expiresAt: string;
+  previousEmailMasked: string;
+  newEmailMasked: string;
+  user: {
+    name: string;
+    erpId: string;
+    schoolName: string;
+  };
+}
+
+export interface ConfirmEmailChangeRevokeResponse {
+  message: string;
+  emailMasked: string;
 }

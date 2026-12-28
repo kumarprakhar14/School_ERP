@@ -13,6 +13,8 @@ import { getSafeRedirectPath } from './lib/sanitizeRedirect';
 const Layout = lazy(() => import('./components/layout/Layout'));
 const LazyUserGuide = lazy(() => import('./pages/UserGuide'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const RevokeEmailChange = lazy(() => import('./pages/RevokeEmailChange'));
 
 const SuperAdminDashboard = lazy(() => import('./pages/super-admin/SuperAdminDashboard'));
 const SchoolsManagement = lazy(() => import('./pages/super-admin/SchoolsManagement'));
@@ -138,6 +140,22 @@ export function AppRoutes({ UserGuideComponent = LazyUserGuide }) {
           element={
             <Suspense fallback={PageLoader}>
               <ResetPassword />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/verify-email"
+          element={
+            <Suspense fallback={PageLoader}>
+              <VerifyEmail />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/revoke-email-change"
+          element={
+            <Suspense fallback={PageLoader}>
+              <RevokeEmailChange />
             </Suspense>
           }
         />

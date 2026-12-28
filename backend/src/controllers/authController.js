@@ -10,6 +10,12 @@ import {
 } from '../utils/jwt.js';
 import { NotFoundError, UnauthorizedError } from '../errors/index.js';
 import { validatePasswordResetToken, confirmPasswordReset, requestForgotPasswordReset } from '../services/passwordResetService.js';
+import {
+  validateEmailVerificationToken,
+  confirmEmailVerification,
+  validateEmailChangeRevokeToken,
+  confirmEmailChangeRevoke,
+} from '../services/emailChangeService.js';
 
 const USER_SELECT_FIELDS = {
   id: true,
@@ -19,6 +25,7 @@ const USER_SELECT_FIELDS = {
   erpId: true,
   profilePicUrl: true,
   email: true,
+  emailVerifiedAt: true,
   phoneNo: true,
   isPrimary: true,
   school: { select: { settings: true, name: true, code: true, status: true, isArchived: true, validUntil: true } },
@@ -112,6 +119,7 @@ const login = async (req, res, next) => {
         schoolName: user.school?.name,
         schoolCode: user.school?.code,
         email: user.email,
+        emailVerifiedAt: user.emailVerifiedAt,
         phoneNo: user.phoneNo,
         studentProfile: user.studentProfile,
         teacherProfile: user.teacherProfile
@@ -280,4 +288,54 @@ const forgotPassword = async (req, res, next) => {
   }
 };
 
-export { login, getMe, refreshToken, logout, validateResetToken, resetPasswordWithToken, forgotPassword };
+const validateEmailVerifyToken = async (req, res, next) => {
+  try {
+    const query = req.validatedQuery || req.query;
+    const result = await validateEmailVerificationToken({ token: query.token });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const confirmEmailVerifyToken = async (req, res, next) => {
+  try {
+    const result = await confirmEmailVerification({ token: req.body.token });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const validateRevokeEmailToken = async (req, res, next) => {
+  try {
+    const query = req.validatedQuery || req.query;
+    const result = await validateEmailChangeRevokeToken({ token: query.token });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const confirmRevokeEmailToken = async (req, res, next) => {
+  try {
+    const result = await confirmEmailChangeRevoke({ token: req.body.token });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export {
+  login,
+  getMe,
+  refreshToken,
+  logout,
+  validateResetToken,
+  resetPasswordWithToken,
+  forgotPassword,
+  validateEmailVerifyToken,
+  confirmEmailVerifyToken,
+  validateRevokeEmailToken,
+  confirmRevokeEmailToken,
+};
