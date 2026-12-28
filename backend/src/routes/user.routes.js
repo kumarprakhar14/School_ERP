@@ -1,14 +1,35 @@
 import express from 'express';
 const router = express.Router();
-import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser } from '../controllers/userController.js';
+import rateLimit from 'express-rate-limit';
+import { createUser, getUsers, getUser, updateUser, disableUser, enableUser, archiveUser, restoreUser, deleteUser, requestSelfEmailOtp, verifySelfEmailOtp } from '../controllers/userController.js';
 import { authMiddleware, roleMiddleware } from '../middlewares/authMiddleware.js';
 import { schoolValidityMiddleware } from '../middlewares/schoolMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { createUserSchema, updateUserSchema } from '../validators/userSchemas.js';
+import { createUserSchema, updateUserSchema, requestEmailOtpSchema, verifyEmailOtpSchema } from '../validators/userSchemas.js';
 import { paginatedSearchQuerySchema } from '../validators/paginationSchemas.js';
 import { requireFeature } from '../middlewares/feature.middleware.js';
 import { FEATURES } from '../config/features.js';
+import { config } from '../config/env.js';
 import prisma from '../utils/db.js';
+import { uploadImage } from '../utils/cloudinary.js';
+
+const emailOtpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: { message: 'Too many OTP requests. Please try again after 15 minutes.' },
+});
+
+const emailOtpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: { message: 'Too many OTP verification attempts. Please try again after 15 minutes.' },
+});
 
 const enforceUserQuota = (req, res, next) => {
   const role = req.body?.role;
@@ -27,7 +48,9 @@ const enforceUserQuota = (req, res, next) => {
 router.use(authMiddleware);
 router.use(schoolValidityMiddleware);
 
-import { uploadImage } from '../utils/cloudinary.js';
+// Self-service email update (available to all authenticated roles)
+router.post('/me/email/request-otp', emailOtpRequestLimiter, validate({ body: requestEmailOtpSchema }), requestSelfEmailOtp);
+router.post('/me/email/verify-otp', emailOtpVerifyLimiter, validate({ body: verifyEmailOtpSchema }), verifySelfEmailOtp);
 
 router.get('/', roleMiddleware(['ADMIN', 'ACCOUNTS', 'TEACHER', 'SUPER_ADMIN']), validate({ query: paginatedSearchQuerySchema }), getUsers);
 router.get('/:userId', roleMiddleware(['ADMIN', 'SUPER_ADMIN']), getUser);

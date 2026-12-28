@@ -262,6 +262,7 @@ const deleteSchool = async (req, res, next) => {
       prisma.schoolFeatureOverride.deleteMany({ where: { schoolId: id } }),
       prisma.schoolSubscription.deleteMany({ where: { schoolId: id } }),
       prisma.academicCalendarOverride.deleteMany({ where: { schoolId: id } }),
+      prisma.emailVerificationOtp.deleteMany({ where: { user: { schoolId: id } } }),
       prisma.user.deleteMany({ where: { schoolId: id } }),
       prisma.schoolSettings.deleteMany({ where: { schoolId: id } }),
       prisma.school.delete({ where: { id } })

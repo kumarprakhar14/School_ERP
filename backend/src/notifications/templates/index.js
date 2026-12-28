@@ -2,7 +2,7 @@
 // All templates are pure functions: (variables) => { html, text, subject }
 // No database queries, no business logic inside templates.
 
-import { formatINR, formatDateIST } from '../formatters.js';
+import { formatINR, formatDateIST, formatDateTimeIST } from '../formatters.js';
 import { config } from '../../config/env.js';
 
 /** Escape user-supplied values interpolated into HTML email markup. */
@@ -1116,4 +1116,70 @@ export function mapTemplateVariables(event, recipient, school) {
     default:
       return baseVars;
   }
+}
+
+/**
+ * Render an email verification OTP message with explicit issued timestamp and expiration time.
+ */
+export function renderEmailUpdateOtpMessage({
+  recipientName = 'User',
+  newEmail,
+  otp,
+  issuedAt,
+  expiresAt,
+  expiryMinutes = 10,
+  schoolName = 'SchoolChakra',
+  brandColor = '#3b82f6',
+}) {
+  const issuedAtFormatted = formatDateTimeIST(issuedAt);
+  const expiresAtFormatted = formatDateTimeIST(expiresAt);
+
+  const safeRecipientName = escapeHtml(recipientName || 'User');
+  const safeSchoolName = escapeHtml(schoolName || 'SchoolChakra');
+  const safeNewEmail = escapeHtml(newEmail || '');
+  const safeOtp = escapeHtml(otp || '');
+  const safeIssuedAt = escapeHtml(issuedAtFormatted);
+  const safeExpiresAt = escapeHtml(expiresAtFormatted);
+  const safeBrandColor = escapeHtml(brandColor || '#3b82f6');
+  const safeMinutes = escapeHtml(String(expiryMinutes));
+
+  const body = `
+<p>Hello ${safeRecipientName},</p>
+<p>You requested to update your email address on <strong>${safeSchoolName}</strong> to <strong>${safeNewEmail}</strong>.</p>
+<p>Enter the following One-Time Password (OTP) to verify your new email address:</p>
+<div style="margin:20px 0;padding:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;text-align:center;">
+  <p style="margin:0 0 6px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">Verification Code</p>
+  <p style="margin:0;font-size:28px;font-weight:700;letter-spacing:6px;color:${safeBrandColor};font-family:'JetBrains Mono',Consolas,monospace;">${safeOtp}</p>
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:#f9fafb;border-radius:6px;padding:12px;">
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Sent At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeIssuedAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Expires At:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeExpiresAt}</td></tr>
+  <tr><td style="padding:6px 12px;font-size:13px;color:#4b5563;"><strong>Validity:</strong></td><td style="padding:6px 12px;font-size:13px;color:#111827;text-align:right;">${safeMinutes} minutes</td></tr>
+</table>
+${dividerHtml()}
+<p style="font-size:12px;color:#6b7280;">If you did not request this email update, you can safely ignore this message. Your email address will remain unchanged until verified.</p>
+`;
+
+  const text = [
+    `Hello ${recipientName || 'User'},`,
+    '',
+    `You requested to update your email address on ${schoolName || 'SchoolChakra'} to ${newEmail}.`,
+    '',
+    `Verification OTP: ${otp}`,
+    `Sent At: ${issuedAtFormatted}`,
+    `Expires At: ${expiresAtFormatted}`,
+    `Validity: ${expiryMinutes} minutes`,
+    '',
+    'If you did not request this email update, you can safely ignore this message. Your email address will remain unchanged until verified.',
+  ].join('\n');
+
+  const subject = `Email Verification OTP (${otp}) — ${schoolName || 'SchoolChakra'}`;
+
+  return {
+    subject,
+    html: layoutHtml({ body, schoolName: schoolName || 'SchoolChakra', brandColor: brandColor || '#3b82f6' }),
+    text: layoutText({ body: text, schoolName: schoolName || 'SchoolChakra' }),
+    issuedAtFormatted,
+    expiresAtFormatted,
+  };
 }

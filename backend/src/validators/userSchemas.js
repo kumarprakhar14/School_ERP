@@ -39,4 +39,27 @@ const updateUserSchema = z.object({
   profileData: z.union([z.string(), profileDataSchema]).optional()
 });
 
-export { createUserSchema, updateUserSchema, profileDataSchema };
+const requestEmailOtpSchema = z.object({
+  email: z
+    .string(reqMsg('Email is required'))
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(254, 'Email address is too long'),
+});
+
+const verifyEmailOtpSchema = z.object({
+  otp: z
+    .string(reqMsg('OTP is required'))
+    .trim()
+    .regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(254, 'Email address is too long')
+    .optional(),
+});
+
+export { createUserSchema, updateUserSchema, profileDataSchema, requestEmailOtpSchema, verifyEmailOtpSchema };

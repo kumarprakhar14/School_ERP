@@ -164,10 +164,27 @@ model User {
   updatedOverrides        SchoolFeatureOverride[] @relation("OverrideUpdater")
   updatedGlobalFlags      GlobalFeatureFlag[] @relation("GlobalFlagUpdater")
   createdCalendarOverrides AcademicCalendarOverride[] @relation("OverrideCreator")
+  emailVerificationOtps   EmailVerificationOtp[]
 
   @@unique([schoolId, erpId]) // Unique per school
   @@index([schoolId, name])
   @@index([schoolId, role])
+}
+
+model EmailVerificationOtp {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email      String
+  otpHash    String
+  attempts   Int       @default(0)
+  issuedAt   DateTime  @default(now())
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 // -----------------------------------------------------------------------------

@@ -73,7 +73,7 @@ Mounted under `/api` in `src/routes/index.routes.js`:
 |---|---|---|
 | `/auth` | `auth.routes.js` -> `authController.js` + `utils/jwt.js` | `login` supports optional `schoolId`, rejects ambiguous multi-school `erpId`. `refresh` rotates `jti` & checks `pwSig`. |
 | `/schools` | `school.routes.js` -> `schoolController.js` | `ADMIN` `/settings` (`uploadImage.single('logo')`); `SUPER_ADMIN` CRUD, lifecycle, 29-table cascading `deleteSchool`, default plan assignment. |
-| `/users` | `user.routes.js` -> `userController.js` + `erpService.js` + `userQuotaService.js` | Primary-admin hierarchy (`assertActorIsPrimary`, `assertCanManageTargetUser`); protects primary accounts; advisory ERP + quota locks in `$transaction`. |
+| `/users` | `user.routes.js` -> `userController.js` + `erpService.js` + `userQuotaService.js` + `emailOtpService.js` | Self-service OTP email update (`/me/email/request-otp`, `/me/email/verify-otp` for all authenticated roles, mounted before `/:userId`); primary-admin hierarchy (`assertActorIsPrimary`, `assertCanManageTargetUser`); protects primary accounts; advisory ERP + quota locks in `$transaction`. |
 | `/classes` | `class.routes.js` -> `classController.js` | Tenant-scoped Class/Section CRUD (`deleteSection` hard-deletes) + paginated student lists. |
 | `/attendance` | `attendance.routes.js` -> `attendanceController.js` + `academicCalendarService.js` | Feature `attendance`; UTC `YYYY-MM-DD`; `TEACHER` section check; `ensureWorkingDay` blocks `HOLIDAY`/`VACATION` on `mark`/`lock`/`save`; lock/save immutability in `$transaction`. |
 | `/notices` | `notice.routes.js` -> `noticeController.js` + `notificationService.js` | Feature `notices`; `targetRoles` filtering; author/Admin edit/delete check; fire-and-forget Web Push. |
@@ -94,7 +94,7 @@ Mounted under `/api` in `src/routes/index.routes.js`:
 
 ## 4. Prisma Schema & Migrations (`backend/prisma/`)
 
-- **14 Enums & 29 Models** in `prisma/schema.prisma`, configured via `prisma.config.js` (`DIRECT_URL || DATABASE_URL`).
+- **14 Enums & 30 Models** in `prisma/schema.prisma`, configured via `prisma.config.js` (`DIRECT_URL || DATABASE_URL`).
 - **Schema vs Migration Drift (`0_init/migration.sql`):** `FeeStructure.schoolId`, `FeeInvoice.schoolId`, `Payment.schoolId`, and `ImportJob.schoolId` have `@relation` in `schema.prisma` but lack PostgreSQL `FOREIGN KEY` constraints in `0_init/migration.sql`.
 - **SQL-Only Partial Unique Indexes:**
   - `Payment_schoolId_utr_active_key` (`UNIQUE ("schoolId", "utr") WHERE "utr" IS NOT NULL AND "status" <> 'REJECTED'`)

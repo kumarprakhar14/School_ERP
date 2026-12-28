@@ -139,4 +139,4 @@ Once the school's accounts staff or admin reviews and approves your submission, 
 | Assignments | View section assignments & submit your own work once | Cannot re-submit after submitting |
 | Fees & PDFs | View own summary/history, download own PDFs, submit UPI proof | Cannot view other students' fees |
 | Reports & Admin modules | Not accessible | "Access Denied" |
-| Profile | Read-only | Contact your school Admin to update profile details |
+| Profile | Self-service Email OTP | You can update your own email via OTP verification; contact your school Admin for other profile changes |

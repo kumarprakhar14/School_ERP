@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { User, Phone, Mail, Edit2, Camera, Save, Shield, Calendar, Activity, Database, Clock, Star, Trash2 } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import EmailUpdateModal from '../../components/modals/EmailUpdateModal';
 
 export default function SuperAdminProfile() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export default function SuperAdminProfile() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   
   // Local state for edits
   const [formData, setFormData] = useState({});
@@ -92,10 +94,7 @@ export default function SuperAdminProfile() {
       if (formData.password) {
         formDataToSend.append('password', formData.password);
       }
-      
-      if (formData.email !== undefined) {
-        formDataToSend.append('email', formData.email);
-      }
+
       if (formData.phoneNo !== undefined) {
         formDataToSend.append('phoneNo', formData.phoneNo);
       }
@@ -288,7 +287,22 @@ export default function SuperAdminProfile() {
               <div>
                 <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Editable Profile Details</h3>
                 <div className="space-y-3">
-                  {renderEditableField('email', 'Email', formData.email, 'email', <Mail className="w-5 h-5" />, 'Email address')}
+                  <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
+                    <div className="mr-3 text-gray-400"><Mail className="w-5 h-5" /></div>
+                    <div className="flex-1">
+                      <p className="text-xs text-gray-500 mb-1">Email</p>
+                      <div className="font-medium flex items-center justify-between">
+                        <span>{user.email || 'Email address'}</span>
+                        <button
+                          onClick={() => setShowEmailModal(true)}
+                          className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all cursor-pointer"
+                          title="Update email via OTP"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                   {renderEditableField('phoneNo', 'Phone No.', formData.phoneNo, 'text', <Phone className="w-5 h-5" />, 'Phone number')}
                   {renderEditableField('password', 'New Password', formData.password ? '••••••••' : '', 'password', <Shield className="w-5 h-5" />, 'Leave blank to keep unchanged')}
                 </div>
@@ -360,6 +374,15 @@ export default function SuperAdminProfile() {
         cancelText="Cancel"
         onConfirm={handleDeleteAccount}
         onCancel={() => setShowDeleteConfirm(false)}
+      />
+
+      <EmailUpdateModal
+        isOpen={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
+        currentEmail={user.email}
+        onSuccess={async () => {
+          await Promise.all([fetchUser(), useAuthStore.getState().fetchProfile()]);
+        }}
       />
 
       {showImageModal && previewPicUrl && createPortal(

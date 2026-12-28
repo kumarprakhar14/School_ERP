@@ -5,10 +5,14 @@ import type {
   CreateSchoolPayload,
   CreateUserPayload,
   PaginationParams,
+  RequestEmailOtpPayload,
+  RequestEmailOtpResponse,
   SchoolItem,
   UpdateSchoolPayload,
   UpdateSchoolSettingsPayload,
   UpdateUserPayload,
+  VerifyEmailOtpPayload,
+  VerifyEmailOtpResponse,
 } from '../../types/domain';
 import { appendFilePart, appendScalarFields, createFormData, MULTIPART_HEADERS } from '../multipart';
 import { unwrapPaginated, type UnwrappedPaginated } from '../unwrapPaginated';
@@ -88,6 +92,14 @@ export function createAuthAndUserApis(api: AxiosInstance) {
       },
       remove: async (userId: string): Promise<ApiMessageResponse> => {
         const res = await api.delete<ApiMessageResponse>(`/users/${userId}`);
+        return res.data;
+      },
+      requestEmailOtp: async (payload: RequestEmailOtpPayload): Promise<RequestEmailOtpResponse> => {
+        const res = await api.post<RequestEmailOtpResponse>('/users/me/email/request-otp', payload);
+        return res.data;
+      },
+      verifyEmailOtp: async (payload: VerifyEmailOtpPayload): Promise<VerifyEmailOtpResponse> => {
+        const res = await api.post<VerifyEmailOtpResponse>('/users/me/email/verify-otp', payload);
         return res.data;
       },
     },

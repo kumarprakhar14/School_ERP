@@ -90,4 +90,20 @@ describe('createDomainApis', () => {
       result: 'SUCCESS',
     });
   });
+
+  it('calls self-service email OTP request and verification endpoints', async () => {
+    const api = createMockAxios();
+    const domains = createDomainApis(api);
+
+    await domains.users.requestEmailOtp({ email: 'student@school.edu' });
+    expect(api.post).toHaveBeenCalledWith('/users/me/email/request-otp', {
+      email: 'student@school.edu',
+    });
+
+    await domains.users.verifyEmailOtp({ otp: '123456', email: 'student@school.edu' });
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/email/verify-otp', {
+      otp: '123456',
+      email: 'student@school.edu',
+    });
+  });
 });
