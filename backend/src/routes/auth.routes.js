@@ -1,8 +1,9 @@
 import express from 'express';
-import { login, getMe, refreshToken, logout } from '../controllers/authController.js';
+import { login, getMe, refreshToken, logout, validateResetToken, resetPasswordWithToken } from '../controllers/authController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { loginSchema, refreshTokenSchema } from '../validators/authSchemas.js';
+import { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema } from '../validators/authSchemas.js';
+import { config } from '../config/env.js';
 import rateLimit from 'express-rate-limit';
 
 const router = express.Router();
@@ -25,9 +26,29 @@ const refreshLimiter = rateLimit({
   message: { message: 'Too many refresh attempts. Please try again later.' }
 });
 
+const resetTokenValidateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: { message: 'Too many reset link checks. Please try again later.' },
+});
+
+const resetPasswordSubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: { message: 'Too many password reset attempts. Please try again later.' },
+});
+
 router.post('/login', loginLimiter, validate({ body: loginSchema }), login);
 router.post('/refresh', refreshLimiter, validate({ body: refreshTokenSchema }), refreshToken);
 router.post('/logout', logout);
 router.get('/me', authMiddleware, getMe);
+router.get('/reset-password/validate', resetTokenValidateLimiter, validate({ query: validateResetTokenQuerySchema }), validateResetToken);
+router.post('/reset-password', resetPasswordSubmitLimiter, validate({ body: confirmPasswordResetSchema }), resetPasswordWithToken);
 
 export default router;

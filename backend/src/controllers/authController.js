@@ -9,6 +9,7 @@ import {
   isRefreshTokenRevoked,
 } from '../utils/jwt.js';
 import { NotFoundError, UnauthorizedError } from '../errors/index.js';
+import { validatePasswordResetToken, confirmPasswordReset } from '../services/passwordResetService.js';
 
 const USER_SELECT_FIELDS = {
   id: true,
@@ -245,4 +246,26 @@ const logout = async (req, res, next) => {
   }
 };
 
-export { login, getMe, refreshToken, logout };
+const validateResetToken = async (req, res, next) => {
+  try {
+    const query = req.validatedQuery || req.query;
+    const result = await validatePasswordResetToken({ token: query.token });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resetPasswordWithToken = async (req, res, next) => {
+  try {
+    const result = await confirmPasswordReset({
+      token: req.body.token,
+      password: req.body.password,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { login, getMe, refreshToken, logout, validateResetToken, resetPasswordWithToken };

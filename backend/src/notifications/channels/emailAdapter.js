@@ -8,6 +8,7 @@ import {
   resolveEmailTemplate,
   mapTemplateVariables,
   renderEmailUpdateOtpMessage,
+  renderPasswordResetMessage,
   layoutHtml,
   layoutText,
   escapeHtml,
@@ -223,6 +224,44 @@ export async function sendEmailUpdateOtpEmail({
     html: rendered.html,
     text: rendered.text,
     idempotencyKey: `email_otp_${otpRecordId}`,
+    replyTo: REPLY_TO,
+  });
+}
+
+/**
+ * Send a transactional password reset email containing a single-use reset link.
+ */
+export async function sendPasswordResetEmail({
+  to,
+  recipientName,
+  schoolName,
+  brandColor,
+  resetUrl,
+  requestedByName,
+  requestedByRole,
+  issuedAt,
+  expiresAt,
+  expiryMinutes,
+  resetTokenId,
+}) {
+  const rendered = renderPasswordResetMessage({
+    recipientName,
+    schoolName,
+    brandColor,
+    resetUrl,
+    requestedByName,
+    requestedByRole,
+    issuedAt,
+    expiresAt,
+    expiryMinutes,
+  });
+
+  return sendEmail({
+    to,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    idempotencyKey: `pw_reset_${resetTokenId}`,
     replyTo: REPLY_TO,
   });
 }

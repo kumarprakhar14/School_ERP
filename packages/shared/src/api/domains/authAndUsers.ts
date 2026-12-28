@@ -1,5 +1,16 @@
 import type { AxiosInstance } from 'axios';
-import type { AuthUser, LoginPayload, LoginResponse, MeResponse, RefreshResponse, Role, SchoolSettings } from '../../types/auth';
+import type {
+  AuthUser,
+  ConfirmPasswordResetPayload,
+  ConfirmPasswordResetResponse,
+  LoginPayload,
+  LoginResponse,
+  MeResponse,
+  RefreshResponse,
+  Role,
+  SchoolSettings,
+  ValidateResetTokenResponse,
+} from '../../types/auth';
 import type {
   ApiMessageResponse,
   CreateSchoolPayload,
@@ -8,6 +19,7 @@ import type {
   RequestEmailOtpPayload,
   RequestEmailOtpResponse,
   SchoolItem,
+  TriggerPasswordResetResponse,
   UpdateSchoolPayload,
   UpdateSchoolSettingsPayload,
   UpdateUserPayload,
@@ -44,6 +56,16 @@ export function createAuthAndUserApis(api: AxiosInstance) {
       },
       getMe: async (): Promise<MeResponse> => {
         const res = await api.get<MeResponse>('/auth/me');
+        return res.data;
+      },
+      validateResetToken: async (token: string): Promise<ValidateResetTokenResponse> => {
+        const res = await api.get<ValidateResetTokenResponse>('/auth/reset-password/validate', {
+          params: { token },
+        });
+        return res.data;
+      },
+      resetPassword: async (payload: ConfirmPasswordResetPayload): Promise<ConfirmPasswordResetResponse> => {
+        const res = await api.post<ConfirmPasswordResetResponse>('/auth/reset-password', payload);
         return res.data;
       },
     },
@@ -100,6 +122,10 @@ export function createAuthAndUserApis(api: AxiosInstance) {
       },
       verifyEmailOtp: async (payload: VerifyEmailOtpPayload): Promise<VerifyEmailOtpResponse> => {
         const res = await api.post<VerifyEmailOtpResponse>('/users/me/email/verify-otp', payload);
+        return res.data;
+      },
+      triggerPasswordReset: async (userId: string): Promise<TriggerPasswordResetResponse> => {
+        const res = await api.post<TriggerPasswordResetResponse>(`/users/${userId}/reset-password`, {});
         return res.data;
       },
     },

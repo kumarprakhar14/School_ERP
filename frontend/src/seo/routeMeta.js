@@ -234,6 +234,7 @@ const PROTECTED_TITLES = [
   { prefix: '/profile', title: 'Profile — SchoolChakra' },
   { prefix: '/notifications', title: 'Notifications — SchoolChakra' },
   { prefix: '/students', title: 'Students — SchoolChakra' },
+  { prefix: '/reset-password', title: 'Reset Password — SchoolChakra' },
 ];
 
 export function normalizePathname(pathname = '/') {

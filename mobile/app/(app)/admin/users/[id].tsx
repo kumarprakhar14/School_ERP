@@ -14,10 +14,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { AuthUser, ClassSummary, Role, UploadFileInput } from '@schoolchakra/shared';
 import {
+  AlertCircle,
   BookOpen,
   Briefcase,
   Camera,
   Edit2,
+  KeyRound,
   Layers,
   Mail,
   Phone,
@@ -28,10 +30,11 @@ import {
   User,
   X,
 } from 'lucide-react-native';
-import { Badge, Button, Card, Input, Select, Text } from '@/components/primitives';
+import { Badge, Button, Card, ConfirmDialog, Input, Select, Text } from '@/components/primitives';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { apis } from '@/lib/api';
+import { useAuthStore } from '@/lib/auth';
 import { triggerToast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeProvider';
 import { overlays, radii, screenLayout, spacing } from '@/theme/tokens';
@@ -49,12 +52,15 @@ interface RawStudentProfile {
 export default function AdminUserProfileScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const currentUser = useAuthStore((s) => s.user);
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [classes, setClasses] = useState<ClassSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const [nameInput, setNameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
@@ -222,6 +228,49 @@ export default function AdminUserProfileScreen() {
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
         `Failed to ${action} user`;
       triggerToast(msg, 'error');
+    }
+  };
+
+  const isSelf = currentUser?.id === user?.id;
+  const isRestrictedAdminTarget =
+    !isSelf &&
+    currentUser?.role === 'ADMIN' &&
+    !currentUser?.isPrimary &&
+    user?.role === 'ADMIN';
+  const hasSavedEmail = Boolean(user?.email && user.email.trim());
+
+  const handleResetPasswordPress = () => {
+    if (isRestrictedAdminTarget) {
+      triggerToast('Only the primary Admin can reset passwords for other Admin accounts.', 'error');
+      return;
+    }
+    if (!hasSavedEmail) {
+      triggerToast(
+        'No email address is set for this user. Please update their email first and then come back to reset the password.',
+        'info'
+      );
+      return;
+    }
+    setShowResetConfirm(true);
+  };
+
+  const handleConfirmResetPassword = async () => {
+    if (!id || !user) return;
+    setIsResettingPassword(true);
+    try {
+      const data = await apis.users.triggerPasswordReset(id);
+      triggerToast(`${data.message} (${data.email})`, 'success');
+      setShowResetConfirm(false);
+    } catch (err: unknown) {
+      const resp = (err as { response?: { data?: { code?: string; message?: string } } })?.response
+        ?.data;
+      triggerToast(
+        resp?.message || 'Failed to send password reset link',
+        resp?.code === 'EMAIL_NOT_SET' ? 'info' : 'error'
+      );
+      setShowResetConfirm(false);
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -686,9 +735,105 @@ export default function AdminUserProfileScreen() {
                 fullWidth
               />
             </View>
+
+            {/* Password Reset Section */}
+            <View
+              style={{
+                marginTop: theme.spacing[5],
+                paddingTop: theme.spacing[4],
+                borderTopWidth: 1,
+                borderTopColor: theme.semantic.borderSubtle,
+                gap: theme.spacing[2.5],
+              }}
+            >
+              <Text variant="overline" color={theme.semantic.textMuted}>
+                Password Reset
+              </Text>
+
+              {isRestrictedAdminTarget ? (
+                <View
+                  style={[
+                    styles.adminNotice,
+                    {
+                      backgroundColor: theme.colors.amber[50],
+                      borderColor: theme.colors.amber[200],
+                      marginTop: 0,
+                    },
+                  ]}
+                >
+                  <AlertCircle size={15} color={theme.colors.amber[700]} />
+                  <Text
+                    variant="caption"
+                    color={theme.colors.amber[800]}
+                    style={{ marginLeft: theme.spacing[2], flex: 1 }}
+                  >
+                    Only the primary Admin can reset passwords for other Admin accounts.
+                  </Text>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.detailRow,
+                    {
+                      backgroundColor: theme.semantic.surfaceSubtle,
+                      borderColor: theme.semantic.border,
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      gap: theme.spacing[3],
+                    },
+                  ]}
+                >
+                  <View>
+                    <Text variant="bodySmall" weight="semibold">
+                      Send Password Reset Link
+                    </Text>
+                    {hasSavedEmail ? (
+                      <Text
+                        variant="caption"
+                        color={theme.semantic.textMuted}
+                        style={{ marginTop: theme.spacing[1] }}
+                      >
+                        Sends a secure, single-use reset link (valid for 30 minutes) to{' '}
+                        {user.email}. You do not need to enter a new password.
+                      </Text>
+                    ) : (
+                      <Text
+                        variant="caption"
+                        color={theme.colors.amber[800]}
+                        style={{ marginTop: theme.spacing[1] }}
+                      >
+                        No email address is set for this user. Please update and save their email
+                        first, then come back to send a reset link.
+                      </Text>
+                    )}
+                  </View>
+
+                  <Button
+                    title={isResettingPassword ? 'Sending...' : 'Reset Password'}
+                    variant="soft"
+                    loading={isResettingPassword}
+                    disabled={isResettingPassword || Boolean(user.isArchived)}
+                    onPress={handleResetPasswordPress}
+                    leftIcon={<KeyRound size={15} color={theme.blue[800]} />}
+                    fullWidth
+                  />
+                </View>
+              )}
+            </View>
           </View>
         </Card>
       </ScrollView>
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Send Password Reset Link"
+        message={`A secure, single-use password reset link will be sent to ${user.email}. The link will expire after 30 minutes.`}
+        confirmText="Send Reset Link"
+        cancelText="Cancel"
+        isLoading={isResettingPassword}
+        onConfirm={() => void handleConfirmResetPassword()}
+        onCancel={() => setShowResetConfirm(false)}
+      />
 
       <RNModal
         visible={Boolean(showImageModal && previewPicUrl)}

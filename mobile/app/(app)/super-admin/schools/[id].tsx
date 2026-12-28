@@ -238,7 +238,6 @@ export default function SchoolDetailScreen() {
           email: adminEmail.trim() || null,
           phoneNo: adminPhoneNo.trim() || null,
           role: 'ADMIN',
-          ...(adminPassword.trim() ? { password: adminPassword } : {}),
         });
         triggerToast('Admin updated successfully', 'success');
       }
@@ -658,14 +657,75 @@ export default function SchoolDetailScreen() {
             value={adminPhoneNo}
             onChangeText={setAdminPhoneNo}
           />
-          <Input
-            label={adminModalMode === 'edit' ? 'Reset Password (Optional)' : 'Password'}
-            required={adminModalMode === 'add'}
-            secureTextEntry
-            placeholder={adminModalMode === 'edit' ? 'Leave blank to keep unchanged' : '••••••••'}
-            value={adminPassword}
-            onChangeText={setAdminPassword}
-          />
+          {adminModalMode === 'add' ? (
+            <Input
+              label="Password"
+              required
+              secureTextEntry
+              placeholder="••••••••"
+              value={adminPassword}
+              onChangeText={setAdminPassword}
+            />
+          ) : (
+            <View
+              style={{
+                backgroundColor: theme.semantic.surfaceSubtle,
+                borderColor: theme.semantic.border,
+                borderWidth: 1,
+                borderRadius: theme.radii.lg,
+                padding: theme.spacing[3],
+                gap: theme.spacing[2],
+              }}
+            >
+              <Text variant="caption" weight="semibold">
+                Password Reset
+              </Text>
+              <Text
+                variant="caption"
+                color={
+                  selectedAdmin?.email?.trim()
+                    ? theme.semantic.textMuted
+                    : theme.colors.amber[800]
+                }
+              >
+                {selectedAdmin?.email?.trim()
+                  ? `Sends a secure reset link to ${selectedAdmin.email}`
+                  : 'No email set. Save an email address first before sending a reset link.'}
+              </Text>
+              <Button
+                title="Send Reset Link"
+                variant="soft"
+                size="sm"
+                loading={submitting}
+                disabled={submitting}
+                onPress={async () => {
+                  if (!selectedAdmin) return;
+                  if (!selectedAdmin.email?.trim()) {
+                    triggerToast(
+                      'No email address is set for this admin. Please update and save their email first, then come back to reset the password.',
+                      'info'
+                    );
+                    return;
+                  }
+                  setSubmitting(true);
+                  try {
+                    const data = await apis.users.triggerPasswordReset(selectedAdmin.id);
+                    triggerToast(`${data.message} (${data.email})`, 'success');
+                  } catch (err: unknown) {
+                    const resp = (
+                      err as { response?: { data?: { code?: string; message?: string } } }
+                    )?.response?.data;
+                    triggerToast(
+                      resp?.message || 'Failed to send password reset link',
+                      resp?.code === 'EMAIL_NOT_SET' ? 'info' : 'error'
+                    );
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+              />
+            </View>
+          )}
           <View style={styles.modalActions}>
             <Button
               title="Cancel"

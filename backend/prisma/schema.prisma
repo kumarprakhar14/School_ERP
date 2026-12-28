@@ -165,10 +165,26 @@ model User {
   updatedGlobalFlags      GlobalFeatureFlag[] @relation("GlobalFlagUpdater")
   createdCalendarOverrides AcademicCalendarOverride[] @relation("OverrideCreator")
   emailVerificationOtps   EmailVerificationOtp[]
+  passwordResetTokens     PasswordResetToken[]
 
   @@unique([schoolId, erpId]) // Unique per school
   @@index([schoolId, name])
   @@index([schoolId, role])
+}
+
+model PasswordResetToken {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  requestedBy String?
+  issuedAt    DateTime  @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 model EmailVerificationOtp {

@@ -543,6 +543,16 @@ export interface VerifyEmailOtpResponse {
   user: Pick<AuthUser, 'id' | 'erpId' | 'name' | 'role' | 'email' | 'phoneNo' | 'isPrimary'>;
 }
 
+export interface TriggerPasswordResetResponse {
+  message: string;
+  email: string;
+  issuedAt: string;
+  expiresAt: string;
+  expiresInMinutes: number;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
 // ---------------------------------------------------------------------------
 // Notifications, Search, Bugs & Imports
 // ---------------------------------------------------------------------------
