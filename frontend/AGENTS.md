@@ -64,6 +64,7 @@ All styling in `frontend/` must follow the standardized token architecture:
   - `fees/InvoiceDocument.jsx` & `fees/PaymentReceiptDocument.jsx`: `@react-pdf/renderer` A4 PDFs (use `pdfTokens.js`!).
   - `modals/ReportBugModal.jsx`: `ModalShell` portal modal, max 3 images *(no client-side 5MB byte check)*.
   - `modals/EmailUpdateModal.jsx`: `ModalShell` 2-step OTP email update modal (`/users/me/email/request-otp` + `/users/me/email/verify-otp`) with IST sent/expiry timestamps and countdown timers.
+  - `modals/ForgotPasswordModal.jsx`: `ModalShell` forgot-password modal on `/login` calling `POST /auth/forgot-password` with `EMAIL_NOT_SET` warning and `SCHOOL_ID_REQUIRED` fallback.
   - `PushNotification.jsx`: Progressive 7d/30d dismissal backoff in `localStorage`.
   - `BetaNoticeBanner.jsx` (unused), `SeoHead.jsx`, `Wordmark.jsx`, `ui/ConfirmDialog.jsx`, `ui/EntityCombobox.jsx`, `ui/ErrorBoundary.jsx`, `ui/ResponsiveTable.jsx` (`InfiniteScroll` + sticky first column), `ui/PageHeader.jsx`, `ui/Card.jsx`, `ui/Button.jsx`, `ui/Badge.jsx`, `ui/SegmentedTabs.jsx`, `ui/Skeleton.jsx` (`DashboardSkeleton`, `TableSkeleton`, `CardGridSkeleton`), `ui/EmptyState.jsx`, `ui/FoldToggle.jsx`, `ui/ModalShell.jsx`.
 

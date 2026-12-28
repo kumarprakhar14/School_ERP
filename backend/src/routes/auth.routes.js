@@ -1,8 +1,8 @@
 import express from 'express';
-import { login, getMe, refreshToken, logout, validateResetToken, resetPasswordWithToken } from '../controllers/authController.js';
+import { login, getMe, refreshToken, logout, validateResetToken, resetPasswordWithToken, forgotPassword } from '../controllers/authController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { validate } from '../validators/validate.js';
-import { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema } from '../validators/authSchemas.js';
+import { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema, forgotPasswordSchema } from '../validators/authSchemas.js';
 import { config } from '../config/env.js';
 import rateLimit from 'express-rate-limit';
 
@@ -44,10 +44,20 @@ const resetPasswordSubmitLimiter = rateLimit({
   message: { message: 'Too many password reset attempts. Please try again later.' },
 });
 
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: { message: 'Too many password reset requests. Please try again after 15 minutes.' },
+});
+
 router.post('/login', loginLimiter, validate({ body: loginSchema }), login);
 router.post('/refresh', refreshLimiter, validate({ body: refreshTokenSchema }), refreshToken);
 router.post('/logout', logout);
 router.get('/me', authMiddleware, getMe);
+router.post('/forgot-password', forgotPasswordLimiter, validate({ body: forgotPasswordSchema }), forgotPassword);
 router.get('/reset-password/validate', resetTokenValidateLimiter, validate({ query: validateResetTokenQuerySchema }), validateResetToken);
 router.post('/reset-password', resetPasswordSubmitLimiter, validate({ body: confirmPasswordResetSchema }), resetPasswordWithToken);
 

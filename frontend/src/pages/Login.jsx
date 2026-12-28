@@ -5,6 +5,7 @@ import useAuthStore from '../store/authStore';
 import { getSafeRedirectPath } from '../lib/sanitizeRedirect';
 import { BookOpen, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import Wordmark from '../components/Wordmark';
+import ForgotPasswordModal from '../components/modals/ForgotPasswordModal';
 
 export default function Login() {
   const [erpId, setErpId] = useState('');
@@ -13,6 +14,7 @@ export default function Login() {
   const [schoolId] = useState('');
   const [error, setError] = useState('');
   const [fieldWarnings, setFieldWarnings] = useState({ erpId: false, password: false });
+  const [showForgotModal, setShowForgotModal] = useState(false);
 
   const erpInputRef = useRef(null);
   const passwordInputRef = useRef(null);
@@ -230,12 +232,21 @@ export default function Login() {
               </div>
 
               <div>
-                <label
-                  htmlFor="password"
-                  className="block text-hero-label font-semibold text-auth-label mb-1"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label
+                    htmlFor="password"
+                    className="block text-hero-label font-semibold text-auth-label"
+                  >
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotModal(true)}
+                    className="text-hero-label font-semibold text-auth-link hover:underline focus:outline-none focus-visible:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <div className="relative">
                   <input
                     ref={passwordInputRef}
@@ -309,6 +320,12 @@ export default function Login() {
           </div>
         </section>
       </div>
+
+      <ForgotPasswordModal
+        isOpen={showForgotModal}
+        onClose={() => setShowForgotModal(false)}
+        initialErpId={erpId}
+      />
     </div>
   );
 }

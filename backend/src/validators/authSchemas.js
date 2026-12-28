@@ -27,4 +27,12 @@ const confirmPasswordResetSchema = z.object({
     .max(128, 'Password must be at most 128 characters'),
 });
 
-export { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema };
+const forgotPasswordSchema = z.object({
+  erpId: z.string(reqMsg('ERP ID is required')).trim().min(1, 'ERP ID cannot be empty'),
+  schoolId: z.union([
+    z.string().uuid('Invalid school ID format'),
+    z.literal(''),
+  ]).optional().nullable(),
+});
+
+export { loginSchema, refreshTokenSchema, validateResetTokenQuerySchema, confirmPasswordResetSchema, forgotPasswordSchema };

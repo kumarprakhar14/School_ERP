@@ -18,6 +18,7 @@ import {
 import {
   Camera,
   Edit2,
+  KeyRound,
   Save,
   Shield,
   Star,
@@ -63,6 +64,8 @@ export default function SuperAdminProfileScreen() {
   const [showZoom, setShowZoom] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const authUserId = authUser?.id;
 
@@ -187,6 +190,38 @@ export default function SuperAdminProfileScreen() {
       setShowDeleteConfirm(false);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const hasSavedEmail = Boolean(profile?.email && profile.email.trim());
+
+  const handleResetPasswordPress = () => {
+    if (!hasSavedEmail) {
+      triggerToast(
+        'No email address is set for your account. Please update your email first and then come back to reset your password.',
+        'info'
+      );
+      return;
+    }
+    setShowResetConfirm(true);
+  };
+
+  const handleConfirmResetPassword = async () => {
+    setIsResettingPassword(true);
+    try {
+      const data = await apis.users.triggerSelfPasswordReset();
+      triggerToast(`${data.message} (${data.email})`, 'success');
+      setShowResetConfirm(false);
+    } catch (err: unknown) {
+      const resp = (err as { response?: { data?: { code?: string; message?: string } } })?.response
+        ?.data;
+      triggerToast(
+        resp?.message || 'Failed to send password reset link',
+        resp?.code === 'EMAIL_NOT_SET' ? 'info' : 'error'
+      );
+      setShowResetConfirm(false);
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -402,6 +437,38 @@ export default function SuperAdminProfileScreen() {
               fullWidth
             />
 
+            <View
+              style={[
+                styles.resetCard,
+                {
+                  backgroundColor: theme.semantic.surfaceSubtle,
+                  borderColor: theme.semantic.border,
+                  marginTop: theme.spacing[4.5],
+                },
+              ]}
+            >
+              <Text variant="label" color={theme.semantic.textMuted}>
+                PASSWORD RESET
+              </Text>
+              <Text
+                variant="caption"
+                color={hasSavedEmail ? theme.semantic.textMuted : theme.colors.amber[800]}
+              >
+                {hasSavedEmail
+                  ? `Sends a secure, single-use reset link (valid for 30 minutes) to ${profile.email}.`
+                  : 'No email address is set for your account. Please update your email first, then come back to reset your password.'}
+              </Text>
+              <Button
+                title={isResettingPassword ? 'Sending...' : 'Reset Password'}
+                variant="soft"
+                loading={isResettingPassword}
+                disabled={isResettingPassword}
+                onPress={handleResetPasswordPress}
+                leftIcon={<KeyRound size={15} color={theme.blue[800]} />}
+                fullWidth
+              />
+            </View>
+
             {!profile.isPrimary ? (
               <View
                 style={[
@@ -468,6 +535,17 @@ export default function SuperAdminProfileScreen() {
         onSuccess={async () => {
           await Promise.all([loadUser(), fetchProfile().catch(() => {})]);
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Send Password Reset Link"
+        message={`A secure, single-use password reset link will be sent to ${profile.email}. The link will expire after 30 minutes.`}
+        confirmText="Send Reset Link"
+        cancelText="Cancel"
+        isLoading={isResettingPassword}
+        onConfirm={() => void handleConfirmResetPassword()}
+        onCancel={() => setShowResetConfirm(false)}
       />
     </View>
   );
@@ -579,6 +657,12 @@ const styles = StyleSheet.create({
     padding: spacing[3.5],
     borderRadius: radii.lg,
     borderWidth: 1,
+  },
+  resetCard: {
+    padding: spacing[3.5],
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing[2.5],
   },
   zoomOverlay: {
     flex: 1,

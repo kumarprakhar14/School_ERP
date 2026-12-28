@@ -124,5 +124,13 @@ describe('createDomainApis', () => {
       token: 'tok_abc123',
       password: 'newpassword123',
     });
+
+    await domains.users.triggerSelfPasswordReset();
+    expect(api.post).toHaveBeenLastCalledWith('/users/me/password-reset', {});
+
+    await domains.auth.forgotPassword({ erpId: '660010' });
+    expect(api.post).toHaveBeenLastCalledWith('/auth/forgot-password', {
+      erpId: '660010',
+    });
   });
 });
