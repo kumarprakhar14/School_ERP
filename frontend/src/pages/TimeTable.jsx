@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
@@ -16,8 +17,10 @@ import { Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, Graduation
 
 export default function TimeTable() {
   const { user } = useAuthStore();
+  const navigate = useNavigate();
   const [timetable, setTimetable] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [classesLoaded, setClassesLoaded] = useState(false);
   const [subjects, setSubjects] = useState([]);
   const [periods, setPeriods] = useState([]);
   const [teachers, setTeachers] = useState([]);
@@ -89,6 +92,7 @@ export default function TimeTable() {
         setSubjects(subRes.data);
         setPeriods(perRes.data);
         setTeachers(teaRes.data);
+        setClassesLoaded(true);
       } else {
         const [perRes] = await Promise.all([api.get('/timetable/periods')]);
         setPeriods(perRes.data);
@@ -394,11 +398,21 @@ export default function TimeTable() {
         <TableSkeleton rows={6} columns={7} />
       ) : (
         (!hasSelection && isAdmin) ? (
-          <EmptyState
-            icon={Calendar}
-            title={viewMode === 'class' ? 'Select a class to view the timetable' : 'Select a teacher to view their schedule'}
-            description="Choose a class, section, or faculty member from the toolbar above."
-          />
+          classesLoaded && classes.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              variant="first-use"
+              title="No classes yet"
+              description="Timetables are built from your class list. Add classes in Academics first."
+              action={<Button size="sm" onClick={() => navigate('/academics')}>Go to Academics</Button>}
+            />
+          ) : (
+            <EmptyState
+              icon={Calendar}
+              title={viewMode === 'class' ? 'Select a class to view the timetable' : 'Select a teacher to view their schedule'}
+              description="Choose a class, section, or faculty member from the toolbar above."
+            />
+          )
         ) : timetableLoading ? (
           <PanelSpinner label="Loading timetable" />
         ) : timetableError ? (

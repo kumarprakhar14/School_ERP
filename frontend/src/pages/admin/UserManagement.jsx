@@ -49,6 +49,18 @@ export default function UserManagement() {
 
   const amIPrimary = currentUser?.isPrimary;
 
+  const openAddUserModal = () => setShowAddModal(true);
+
+  // True when any search/role-filter control is active (drives the no-results empty state)
+  const trimmedSearch = searchQuery.trim();
+  const hasUserFilters = Boolean(trimmedSearch) || Boolean(filter);
+
+  const clearUserFilters = () => {
+    setSearchQuery('');
+    setFilter('');
+    setPage(1);
+  };
+
   const resetForm = () => {
     setFormData({ name: '', password: '', role: 'STUDENT', email: '', phoneNo: '', designation: '', sectionId: '', classId: '', teacherSectionIds: [] });
   };
@@ -198,7 +210,7 @@ export default function UserManagement() {
         title="User Management"
         subtitle="Manage teachers, students, accounts staff, and administrators."
         actions={
-          <Button onClick={() => setShowAddModal(true)}>
+          <Button onClick={openAddUserModal}>
             <UserPlus className="w-4 h-4" /> Add User
           </Button>
         }
@@ -251,8 +263,24 @@ export default function UserManagement() {
             hasMore={hasMore}
             onLoadMore={() => setPage(p => p + 1)}
             keyExtractor={(user) => user.id}
-            emptyMessage="No users found matching your search."
-            emptyIcon={Search}
+            emptyVariant={hasUserFilters ? 'no-results' : 'first-use'}
+            emptyIcon={hasUserFilters ? Search : UserPlus}
+            emptyTitle={hasUserFilters
+              ? (trimmedSearch && !filter ? `No results for "${trimmedSearch}"` : 'No users match your filters')
+              : 'No users yet'}
+            emptyMessage={hasUserFilters
+              ? 'Try a different search or role filter.'
+              : 'Add your first user, or import teachers and students in bulk from the Import page.'}
+            emptyAction={hasUserFilters ? (
+              <Button variant="secondary" size="sm" onClick={clearUserFilters}>
+                Clear search &amp; filters
+              </Button>
+            ) : (
+              <>
+                <Button size="sm" onClick={openAddUserModal}>Add User</Button>
+                <Button variant="secondary" size="sm" onClick={() => navigate('/admin/import')}>Bulk Import</Button>
+              </>
+            )}
             error={error}
             onRetry={() => fetchUsers(page)}
             columns={[

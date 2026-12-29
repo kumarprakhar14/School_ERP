@@ -3,6 +3,7 @@ import { CreditCard, Search, Calendar, CheckCircle2, XCircle, RefreshCw } from '
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import Button from '../../components/ui/Button';
 import { PanelSpinner } from '../../components/ui/Spinner';
 import useDebounce from '../../hooks/useDebounce';
 
@@ -60,6 +61,15 @@ export default function BillingManagement() {
 
   const filteredOrders = orders;
 
+  // Server-side search is driven by the debounced value actually sent to the API
+  const hasSearch = Boolean(debouncedSearch.trim());
+
+  const clearSearch = () => {
+    setSearch('');
+    if (page === 1) fetchOrders(1, '');
+    else setPage(1);
+  };
+
   if (loading && page === 1) return <PanelSpinner label="Loading billing orders" />;
 
   return (
@@ -97,8 +107,17 @@ export default function BillingManagement() {
             hasMore={hasMore}
             onLoadMore={() => setPage(p => p + 1)}
             keyExtractor={(o) => o.id}
-            emptyMessage="No billing orders found."
+            emptyVariant={hasSearch ? 'no-results' : 'default'}
+            emptyTitle={hasSearch ? `No orders match "${debouncedSearch.trim()}"` : undefined}
+            emptyMessage={hasSearch
+              ? 'Check the school name or order ID and try again.'
+              : 'No billing orders found.'}
             emptyIcon={CreditCard}
+            emptyAction={hasSearch ? (
+              <Button variant="secondary" size="sm" onClick={clearSearch}>
+                Clear search
+              </Button>
+            ) : undefined}
             columns={[
               {
                 header: 'School',

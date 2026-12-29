@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import academicCalendarApi from '../services/api/academicCalendar';
 import useAuthStore from '../store/authStore';
@@ -16,7 +17,9 @@ const getLocalTodayStr = () => {
 
 export default function Attendance() {
   const { user } = useAuthStore();
+  const navigate = useNavigate();
   const [classes, setClasses] = useState([]);
+  const [classesLoaded, setClassesLoaded] = useState(false);
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSectionId, setSelectedSectionId] = useState('');
   const [date, setDate] = useState(() => getLocalTodayStr());
@@ -54,6 +57,7 @@ export default function Attendance() {
     try {
       const res = await api.get('/classes');
       setClasses(res.data);
+      setClassesLoaded(true);
     } catch (error) {
       console.error(error);
       toast.error(error.response?.data?.message || "Couldn't load classes");
@@ -272,6 +276,37 @@ export default function Attendance() {
           title="Student Attendance View Coming Soon"
           description="Your daily attendance summary is currently visible on your dashboard."
         />
+      </div>
+    );
+  }
+
+  // Brand-new school: no classes exist yet, so the picker below is a dead end
+  // (empty dropdowns, disabled Fetch). Guide toward Academics instead. Gated on
+  // classesLoaded so it never flashes while fetching or after a failed fetch
+  // (the committed toast error handling wins).
+  if (!loading && classesLoaded && classes.length === 0 && (user?.role === 'ADMIN' || user?.role === 'TEACHER')) {
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto">
+        <PageHeader
+          title="Daily Attendance"
+          subtitle="Select a class, section, and date to mark or finalize daily student attendance."
+        />
+        {user?.role === 'ADMIN' ? (
+          <EmptyState
+            icon={Calendar}
+            variant="first-use"
+            title="No classes yet"
+            description="Attendance is marked per class section. Add classes and sections in Academics first."
+            action={<Button size="sm" onClick={() => navigate('/academics')}>Go to Academics</Button>}
+          />
+        ) : (
+          <EmptyState
+            icon={Calendar}
+            variant="first-use"
+            title="No classes assigned"
+            description="Your admin hasn't assigned any class sections to you yet. Once assigned, they'll appear here for attendance marking."
+          />
+        )}
       </div>
     );
   }

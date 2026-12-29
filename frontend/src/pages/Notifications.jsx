@@ -124,8 +124,8 @@ export default function Notifications() {
         ) : (
           <EmptyState
             icon={Bell}
-            title="It's quiet here"
-            description="You don't have any notifications yet. New notices, assignments, and fee updates will appear here."
+            title="You're all caught up"
+            description="New notices, assignments, and fee updates will appear here as they're published."
           />
         )
       ) : (

@@ -169,7 +169,11 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
           </div>
           <div className="p-6 flex-1 flex flex-col justify-center">
             {paymentMethods.length === 0 ? (
-              <p className="text-gray-500 text-sm text-center">No payment data available.</p>
+              <p className="text-gray-500 text-sm text-center">
+                {(collectionSummary.expectedAmount ?? 0) === 0
+                  ? 'No fees were billed in this period.'
+                  : 'No payment data available.'}
+              </p>
             ) : (
               <div className="space-y-5">
                 {[...paymentMethods].sort((a, b) => b.amount - a.amount).map((pm, idx) => {

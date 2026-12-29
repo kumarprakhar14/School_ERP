@@ -216,7 +216,14 @@ export default function PlanFeatures() {
         <ResponsiveTable
           data={isPlanFeaturesExpanded ? planFeatures : planFeatures.slice(0, PLAN_FEATURE_FOLD_COUNT)}
           keyExtractor={(pf) => pf.id}
-          emptyMessage="No features mapped to this plan yet."
+          emptyVariant="first-use"
+          emptyTitle="No features mapped to this plan yet"
+          emptyMessage="Map features to control what schools on this plan can access."
+          emptyAction={
+            <Button size="sm" onClick={() => openModal()}>
+              <Plus className="w-3.5 h-3.5" /> Map Feature
+            </Button>
+          }
           columns={[
             {
               header: 'Feature',

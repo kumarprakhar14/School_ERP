@@ -108,7 +108,7 @@ export default function GeneralDashboard({
               variant="cleared"
               icon={CheckCircle}
               title="You're all caught up"
-              description="No announcements have been published yet. New notices will appear here."
+              description="New announcements will appear here as soon as they're published."
             />
           ) : (
             <div className="space-y-3.5">

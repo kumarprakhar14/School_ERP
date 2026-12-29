@@ -82,6 +82,10 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
     );
   }
 
+  // Distinguish "nothing below 75%" (all good) from "no attendance was ever
+  // marked in this range" (absence of data — never phrase as success).
+  const hasAttendanceData = ((summary.presentCount ?? 0) + (summary.absentCount ?? 0)) > 0;
+
   return (
     <div className="space-y-6">
       {loadError && (
@@ -169,7 +173,9 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
           </div>
           <div className="p-4 flex-1 overflow-auto max-h-scroll-list custom-scrollbar">
             {ranking.length === 0 ? (
-              <p className="text-gray-500 text-sm text-center py-4">No data available.</p>
+              <p className="text-gray-500 text-sm text-center py-4">
+                {hasAttendanceData ? 'No ranking data available.' : 'No attendance data for this period.'}
+              </p>
             ) : (
               <ul className="space-y-3">
                 {ranking.map((student, idx) => (
@@ -205,13 +211,25 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
           </div>
           <div className="p-4 flex-1 overflow-auto max-h-scroll-list custom-scrollbar" id="low-attendance-scroll-target">
             {lowAttendance.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center py-8">
-                <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
-                  <Target className="w-6 h-6 text-emerald-500" />
-                </div>
-                <p className="text-gray-900 font-medium text-sm">All Good!</p>
-                <p className="text-gray-500 text-xs mt-1">No students have attendance below 75%.</p>
-              </div>
+              hasAttendanceData ? (
+                <EmptyState
+                  bare
+                  variant="cleared"
+                  icon={Target}
+                  title="All Good!"
+                  description="No students have attendance below 75%."
+                  className="h-full"
+                />
+              ) : (
+                <EmptyState
+                  bare
+                  variant="default"
+                  icon={CalendarClock}
+                  title="No attendance recorded"
+                  description="No attendance was marked for this class and date range."
+                  className="h-full"
+                />
+              )
             ) : (
               <InfiniteScroll
                 dataLength={lowAttendance.length}

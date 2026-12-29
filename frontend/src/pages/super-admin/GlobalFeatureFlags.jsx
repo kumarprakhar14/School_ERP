@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FoldToggle from '../../components/ui/FoldToggle';
+import Button from '../../components/ui/Button';
 import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function GlobalFeatureFlags() {
@@ -81,6 +82,8 @@ export default function GlobalFeatureFlags() {
     (f.reason && f.reason.toLowerCase().includes(search.toLowerCase()))
   );
 
+  const hasSearch = Boolean(search.trim());
+
   if (loading) return <PanelSpinner label="Loading global flags" />;
 
   return (
@@ -119,8 +122,17 @@ export default function GlobalFeatureFlags() {
             error={error}
             onRetry={fetchData}
             keyExtractor={(f) => f.id}
-            emptyMessage="No global feature flags found."
+            emptyVariant={hasSearch ? 'no-results' : 'default'}
+            emptyTitle={hasSearch ? `No flags match "${search.trim()}"` : undefined}
+            emptyMessage={hasSearch
+              ? 'Try a different flag name or reason.'
+              : 'No global feature flags found.'}
             emptyIcon={ShieldAlert}
+            emptyAction={hasSearch ? (
+              <Button variant="secondary" size="sm" onClick={() => setSearch('')}>
+                Clear search
+              </Button>
+            ) : undefined}
             columns={[
               {
                 header: 'Feature',

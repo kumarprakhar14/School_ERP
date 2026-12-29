@@ -5,6 +5,7 @@ import api from '../../lib/api';
 import { toast } from 'sonner';
 import FoldToggle from '../../components/ui/FoldToggle';
 import EmptyState from '../../components/ui/EmptyState';
+import Button from '../../components/ui/Button';
 import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function BugReports() {
@@ -134,6 +135,15 @@ export default function BugReports() {
                 icon={Search}
                 title="No bugs match your filters"
                 description="Try a different search or status filter."
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => { setSearch(''); setFilter('ALL'); }}
+                  >
+                    Clear search &amp; filters
+                  </Button>
+                }
               />
             ) : (
               <EmptyState

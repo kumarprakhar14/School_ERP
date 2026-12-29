@@ -51,7 +51,7 @@ All styling in `frontend/` must follow the standardized token architecture:
 
 ---
 
-## 4. Components (`src/components/` — 27 files)
+## 4. Components (`src/components/` — 28 files)
 
 - **Shell (`components/layout/`):**
   - `ProtectedRoute.jsx`
@@ -68,7 +68,9 @@ All styling in `frontend/` must follow the standardized token architecture:
   - `PushNotification.jsx`: Progressive 7d/30d dismissal backoff in `localStorage`.
   - `BetaNoticeBanner.jsx` (unused), `SeoHead.jsx`, `Wordmark.jsx`, `ui/ConfirmDialog.jsx`, `ui/EntityCombobox.jsx`, `ui/ErrorBoundary.jsx`, `ui/ResponsiveTable.jsx` (`InfiniteScroll` + sticky first column; `loading`/`error`/`onRetry`/`emptyTitle`/`emptyAction`/`emptyVariant` state props — errors render an error `EmptyState`, never empty copy), `ui/PageHeader.jsx`, `ui/Card.jsx`, `ui/Button.jsx`, `ui/Badge.jsx`, `ui/SegmentedTabs.jsx`, `ui/Skeleton.jsx` (`DashboardSkeleton`, `TableSkeleton`, `CardGridSkeleton`, `FormSkeleton`), `ui/EmptyState.jsx` (variant-aware empty state: `default`/`first-use`/`cleared`/`error`/`no-results` + `onRetry`/`action`/`secondaryAction`/`bare`; error variant sets `role="alert"`), `ui/Spinner.jsx` (`Spinner`, `PanelSpinner`, `PageSpinner` — the standard loader; do not hand-roll CSS border spinners), `ui/FoldToggle.jsx`, `ui/ModalShell.jsx`.
 
-**Empty/error-state convention:** every list/fetch surface must distinguish four moments — first-use (onboarding CTA), all-consumed (positive tone), fetch error (error variant + Retry; never empty copy after a failed fetch), and no-results for search/filter (query-aware copy). Fetch catches set an `error` state and toast the server message; mutations keep `toast.error(error.response?.data?.message || fallback)`.
+**Empty/error-state convention:** every list/fetch surface must distinguish four moments — first-use (onboarding CTA), all-consumed (positive tone), fetch error (error variant + Retry; never empty copy after a failed fetch), and no-results for search/filter (query-aware copy + a "Clear search & filters" `emptyAction`). Fetch catches set an `error` state and toast the server message; mutations keep `toast.error(error.response?.data?.message || fallback)`.
+
+- **Dashboard (`components/dashboard/`):** `OnboardingChecklist.jsx` — numbered first-use checklist card (steps with `title`/`desc`/`actionLabel`/`path`/`onClick`/`completed`; `#anchor` paths call `onAnchorStep`). Used by `AdminDashboard` ("Campus Setup Checklist", gated on `stats.isNewSchool`) and `AccountsDashboard` ("Fees Setup Checklist", gated on `kpis.totalCollected === 0 && pendingInvoices.length === 0`). Reuse it for any new role onboarding instead of hand-rolling checklists.
 
 ---
 

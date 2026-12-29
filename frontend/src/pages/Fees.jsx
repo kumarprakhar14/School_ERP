@@ -64,6 +64,10 @@ export default function Fees() {
   const lastSummaryQueryRef = useRef(debouncedSearchSummary);
   const lastHistoryQueryRef = useRef(debouncedSearchHistory);
 
+  // True when any search/filter control on the tab is active (drives the no-results empty state)
+  const hasSummaryFilters = Boolean(searchSummary.trim()) || statusFilter !== 'ALL';
+  const hasHistoryFilters = Boolean(searchHistory.trim()) || typeFilter !== 'ALL';
+
   // Modal state
   const [showAddModal, setShowAddModal] = useState(false);
   const [transactionType, setTransactionType] = useState('INVOICE'); // 'INVOICE' or 'PAYMENT'
@@ -625,11 +629,21 @@ export default function Fees() {
                   keyExtractor={(item) => item.student.id}
                   error={summaryError}
                   onRetry={() => fetchSummaryData()}
-                  emptyTitle={searchSummary.trim() || statusFilter !== 'ALL' ? 'No students match your filters' : undefined}
-                  emptyMessage={searchSummary.trim() || statusFilter !== 'ALL'
+                  emptyVariant={hasSummaryFilters ? 'no-results' : 'default'}
+                  emptyTitle={hasSummaryFilters ? 'No students match your filters' : undefined}
+                  emptyMessage={hasSummaryFilters
                     ? 'Try a different search term or clear the status filter.'
                     : 'Student fee summaries will appear here once billing starts.'}
-                  emptyIcon={searchSummary.trim() || statusFilter !== 'ALL' ? Search : DollarSign}
+                  emptyIcon={hasSummaryFilters ? Search : DollarSign}
+                  emptyAction={hasSummaryFilters ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => { setSearchSummary(''); setStatusFilter('ALL'); setSummaryPage(1); }}
+                    >
+                      Clear search &amp; filters
+                    </Button>
+                  ) : undefined}
                   columns={[
                     {
                       header: 'Student',
@@ -748,11 +762,21 @@ export default function Fees() {
                   keyExtractor={(item) => item.id}
                   error={historyError}
                   onRetry={() => fetchHistoryData()}
-                  emptyTitle={searchHistory.trim() || typeFilter !== 'ALL' ? 'No transactions match your filters' : undefined}
-                  emptyMessage={searchHistory.trim() || typeFilter !== 'ALL'
+                  emptyVariant={hasHistoryFilters ? 'no-results' : 'default'}
+                  emptyTitle={hasHistoryFilters ? 'No transactions match your filters' : undefined}
+                  emptyMessage={hasHistoryFilters
                     ? 'Try a different search term or switch the invoices/payments filter.'
                     : 'Invoices and payments will appear here as fees are billed and collected.'}
-                  emptyIcon={searchHistory.trim() || typeFilter !== 'ALL' ? Search : FileText}
+                  emptyIcon={hasHistoryFilters ? Search : FileText}
+                  emptyAction={hasHistoryFilters ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => { setSearchHistory(''); setTypeFilter('ALL'); setHistoryPage(1); }}
+                    >
+                      Clear search &amp; filters
+                    </Button>
+                  ) : undefined}
                   columns={[
                     {
                       header: 'Transaction',

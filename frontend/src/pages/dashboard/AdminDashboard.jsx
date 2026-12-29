@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import {
   Bell, Send, User, Clock, BookOpen, Calendar,
-  Activity, Check, ArrowRight, UploadCloud, UserPlus, UserCheck,
+  Activity, ArrowRight, UploadCloud, UserPlus, UserCheck,
   AlertCircle, DollarSign, ListTodo, ShieldCheck, Edit, Trash2, X
 } from 'lucide-react';
 import api from '../../lib/api';
@@ -11,7 +11,9 @@ import { toast } from 'sonner';
 import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
+import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
 import { getGreeting, getCurrentDateText, getActivityIcon, getActivityBg, formatActivityTime } from './utils';
 
 function AttendanceTrendChart({ data }) {
@@ -314,50 +316,19 @@ export default function AdminDashboard({
           </div>
         </div>
 
-        <div className="bg-surface border border-hairline rounded-2xl p-6">
-          <div className="flex items-center gap-3 mb-5 border-b border-hairline pb-4">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
-              <ListTodo className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-heading text-lg font-bold text-ink">Campus Setup Checklist</h2>
-              <p className="text-xs text-ink-muted">Complete these core steps to fully activate your School Operations dashboard.</p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {steps.map((step, idx) => (
-              <div key={idx} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-surface-subtle rounded-xl border border-hairline gap-4">
-                <div className="flex items-start gap-3">
-                  <div className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${step.completed ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-surface border-hairline text-ink-muted'}`}>
-                    {step.completed ? <Check className="w-3.5 h-3.5" /> : <span className="text-xs font-bold tabular-nums">{idx + 1}</span>}
-                  </div>
-                  <div>
-                    <h3 className={`text-sm font-semibold ${step.completed ? 'text-ink-muted line-through' : 'text-ink'}`}>{step.title}</h3>
-                    <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{step.desc}</p>
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant={step.completed ? 'secondary' : 'primary'}
-                  onClick={() => {
-                    if (step.path.startsWith('#')) {
-                      setIsDispatchExpanded(true);
-                      setTimeout(() => {
-                        const el = document.getElementById(step.path.substring(1));
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }, 50);
-                    } else {
-                      navigate(step.path);
-                    }
-                  }}
-                >
-                  {step.actionLabel} <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <OnboardingChecklist
+          icon={ListTodo}
+          title="Campus Setup Checklist"
+          subtitle="Complete these core steps to fully activate your School Operations dashboard."
+          steps={steps}
+          onAnchorStep={(anchorId) => {
+            setIsDispatchExpanded(true);
+            setTimeout(() => {
+              const el = document.getElementById(anchorId);
+              if (el) el.scrollIntoView({ behavior: 'smooth' });
+            }, 50);
+          }}
+        />
 
         {renderNoticeDispatchCard()}
       </div>
@@ -772,6 +743,28 @@ export default function AdminDashboard({
       </div>
 
       {/* Notice Board */}
+      {!hasNotices && (
+        <EmptyState
+          variant="cleared"
+          icon={Bell}
+          title="No notices published yet"
+          description="Announcements you dispatch will appear here for your school community."
+          action={
+            <Button
+              size="sm"
+              onClick={() => {
+                setIsDispatchExpanded(true);
+                setTimeout(() => {
+                  const el = document.getElementById('post-notice');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }, 50);
+              }}
+            >
+              <Send className="w-3.5 h-3.5" /> Compose Notice
+            </Button>
+          }
+        />
+      )}
       {hasNotices && (
         <div className="bg-surface border border-hairline rounded-2xl p-5" id="notices-sec">
           <div className="flex justify-between items-center border-b border-hairline pb-3.5 mb-4">

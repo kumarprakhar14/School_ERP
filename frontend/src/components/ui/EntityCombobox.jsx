@@ -94,7 +94,9 @@ export default function EntityCombobox({
           <div className="max-h-64 overflow-y-auto custom-scrollbar p-1.5">
             {filteredOptions.length === 0 ? (
               <div className="p-6 text-center text-sm text-ink-muted">
-                <p>No results found for "{query}"</p>
+                {query.trim()
+                  ? <p>No results found for "{query}"</p>
+                  : <p>No options available yet.</p>}
               </div>
             ) : (
               filteredOptions.map(option => {

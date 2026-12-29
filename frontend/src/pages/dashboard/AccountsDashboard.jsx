@@ -6,7 +6,7 @@ import { unwrapPaginated } from '../../lib/unwrapPaginated';
 import useAuthStore from '../../store/authStore';
 import { 
   DollarSign, AlertCircle, TrendingUp, CreditCard, Clock, 
-  CheckCircle, ChevronRight, FileText, Bell, Activity, AlertTriangle
+  CheckCircle, ChevronRight, FileText, Bell, Activity, AlertTriangle, ListTodo
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
@@ -14,6 +14,7 @@ import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
+import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 import academicCalendarApi from '../../services/api/academicCalendar';
 
@@ -129,6 +130,10 @@ export default function AccountsDashboard() {
     );
   }
 
+  // First-use signal: nothing has been invoiced or collected yet, so the KPI grid
+  // would only show zeros — guide the accounts officer instead.
+  const isNewFeesSetup = (data.kpis?.totalCollected ?? 0) === 0 && (data.pendingInvoices?.length ?? 0) === 0;
+
   // Formatting helpers
   const formatMoney = (cents) => `₹${(cents / 100).toLocaleString('en-IN')}`;
   const formatMoneyCompact = (cents) => {
@@ -187,6 +192,39 @@ export default function AccountsDashboard() {
           <div className="text-sm font-semibold text-ink">{today}</div>
         </div>
       </div>
+
+      {/* First-use onboarding: fee billing has not started at this school yet */}
+      {isNewFeesSetup && (
+        <OnboardingChecklist
+          icon={ListTodo}
+          title="Fees Setup Checklist"
+          subtitle="Fee billing hasn't started at your school yet. Here's how to get collections running."
+          steps={[
+            {
+              title: 'Students and classes are in place',
+              desc: 'Your admin registers students and builds classes — fee invoicing needs them first.',
+            },
+            {
+              title: 'Create or import fee invoices',
+              desc: 'Generate invoices per student, or bulk-upload a fee sheet from the Fees workspace.',
+              actionLabel: 'Open Fees',
+              path: '/fees',
+            },
+            {
+              title: 'Record payments and verify UPI proofs',
+              desc: 'Log manual payments and approve UPI submissions from students.',
+              actionLabel: 'Open Fees',
+              path: '/fees',
+            },
+            {
+              title: 'Run your first collection report',
+              desc: 'Track collection rate, outstanding amounts, and defaulters over any period.',
+              actionLabel: 'Open Reports',
+              path: '/reports',
+            },
+          ]}
+        />
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
