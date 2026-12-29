@@ -3,7 +3,7 @@ import { reportsApi } from '../../../services/api/reports';
 import { Users, UserX, CalendarClock, Target, AlertTriangle, TrendingUp, Loader2 } from 'lucide-react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import EmptyState from '../../../components/ui/EmptyState';
-import { PanelSpinner } from '../../../components/ui/Spinner';
+import Spinner, { PanelSpinner } from '../../../components/ui/Spinner';
 
 export default function AttendanceReportTab({ filters, setLoading, onError }) {
   const [summary, setSummary] = useState(null);
@@ -11,6 +11,7 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
   const [lowAttendance, setLowAttendance] = useState([]);
   const [lowPage, setLowPage] = useState(1);
   const [lowHasMore, setLowHasMore] = useState(true);
+  const [lowLoading, setLowLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [fetchNonce, setFetchNonce] = useState(0); // bump to refetch (retry)
 
@@ -34,6 +35,7 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
   };
 
   const fetchLowAttendance = async (pageNum = 1) => {
+    if (pageNum === 1) setLowLoading(true);
     try {
       const res = await reportsApi.getLowAttendance({ ...filters, threshold: 75, page: pageNum, limit: 10 });
       const { data, pagination } = res.data ? res : { data: res.data || res, pagination: res.pagination };
@@ -45,6 +47,8 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
       setLowHasMore(pageNum < (pagination?.totalPages || 1));
     } catch (error) {
       onError(error);
+    } finally {
+      if (pageNum === 1) setLowLoading(false);
     }
   };
 
@@ -211,7 +215,14 @@ export default function AttendanceReportTab({ filters, setLoading, onError }) {
           </div>
           <div className="p-4 flex-1 overflow-auto max-h-scroll-list custom-scrollbar" id="low-attendance-scroll-target">
             {lowAttendance.length === 0 ? (
-              hasAttendanceData ? (
+              lowLoading ? (
+                // Hold the empty verdict until the list actually lands — the
+                // summary resolves first and would otherwise flash "All Good!"
+                // (or "No attendance recorded") before the data arrives.
+                <div className="flex items-center justify-center h-full py-8" aria-busy="true">
+                  <Spinner className="w-5 h-5" label="Loading low-attendance list" />
+                </div>
+              ) : hasAttendanceData ? (
                 <EmptyState
                   bare
                   variant="cleared"

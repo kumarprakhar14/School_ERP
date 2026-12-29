@@ -9,6 +9,7 @@ import Badge from '../components/ui/Badge';
 import ModalShell from '../components/ui/ModalShell';
 import EmptyState from '../components/ui/EmptyState';
 import FoldToggle from '../components/ui/FoldToggle';
+import RoleGuideButton from '../components/ui/RoleGuideButton';
 import { CardGridSkeleton } from '../components/ui/Skeleton';
 import Spinner from '../components/ui/Spinner';
 import { BookOpen, Plus, Users, Trash2, AlertTriangle } from 'lucide-react';
@@ -419,6 +420,7 @@ export default function Academics() {
                       <Plus className="w-4 h-4" /> Add Class
                     </Button>
                   )}
+                  secondaryAction={<RoleGuideButton />}
                 />
               )}
             </div>

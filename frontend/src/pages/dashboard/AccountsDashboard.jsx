@@ -14,12 +14,17 @@ import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
+import RoleGuideButton from '../../components/ui/RoleGuideButton';
 import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 import academicCalendarApi from '../../services/api/academicCalendar';
 
 function CollectionTrendChart({ data }) {
-  if (!data || data.length === 0) return null;
+  if (!data || data.length === 0) {
+    // Quiet placeholder instead of a blank slot — absence of collections is
+    // data, not a rendering gap.
+    return <p className="text-2xs font-medium text-ink-subtle text-center w-full">No data</p>;
+  }
   const max = Math.max(...data.map(d => d.amount));
   
   return (
@@ -195,35 +200,40 @@ export default function AccountsDashboard() {
 
       {/* First-use onboarding: fee billing has not started at this school yet */}
       {isNewFeesSetup && (
-        <OnboardingChecklist
-          icon={ListTodo}
-          title="Fees Setup Checklist"
-          subtitle="Fee billing hasn't started at your school yet. Here's how to get collections running."
-          steps={[
-            {
-              title: 'Students and classes are in place',
-              desc: 'Your admin registers students and builds classes — fee invoicing needs them first.',
-            },
-            {
-              title: 'Create or import fee invoices',
-              desc: 'Generate invoices per student, or bulk-upload a fee sheet from the Fees workspace.',
-              actionLabel: 'Open Fees',
-              path: '/fees',
-            },
-            {
-              title: 'Record payments and verify UPI proofs',
-              desc: 'Log manual payments and approve UPI submissions from students.',
-              actionLabel: 'Open Fees',
-              path: '/fees',
-            },
-            {
-              title: 'Run your first collection report',
-              desc: 'Track collection rate, outstanding amounts, and defaulters over any period.',
-              actionLabel: 'Open Reports',
-              path: '/reports',
-            },
-          ]}
-        />
+        <>
+          <OnboardingChecklist
+            icon={ListTodo}
+            title="Fees Setup Checklist"
+            subtitle="Fee billing hasn't started at your school yet. Here's how to get collections running."
+            steps={[
+              {
+                title: 'Students and classes are in place',
+                desc: 'Your admin registers students and builds classes — fee invoicing needs them first.',
+              },
+              {
+                title: 'Create or import fee invoices',
+                desc: 'Generate invoices per student, or bulk-upload a fee sheet from the Fees workspace.',
+                actionLabel: 'Open Fees',
+                path: '/fees',
+              },
+              {
+                title: 'Record payments and verify UPI proofs',
+                desc: 'Log manual payments and approve UPI submissions from students.',
+                actionLabel: 'Open Fees',
+                path: '/fees',
+              },
+              {
+                title: 'Run your first collection report',
+                desc: 'Track collection rate, outstanding amounts, and defaulters over any period.',
+                actionLabel: 'Open Reports',
+                path: '/reports',
+              },
+            ]}
+          />
+          <div className="flex justify-center">
+            <RoleGuideButton label="Open the Accounts Guide" />
+          </div>
+        </>
       )}
 
       {/* KPI Cards */}

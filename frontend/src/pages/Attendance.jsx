@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle, Users } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
+import RoleGuideButton from '../components/ui/RoleGuideButton';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 
@@ -298,6 +299,7 @@ export default function Attendance() {
             title="No classes yet"
             description="Attendance is marked per class section. Add classes and sections in Academics first."
             action={<Button size="sm" onClick={() => navigate('/academics')}>Go to Academics</Button>}
+            secondaryAction={<RoleGuideButton />}
           />
         ) : (
           <EmptyState
@@ -305,6 +307,7 @@ export default function Attendance() {
             variant="first-use"
             title="No classes assigned"
             description="Your admin hasn't assigned any class sections to you yet. Once assigned, they'll appear here for attendance marking."
+            secondaryAction={<RoleGuideButton />}
           />
         )}
       </div>

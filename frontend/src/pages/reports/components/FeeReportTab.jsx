@@ -11,6 +11,7 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
   const [defaulters, setDefaulters] = useState([]);
   const [defaultersPage, setDefaultersPage] = useState(1);
   const [defaultersHasMore, setDefaultersHasMore] = useState(true);
+  const [defaultersLoading, setDefaultersLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [fetchNonce, setFetchNonce] = useState(0); // bump to refetch (retry)
 
@@ -34,6 +35,7 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
   };
 
   const fetchDefaulters = async (pageNum = 1) => {
+    if (pageNum === 1) setDefaultersLoading(true);
     try {
       const res = await reportsApi.getFeeDefaulters({ ...filters, page: pageNum, limit: 10 });
       const { data, pagination } = res.data ? res : { data: res.data || res, pagination: res.pagination };
@@ -45,6 +47,8 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
       setDefaultersHasMore(pageNum < (pagination?.totalPages || 1));
     } catch (error) {
       onError(error);
+    } finally {
+      if (pageNum === 1) setDefaultersLoading(false);
     }
   };
 
@@ -216,6 +220,7 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
           <div className="overflow-x-auto">
             <ResponsiveTable
               data={defaulters}
+              loading={defaultersLoading && defaultersPage === 1}
               hasMore={defaultersHasMore}
               onLoadMore={() => setDefaultersPage(p => p + 1)}
               keyExtractor={(d) => d.invoiceId}

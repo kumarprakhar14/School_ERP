@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
+import RoleGuideButton from '../../components/ui/RoleGuideButton';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export default function UserManagement() {
@@ -279,6 +280,7 @@ export default function UserManagement() {
               <>
                 <Button size="sm" onClick={openAddUserModal}>Add User</Button>
                 <Button variant="secondary" size="sm" onClick={() => navigate('/admin/import')}>Bulk Import</Button>
+                <RoleGuideButton />
               </>
             )}
             error={error}

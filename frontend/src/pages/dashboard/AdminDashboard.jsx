@@ -13,6 +13,7 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
+import RoleGuideButton from '../../components/ui/RoleGuideButton';
 import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
 import { getGreeting, getCurrentDateText, getActivityIcon, getActivityBg, formatActivityTime } from './utils';
 
@@ -329,6 +330,10 @@ export default function AdminDashboard({
             }, 50);
           }}
         />
+
+        <div className="flex justify-center">
+          <RoleGuideButton label="Open the Admin Guide" />
+        </div>
 
         {renderNoticeDispatchCard()}
       </div>

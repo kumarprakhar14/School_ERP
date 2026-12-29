@@ -11,6 +11,7 @@ import Badge from '../components/ui/Badge';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 import ModalShell from '../components/ui/ModalShell';
 import EmptyState from '../components/ui/EmptyState';
+import RoleGuideButton from '../components/ui/RoleGuideButton';
 import { PanelSpinner } from '../components/ui/Spinner';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, GraduationCap, Calendar, AlertTriangle } from 'lucide-react';
@@ -405,6 +406,7 @@ export default function TimeTable() {
               title="No classes yet"
               description="Timetables are built from your class list. Add classes in Academics first."
               action={<Button size="sm" onClick={() => navigate('/academics')}>Go to Academics</Button>}
+              secondaryAction={<RoleGuideButton />}
             />
           ) : (
             <EmptyState

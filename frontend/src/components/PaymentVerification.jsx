@@ -90,7 +90,7 @@ export default function PaymentVerification() {
           />
         </div>
         <div className="text-xs font-semibold text-ink-muted tabular-nums">
-          {payments.length} pending
+          {hasSearch ? `${filteredPayments.length} of ${payments.length} pending` : `${payments.length} pending`}
         </div>
       </div>
 
