@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import academicCalendarApi from '../services/api/academicCalendar';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
-import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle } from 'lucide-react';
+import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle, Users } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
+import RoleGuideButton from '../components/ui/RoleGuideButton';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 
@@ -16,13 +18,16 @@ const getLocalTodayStr = () => {
 
 export default function Attendance() {
   const { user } = useAuthStore();
+  const navigate = useNavigate();
   const [classes, setClasses] = useState([]);
+  const [classesLoaded, setClassesLoaded] = useState(false);
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSectionId, setSelectedSectionId] = useState('');
   const [date, setDate] = useState(() => getLocalTodayStr());
   
   const [students, setStudents] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState({});
+  const [studentsFetched, setStudentsFetched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
@@ -45,6 +50,7 @@ export default function Attendance() {
       setTeacherTimetable(res.data);
     } catch (error) {
       console.error(error);
+      toast.error(error.response?.data?.message || "Couldn't load the timetable");
     }
   };
 
@@ -52,8 +58,10 @@ export default function Attendance() {
     try {
       const res = await api.get('/classes');
       setClasses(res.data);
+      setClassesLoaded(true);
     } catch (error) {
       console.error(error);
+      toast.error(error.response?.data?.message || "Couldn't load classes");
     }
   };
 
@@ -131,6 +139,7 @@ export default function Attendance() {
       const targetStudents = studRes.data || [];
 
       setStudents(targetStudents);
+      setStudentsFetched(true);
       
       // Fetch existing attendance for this date
       const queryParams = new URLSearchParams({
@@ -170,6 +179,7 @@ export default function Attendance() {
   const clearFetchedAttendance = () => {
     setStudents([]);
     setAttendanceRecords({});
+    setStudentsFetched(false);
     setIsLocked(false);
     setIsSaved(false);
     setHasUnsavedChanges(false);
@@ -267,6 +277,39 @@ export default function Attendance() {
           title="Student Attendance View Coming Soon"
           description="Your daily attendance summary is currently visible on your dashboard."
         />
+      </div>
+    );
+  }
+
+  // Brand-new school: no classes exist yet, so the picker below is a dead end
+  // (empty dropdowns, disabled Fetch). Guide toward Academics instead. Gated on
+  // classesLoaded so it never flashes while fetching or after a failed fetch
+  // (the committed toast error handling wins).
+  if (!loading && classesLoaded && classes.length === 0 && (user?.role === 'ADMIN' || user?.role === 'TEACHER')) {
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto">
+        <PageHeader
+          title="Daily Attendance"
+          subtitle="Select a class, section, and date to mark or finalize daily student attendance."
+        />
+        {user?.role === 'ADMIN' ? (
+          <EmptyState
+            icon={Calendar}
+            variant="first-use"
+            title="No classes yet"
+            description="Attendance is marked per class section. Add classes and sections in Academics first."
+            action={<Button size="sm" onClick={() => navigate('/academics')}>Go to Academics</Button>}
+            secondaryAction={<RoleGuideButton />}
+          />
+        ) : (
+          <EmptyState
+            icon={Calendar}
+            variant="first-use"
+            title="No classes assigned"
+            description="Your admin hasn't assigned any class sections to you yet. Once assigned, they'll appear here for attendance marking."
+            secondaryAction={<RoleGuideButton />}
+          />
+        )}
       </div>
     );
   }
@@ -494,6 +537,14 @@ export default function Attendance() {
             )}
           </div>
         </div>
+      )}
+
+      {studentsFetched && !loading && students.length === 0 && (
+        <EmptyState
+          icon={Users}
+          title="No students in this section"
+          description="Pick another section, or ask your admin to add students to this class."
+        />
       )}
     </div>
   );

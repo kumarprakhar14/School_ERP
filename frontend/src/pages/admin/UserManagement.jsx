@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
+import RoleGuideButton from '../../components/ui/RoleGuideButton';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export default function UserManagement() {
@@ -17,6 +18,7 @@ export default function UserManagement() {
   const [users, setUsers] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [filter, setFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -48,6 +50,18 @@ export default function UserManagement() {
 
   const amIPrimary = currentUser?.isPrimary;
 
+  const openAddUserModal = () => setShowAddModal(true);
+
+  // True when any search/role-filter control is active (drives the no-results empty state)
+  const trimmedSearch = searchQuery.trim();
+  const hasUserFilters = Boolean(trimmedSearch) || Boolean(filter);
+
+  const clearUserFilters = () => {
+    setSearchQuery('');
+    setFilter('');
+    setPage(1);
+  };
+
   const resetForm = () => {
     setFormData({ name: '', password: '', role: 'STUDENT', email: '', phoneNo: '', designation: '', sectionId: '', classId: '', teacherSectionIds: [] });
   };
@@ -58,6 +72,7 @@ export default function UserManagement() {
       setClasses(res.data);
     } catch (error) {
       console.error('Failed to fetch classes', error);
+      toast.error(error.response?.data?.message || 'Failed to load classes');
     }
   };
 
@@ -79,8 +94,10 @@ export default function UserManagement() {
       }
       
       setHasMore(pageNum < pagination.totalPages);
+      setError(false);
     } catch (error) {
       console.error('Failed to fetch users', error);
+      setError(true);
       toast.error('Failed to load users');
     } finally {
       setLoading(false);
@@ -184,7 +201,7 @@ export default function UserManagement() {
       case 'TEACHER': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
       case 'ACCOUNTS': return 'bg-amber-100 text-amber-700 border-amber-200';
       case 'STUDENT': return 'bg-blue-100 text-blue-700 border-blue-200';
-      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+      default: return 'bg-surface-muted text-ink-secondary border-hairline';
     }
   };
 
@@ -194,7 +211,7 @@ export default function UserManagement() {
         title="User Management"
         subtitle="Manage teachers, students, accounts staff, and administrators."
         actions={
-          <Button onClick={() => setShowAddModal(true)}>
+          <Button onClick={openAddUserModal}>
             <UserPlus className="w-4 h-4" /> Add User
           </Button>
         }
@@ -247,37 +264,56 @@ export default function UserManagement() {
             hasMore={hasMore}
             onLoadMore={() => setPage(p => p + 1)}
             keyExtractor={(user) => user.id}
-            emptyMessage="No users found matching your search."
-            emptyIcon={Search}
+            emptyVariant={hasUserFilters ? 'no-results' : 'first-use'}
+            emptyIcon={hasUserFilters ? Search : UserPlus}
+            emptyTitle={hasUserFilters
+              ? (trimmedSearch && !filter ? `No results for "${trimmedSearch}"` : 'No users match your filters')
+              : 'No users yet'}
+            emptyMessage={hasUserFilters
+              ? 'Try a different search or role filter.'
+              : 'Add your first user, or import teachers and students in bulk from the Import page.'}
+            emptyAction={hasUserFilters ? (
+              <Button variant="secondary" size="sm" onClick={clearUserFilters}>
+                Clear search &amp; filters
+              </Button>
+            ) : (
+              <>
+                <Button size="sm" onClick={openAddUserModal}>Add User</Button>
+                <Button variant="secondary" size="sm" onClick={() => navigate('/admin/import')}>Bulk Import</Button>
+                <RoleGuideButton />
+              </>
+            )}
+            error={error}
+            onRetry={() => fetchUsers(page)}
             columns={[
               {
                 header: 'User',
                 render: (user) => (
                   <div className="flex items-center cursor-pointer" onClick={() => navigate(`/admin/users/${user.id}`)}>
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 border border-gray-300 flex items-center justify-center text-gray-600 mr-3 shrink-0">
+                    <div className="h-9 w-9 rounded-full bg-surface-muted border border-hairline flex items-center justify-center text-ink-muted mr-3 shrink-0">
                       <User className="h-4 w-4" />
                     </div>
-                    <span className="font-semibold text-gray-900 hover:text-blue-600 transition-colors">{user.name}</span>
+                    <span className="font-semibold text-ink hover:text-blue-600 transition-colors">{user.name}</span>
                   </div>
                 )
               },
               {
                 header: 'ERP ID',
-                render: (user) => <span className="text-sm text-gray-600 font-mono bg-gray-50/50 rounded-lg inline-block px-2 py-1 border border-gray-100">{user.erpId}</span>
+                render: (user) => <span className="text-sm text-ink-secondary font-mono bg-surface-subtle rounded-lg inline-block px-2 py-1 border border-hairline">{user.erpId}</span>
               },
               {
                 header: 'Role',
                 render: (user) => (
                   <div className="flex flex-col gap-1 items-start">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border shadow-sm ${getRoleColor(user.role)}`}>
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border shadow-surface ${getRoleColor(user.role)}`}>
                       {user.role}
                     </span>
                     {user.isArchived ? (
-                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-gray-100 text-gray-600 border border-gray-200">Archived</span>
+                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-surface-muted text-ink-secondary border border-hairline">Archived</span>
                     ) : !user.isActive ? (
-                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-red-50 text-red-600 border border-red-100">Disabled</span>
+                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-red-50 text-red-700 border border-red-200">Disabled</span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-green-50 text-green-600 border border-green-100">Active</span>
+                      <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-green-50 text-green-700 border border-green-200">Active</span>
                     )}
                   </div>
                 )
@@ -285,7 +321,7 @@ export default function UserManagement() {
               {
                 header: 'Details',
                 render: (user) => (
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-ink-muted">
                     {user.role === 'TEACHER' && user.teacherProfile?.designation}
                     {user.role === 'STUDENT' && user.studentProfile && 'Student Profile'}
                     {user.role === 'ACCOUNTS' && 'Accounts Staff'}
@@ -315,16 +351,16 @@ export default function UserManagement() {
                     {!user.isPrimary && (
                       <div className="flex gap-1 ml-2">
                         {user.isArchived ? (
-                          <button onClick={(e) => handleLifecycleAction(e, user, 'restore')} className="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Restore</button>
+                          <Button variant="secondary" size="sm" onClick={(e) => handleLifecycleAction(e, user, 'restore')}>Restore</Button>
                         ) : (
-                          <button onClick={(e) => handleLifecycleAction(e, user, 'archive')} className="px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Archive</button>
+                          <Button variant="secondary" size="sm" onClick={(e) => handleLifecycleAction(e, user, 'archive')}>Archive</Button>
                         )}
                         
                         {!user.isArchived && (
                           user.isActive ? (
-                            <button onClick={(e) => handleLifecycleAction(e, user, 'disable')} className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
+                            <button onClick={(e) => handleLifecycleAction(e, user, 'disable')} className="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
                           ) : (
-                            <button onClick={(e) => handleLifecycleAction(e, user, 'enable')} className="px-3 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
+                            <button onClick={(e) => handleLifecycleAction(e, user, 'enable')} className="px-3 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
                           )
                         )}
                       </div>
@@ -334,14 +370,14 @@ export default function UserManagement() {
               }
             ]}
             renderMobileCard={(user) => (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3 cursor-pointer hover:border-blue-200 transition-colors" onClick={() => navigate(`/admin/users/${user.id}`)}>
-                <div className="flex justify-between items-start border-b border-gray-50 pb-3">
+              <div className="bg-surface rounded-xl shadow-card border border-hairline p-4 space-y-3 cursor-pointer hover:border-blue-200 transition-colors" onClick={() => navigate(`/admin/users/${user.id}`)}>
+                <div className="flex justify-between items-start border-b border-hairline pb-3">
                   <div className="flex items-center">
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 border border-gray-300 flex items-center justify-center text-gray-600 mr-3 shrink-0">
+                    <div className="h-10 w-10 rounded-full bg-surface-muted border border-hairline flex items-center justify-center text-ink-muted mr-3 shrink-0">
                       <User className="h-5 w-5" />
                     </div>
                     <div className="flex flex-col items-start gap-1">
-                      <h3 className="font-bold text-gray-900 leading-none">{user.name}</h3>
+                      <h3 className="font-bold text-ink leading-none">{user.name}</h3>
                       <span className={`px-2 py-0.5 rounded-full text-2xs font-bold border ${getRoleColor(user.role)}`}>
                         {user.role}
                       </span>
@@ -349,20 +385,20 @@ export default function UserManagement() {
                   </div>
                   <div>
                     {user.isArchived ? (
-                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-gray-100 text-gray-600 border border-gray-200">Archived</span>
+                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-surface-muted text-ink-secondary border border-hairline">Archived</span>
                     ) : !user.isActive ? (
-                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-red-50 text-red-600 border border-red-100">Disabled</span>
+                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-red-50 text-red-700 border border-red-200">Disabled</span>
                     ) : (
-                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-green-50 text-green-600 border border-green-100">Active</span>
+                      <span className="px-2 py-1 rounded-md text-2xs font-bold bg-green-50 text-green-700 border border-green-200">Active</span>
                     )}
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 p-3 rounded-lg border border-gray-100/50">
-                  <div><span className="text-gray-500 text-xs block">ERP ID</span><span className="font-mono text-gray-700 font-medium">{user.erpId}</span></div>
+                <div className="grid grid-cols-2 gap-2 text-sm bg-surface-subtle p-3 rounded-lg border border-hairline">
+                  <div><span className="text-ink-muted text-xs block">ERP ID</span><span className="font-mono text-ink-secondary font-medium">{user.erpId}</span></div>
                   <div>
-                    <span className="text-gray-500 text-xs block">Details</span>
-                    <span className="text-gray-700">
+                    <span className="text-ink-muted text-xs block">Details</span>
+                    <span className="text-ink-secondary">
                       {user.role === 'TEACHER' ? (user.teacherProfile?.designation || '-') : 
                        user.role === 'STUDENT' ? 'Student Profile' : 
                        user.role === 'ACCOUNTS' ? 'Accounts Staff' : 
@@ -371,7 +407,7 @@ export default function UserManagement() {
                   </div>
                 </div>
 
-                <div className="pt-2 flex justify-end gap-2 border-t border-gray-50 mt-2" onClick={e => e.stopPropagation()}>
+                <div className="pt-2 flex justify-end gap-2 border-t border-hairline mt-2" onClick={e => e.stopPropagation()}>
                   {user.role === 'ADMIN' && user.isPrimary ? (
                     <span className="inline-flex items-center px-2 py-1.5 bg-yellow-100 text-yellow-800 rounded-lg text-xs font-semibold w-full justify-center border border-yellow-200">
                       <Star className="w-3.5 h-3.5 mr-1 fill-current" />
@@ -391,16 +427,16 @@ export default function UserManagement() {
                   {!user.isPrimary && (
                     <div className="flex gap-2 w-full">
                       {user.isArchived ? (
-                        <button onClick={(e) => handleLifecycleAction(e, user, 'restore')} className="flex-1 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Restore</button>
+                        <Button variant="secondary" size="sm" className="flex-1" onClick={(e) => handleLifecycleAction(e, user, 'restore')}>Restore</Button>
                       ) : (
-                        <button onClick={(e) => handleLifecycleAction(e, user, 'archive')} className="flex-1 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-xs font-medium transition-colors">Archive</button>
+                        <Button variant="secondary" size="sm" className="flex-1" onClick={(e) => handleLifecycleAction(e, user, 'archive')}>Archive</Button>
                       )}
                       
                       {!user.isArchived && (
                         user.isActive ? (
-                          <button onClick={(e) => handleLifecycleAction(e, user, 'disable')} className="flex-1 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
+                          <button onClick={(e) => handleLifecycleAction(e, user, 'disable')} className="flex-1 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg text-xs font-medium transition-colors">Disable</button>
                         ) : (
-                          <button onClick={(e) => handleLifecycleAction(e, user, 'enable')} className="flex-1 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
+                          <button onClick={(e) => handleLifecycleAction(e, user, 'enable')} className="flex-1 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg text-xs font-medium transition-colors">Enable</button>
                         )
                       )}
                     </div>
@@ -414,34 +450,34 @@ export default function UserManagement() {
 
       {/* ADD USER MODAL */}
       {showAddModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 sm:p-6">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-modal overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
-              <h2 className="text-lg font-bold text-gray-900">Add New User</h2>
-              <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4 sm:p-6">
+          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-modal overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-hairline flex justify-between items-center bg-surface-subtle shrink-0">
+              <h2 className="text-lg font-bold text-ink">Add New User</h2>
+              <button onClick={() => setShowAddModal(false)} className="text-ink-subtle hover:text-ink-secondary p-1 rounded-md hover:bg-surface-muted transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleAddSubmit} className="p-6 space-y-4 overflow-y-auto custom-scrollbar">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="John Doe" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Full Name</label>
+                <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="John Doe" />
               </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                  <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="(Default: password123)" />
+                  <label className="block text-sm font-medium text-ink-secondary mb-1">Password</label>
+                  <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="(Default: password123)" />
                 </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optional)</label>
-                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Email address" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Email (Optional)</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Email address" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No. (Optional)</label>
-                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={formData.phoneNo} onChange={e => setFormData({...formData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Phone number" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Phone No. (Optional)</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={formData.phoneNo} onChange={e => setFormData({...formData, phoneNo: e.target.value})} className="w-full border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Phone number" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-                <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Role</label>
+                <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-surface">
                   <option value="STUDENT">Student</option>
                   <option value="TEACHER">Teacher</option>
                   <option value="ACCOUNTS">Accounts</option>
@@ -453,17 +489,17 @@ export default function UserManagement() {
                 <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-100 space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-emerald-800 mb-1">Designation</label>
-                    <input type="text" value={formData.designation} onChange={e => setFormData({...formData, designation: e.target.value})} className="w-full border border-emerald-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white" placeholder="e.g. Science Teacher" />
+                    <input type="text" value={formData.designation} onChange={e => setFormData({...formData, designation: e.target.value})} className="w-full border border-emerald-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-surface" placeholder="e.g. Science Teacher" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-emerald-800 mb-2">Assign Sections</label>
-                    <div className="w-full border border-emerald-200 rounded-lg p-3 bg-white max-h-48 overflow-y-auto space-y-4 custom-scrollbar">
+                    <div className="w-full border border-emerald-200 rounded-lg p-3 bg-surface max-h-48 overflow-y-auto space-y-4 custom-scrollbar">
                       {classes.map(cls => (
                         <div key={cls.id}>
-                          <div className="text-2xs font-bold text-gray-500 uppercase tracking-wider mb-2">Class {cls.name}</div>
+                          <div className="text-2xs font-bold text-ink-muted uppercase tracking-wider mb-2">Class {cls.name}</div>
                           <div className="flex flex-wrap gap-2">
                             {cls.sections?.map(sec => (
-                              <label key={sec.id} className={`cursor-pointer flex items-center px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors select-none ${formData.teacherSectionIds.includes(sec.id) ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-sm' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'}`}>
+                              <label key={sec.id} className={`cursor-pointer flex items-center px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors select-none ${formData.teacherSectionIds.includes(sec.id) ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-surface' : 'bg-surface-subtle border-hairline text-ink-secondary hover:bg-surface-muted'}`}>
                                 <input
                                   type="checkbox"
                                   className="hidden"
@@ -482,7 +518,7 @@ export default function UserManagement() {
                           </div>
                         </div>
                       ))}
-                      {classes.length === 0 && <div className="text-xs text-gray-400 italic">No classes available</div>}
+                      {classes.length === 0 && <div className="text-xs text-ink-muted italic">No classes available</div>}
                     </div>
                   </div>
                 </div>
@@ -492,7 +528,7 @@ export default function UserManagement() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-xl border border-blue-100">
                   <div>
                     <label className="block text-sm font-medium text-blue-800 mb-1">Class</label>
-                    <select required={formData.role === 'STUDENT'} value={formData.classId} onChange={e => setFormData({...formData, classId: e.target.value, sectionId: ''})} className="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                    <select required={formData.role === 'STUDENT'} value={formData.classId} onChange={e => setFormData({...formData, classId: e.target.value, sectionId: ''})} className="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-surface">
                       <option value="">Select Class...</option>
                       {classes.map(c => (
                         <option key={c.id} value={c.id}>{c.name}</option>
@@ -501,7 +537,7 @@ export default function UserManagement() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-blue-800 mb-1">Section</label>
-                    <select required={formData.role === 'STUDENT'} value={formData.sectionId} onChange={e => setFormData({...formData, sectionId: e.target.value})} className="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white" disabled={!formData.classId}>
+                    <select required={formData.role === 'STUDENT'} value={formData.sectionId} onChange={e => setFormData({...formData, sectionId: e.target.value})} className="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-surface" disabled={!formData.classId}>
                       <option value="">Select Section...</option>
                       {formData.classId && classes.find(c => c.id === formData.classId)?.sections?.map(s => (
                         <option key={s.id} value={s.id}>{s.name}</option>
@@ -511,11 +547,9 @@ export default function UserManagement() {
                 </div>
               )}
               
-              <div className="pt-4 flex justify-end space-x-3 border-t border-gray-100 mt-6">
-                <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-70 flex items-center">
-                  {isSubmitting ? <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span> : 'Create User'}
-                </button>
+              <div className="pt-4 flex justify-end space-x-3 border-t border-hairline mt-6">
+                <Button variant="secondary" onClick={() => setShowAddModal(false)}>Cancel</Button>
+                <Button type="submit" disabled={isSubmitting} loading={isSubmitting}>Create User</Button>
               </div>
             </form>
           </div>

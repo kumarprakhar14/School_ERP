@@ -74,7 +74,7 @@ export default function EntityCombobox({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1.5 bg-surface rounded-xl shadow-popover overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-popover w-full mt-1.5 bg-surface rounded-xl shadow-popover overflow-hidden animate-in fade-in zoom-in-95 duration-100">
           <div className="p-2 border-b border-hairline flex items-center bg-surface-subtle">
             <Search className="w-4 h-4 text-ink-muted ml-2 shrink-0" />
             <input 
@@ -94,7 +94,9 @@ export default function EntityCombobox({
           <div className="max-h-64 overflow-y-auto custom-scrollbar p-1.5">
             {filteredOptions.length === 0 ? (
               <div className="p-6 text-center text-sm text-ink-muted">
-                <p>No results found for "{query}"</p>
+                {query.trim()
+                  ? <p>No results found for "{query}"</p>
+                  : <p>No options available yet.</p>}
               </div>
             ) : (
               filteredOptions.map(option => {

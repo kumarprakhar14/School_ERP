@@ -177,6 +177,17 @@ export default function AcademicCalendar() {
       timeZone: 'UTC',
     });
 
+  // Human-readable label for the active month filter (e.g. "March 2026")
+  const filterMonthLabel = (() => {
+    if (!filterMonth) return '';
+    const [year, month] = filterMonth.split('-');
+    return new Date(Date.UTC(Number(year), Number(month) - 1, 1)).toLocaleDateString('en-GB', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  })();
+
   const columns = [
     { 
       header: 'Start Date', 
@@ -253,7 +264,16 @@ export default function AcademicCalendar() {
           columns={columns}
           data={showAllOverrides ? overrides : overrides.slice(0, OVERRIDE_FOLD_COUNT)}
           loading={loading}
-          emptyMessage="No calendar overrides found."
+          emptyVariant={filterMonth ? 'no-results' : 'default'}
+          emptyTitle={filterMonth ? `No overrides in ${filterMonthLabel}` : 'No calendar overrides'}
+          emptyMessage={filterMonth
+            ? 'Try a different month or clear the filter.'
+            : 'Add day-type overrides for holidays, exams, and special events.'}
+          emptyAction={filterMonth ? (
+            <Button variant="secondary" size="sm" onClick={() => setFilterMonth('')}>
+              Clear filter
+            </Button>
+          ) : undefined}
           keyExtractor={(row) => row.id}
           renderMobileCard={(row) => (
             <div className="bg-surface p-4 rounded-2xl border border-hairline space-y-3">

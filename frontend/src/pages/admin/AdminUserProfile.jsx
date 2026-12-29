@@ -7,6 +7,8 @@ import { User, Phone, Mail, Edit2, Camera, Save, School, Shield, Briefcase, Book
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function AdminUserProfile() {
   const { id } = useParams();
@@ -46,6 +48,7 @@ export default function AdminUserProfile() {
       setClasses(res.data);
     } catch (error) {
       console.error('Failed to fetch classes', error);
+      toast.error(error.response?.data?.message || 'Failed to load classes');
     }
   };
 
@@ -199,21 +202,17 @@ export default function AdminUserProfile() {
   };
 
   if (loading || !user) {
-    return (
-      <div className="flex justify-center p-12">
-        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <PanelSpinner label="Loading profile" />;
   }
 
   const renderEditableField = (field, label, value, type = 'text', icon = null) => {
     const isEditing = editingField === field;
     
     return (
-      <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
-        {icon && <div className="mr-3 text-gray-400">{icon}</div>}
+      <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline group transition-all hover:bg-surface-muted">
+        {icon && <div className="mr-3 text-ink-subtle">{icon}</div>}
         <div className="flex-1">
-          <p className="text-xs text-gray-500 mb-1">{label}</p>
+          <p className="text-xs text-ink-muted mb-1">{label}</p>
           {isEditing ? (
             <div className="flex items-center">
               {type === 'select' && field === 'role' ? (
@@ -223,7 +222,7 @@ export default function AdminUserProfile() {
                   onChange={e => setFormData({...formData, [field]: e.target.value})}
                   onBlur={handleInlineEditSubmit}
                   onKeyDown={handleKeyDown}
-                  className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="STUDENT">Student</option>
                   <option value="TEACHER">Teacher</option>
@@ -238,7 +237,7 @@ export default function AdminUserProfile() {
                   onChange={e => setFormData({...formData, [field]: e.target.value})}
                   onBlur={handleInlineEditSubmit}
                   onKeyDown={handleKeyDown}
-                  className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
                   {...(field === 'email'
                     ? { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$' }
                     : field === 'phoneNo'
@@ -272,17 +271,17 @@ export default function AdminUserProfile() {
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300">
-      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
+      <div className="bg-surface rounded-3xl shadow-card border border-hairline overflow-hidden">
         {/* Header Banner */}
-        <div className="h-32 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+        <div className="h-32 bg-gradient-to-r from-blue-500 to-blue-600"></div>
         
         <div className="px-8 pb-8 relative">
           {/* Profile Picture */}
           <div className="absolute -top-16 left-8">
             <div className="relative group">
-              <div className="w-32 h-32 bg-white rounded-full p-2 shadow-lg">
+              <div className="w-32 h-32 bg-surface rounded-full p-2 shadow-lg">
                 <div 
-                  className={`w-full h-full bg-gradient-to-tr from-blue-100 to-indigo-100 rounded-full flex items-center justify-center text-blue-600 overflow-hidden ${previewPicUrl ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
+                  className={`w-full h-full bg-gradient-to-tr from-blue-100 to-blue-100 rounded-full flex items-center justify-center text-blue-600 overflow-hidden ${previewPicUrl ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
                   onClick={() => previewPicUrl && setShowImageModal(true)}
                 >
                   {previewPicUrl ? (
@@ -326,11 +325,11 @@ export default function AdminUserProfile() {
                 onChange={e => setFormData({...formData, name: e.target.value})}
                 onBlur={handleInlineEditSubmit}
                 onKeyDown={handleKeyDown}
-                className="text-2xl sm:text-3xl font-bold text-gray-900 bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 w-full mb-1"
+                className="text-2xl sm:text-3xl font-bold text-ink bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 w-full mb-1"
               />
             ) : (
               <div className="flex items-center group flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mr-3">{formData.name}</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-ink mr-3">{formData.name}</h1>
                 {user.role === 'ADMIN' && user.isPrimary && (
                   <span className="mr-3 inline-flex items-center px-2.5 py-1 bg-yellow-100 text-yellow-800 rounded-lg text-xs font-bold">
                     <Star className="w-3 h-3 mr-1 fill-current" />
@@ -338,11 +337,11 @@ export default function AdminUserProfile() {
                   </span>
                 )}
                 {user.isArchived ? (
-                  <span className="mr-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wider">Archived</span>
+                  <span className="mr-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-surface-muted text-ink-secondary border border-hairline uppercase tracking-wider">Archived</span>
                 ) : !user.isActive ? (
-                  <span className="mr-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-600 border border-red-100 uppercase tracking-wider">Disabled</span>
+                  <span className="mr-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200 uppercase tracking-wider">Disabled</span>
                 ) : (
-                  <span className="mr-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</span>
+                  <span className="mr-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-green-50 text-green-700 border border-green-200 uppercase tracking-wider">Active</span>
                 )}
                 <button 
                   onClick={() => setEditingField('name')}
@@ -352,7 +351,7 @@ export default function AdminUserProfile() {
                 </button>
               </div>
             )}
-            <p className="text-base sm:text-lg text-gray-500 font-medium capitalize mt-1">
+            <p className="text-base sm:text-lg text-ink-muted font-medium capitalize mt-1">
               {formData.role.replace('_', ' ')}
             </p>
           </div>
@@ -360,32 +359,32 @@ export default function AdminUserProfile() {
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-6">
               <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Account Details</h3>
+                <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wider mb-3">Account Details</h3>
                 <div className="space-y-3">
-                  <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                    <User className="w-5 h-5 mr-3 text-gray-400" />
+                  <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline">
+                    <User className="w-5 h-5 mr-3 text-ink-subtle" />
                     <div>
-                      <p className="text-xs text-gray-500">ERP ID (Read-only)</p>
-                      <p className="font-medium text-gray-500">{user.erpId}</p>
+                      <p className="text-xs text-ink-muted">ERP ID (Read-only)</p>
+                      <p className="font-medium text-ink-muted">{user.erpId}</p>
                     </div>
                   </div>
 
                   {user.school && (
-                    <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                      <School className="w-5 h-5 mr-3 text-gray-400" />
+                    <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline">
+                      <School className="w-5 h-5 mr-3 text-ink-subtle" />
                       <div>
-                        <p className="text-xs text-gray-500">School & Code (Read-only)</p>
-                        <p className="font-medium text-gray-500">{user.school.name} ({user.school.code})</p>
+                        <p className="text-xs text-ink-muted">School & Code (Read-only)</p>
+                        <p className="font-medium text-ink-muted">{user.school.name} ({user.school.code})</p>
                       </div>
                     </div>
                   )}
 
                   {isSelf ? (
-                    <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                      <Shield className="w-5 h-5 mr-3 text-gray-400" />
+                    <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline">
+                      <Shield className="w-5 h-5 mr-3 text-ink-subtle" />
                       <div>
-                        <p className="text-xs text-gray-500">Role (Cannot edit own role)</p>
-                        <p className="font-medium text-gray-500">{formData.role}</p>
+                        <p className="text-xs text-ink-muted">Role (Cannot edit own role)</p>
+                        <p className="font-medium text-ink-muted">{formData.role}</p>
                       </div>
                     </div>
                   ) : (
@@ -397,7 +396,7 @@ export default function AdminUserProfile() {
 
             <div className="space-y-6">
               <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Contact & Profile</h3>
+                <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wider mb-3">Contact & Profile</h3>
                 <div className="space-y-3">
                   {renderEditableField('email', 'Email', formData.email, 'email', <Mail className="w-5 h-5" />)}
                   {renderEditableField('phoneNo', 'Phone No.', formData.phoneNo, 'text', <Phone className="w-5 h-5" />)}
@@ -407,11 +406,11 @@ export default function AdminUserProfile() {
                       {renderEditableField('designation', 'Designation', formData.designation, 'text', <Briefcase className="w-5 h-5" />)}
                       
                       {/* Special handling for assigned sections inline edit */}
-                      <div className="flex items-start text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
-                        <Layers className="w-5 h-5 mr-3 text-gray-400 mt-1" />
+                      <div className="flex items-start text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline group transition-all hover:bg-surface-muted">
+                        <Layers className="w-5 h-5 mr-3 text-ink-subtle mt-1" />
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
-                            <p className="text-xs text-gray-500 mb-1">Assigned Sections</p>
+                            <p className="text-xs text-ink-muted mb-1">Assigned Sections</p>
                             <button 
                               onClick={() => setEditingField(editingField === 'sections' ? null : 'sections')}
                               className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all"
@@ -421,13 +420,13 @@ export default function AdminUserProfile() {
                           </div>
                           
                           {editingField === 'sections' ? (
-                            <div className="w-full border border-blue-300 rounded-lg p-3 bg-white max-h-48 overflow-y-auto space-y-4 mt-2 custom-scrollbar">
+                            <div className="w-full border border-blue-300 rounded-lg p-3 bg-surface max-h-48 overflow-y-auto space-y-4 mt-2 custom-scrollbar">
                               {classes.map(cls => (
                                 <div key={cls.id}>
-                                  <div className="text-2xs font-bold text-gray-500 uppercase tracking-wider mb-2">Class {cls.name}</div>
+                                  <div className="text-2xs font-bold text-ink-muted uppercase tracking-wider mb-2">Class {cls.name}</div>
                                   <div className="flex flex-wrap gap-2">
                                     {cls.sections?.map(sec => (
-                                      <label key={sec.id} className={`cursor-pointer flex items-center px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors select-none ${formData.teacherSectionIds?.includes(sec.id) ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'}`}>
+                                      <label key={sec.id} className={`cursor-pointer flex items-center px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors select-none ${formData.teacherSectionIds?.includes(sec.id) ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-surface' : 'bg-surface-subtle border-hairline text-ink-secondary hover:bg-surface-muted'}`}>
                                         <input
                                           type="checkbox"
                                           className="hidden"
@@ -447,7 +446,7 @@ export default function AdminUserProfile() {
                                   </div>
                                 </div>
                               ))}
-                              {classes.length === 0 && <div className="text-xs text-gray-400 italic">No classes available</div>}
+                              {classes.length === 0 && <div className="text-xs text-ink-subtle italic">No classes available</div>}
                             </div>
                           ) : (
                             <div className="font-medium mt-1">
@@ -460,7 +459,7 @@ export default function AdminUserProfile() {
                                       const s = c.sections?.find(sec => sec.id === id);
                                       if (s) secName = `${c.name}-${s.name}`;
                                     });
-                                    return <span key={id} className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs">{secName || id}</span>;
+                                    return <span key={id} className="bg-surface-muted text-ink-secondary px-2 py-0.5 rounded text-xs">{secName || id}</span>;
                                   })}
                                 </div>
                               ) : 'None'}
@@ -472,11 +471,11 @@ export default function AdminUserProfile() {
                   )}
 
                   {formData.role === 'STUDENT' && (
-                    <div className="flex items-start text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
-                      <BookOpen className="w-5 h-5 mr-3 text-gray-400 mt-1" />
+                    <div className="flex items-start text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline group transition-all hover:bg-surface-muted">
+                      <BookOpen className="w-5 h-5 mr-3 text-ink-subtle mt-1" />
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
-                          <p className="text-xs text-gray-500 mb-1">Class & Section</p>
+                          <p className="text-xs text-ink-muted mb-1">Class & Section</p>
                           <button 
                             onClick={() => setEditingField(editingField === 'studentClass' ? null : 'studentClass')}
                             className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all"
@@ -526,38 +525,32 @@ export default function AdminUserProfile() {
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-gray-100 gap-4">
+          <div className="mt-12 flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-hairline gap-4">
             <div className="flex space-x-3">
               {!user.isPrimary && (
                 <>
                   {user.isArchived ? (
-                    <button 
-                      onClick={() => handleLifecycleAction('restore')}
-                      className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors font-medium border border-gray-200 text-sm"
-                    >
+                    <Button variant="secondary" onClick={() => handleLifecycleAction('restore')}>
                       Restore User
-                    </button>
+                    </Button>
                   ) : (
-                    <button 
-                      onClick={() => handleLifecycleAction('archive')}
-                      className="px-4 py-2 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium border border-gray-300 text-sm"
-                    >
+                    <Button variant="secondary" onClick={() => handleLifecycleAction('archive')}>
                       Archive User
-                    </button>
+                    </Button>
                   )}
 
                   {!user.isArchived && (
                     user.isActive ? (
                       <button 
                         onClick={() => handleLifecycleAction('disable')}
-                        className="px-4 py-2 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors font-medium border border-red-200 text-sm"
+                        className="px-4 py-2 bg-red-50 text-red-700 rounded-xl hover:bg-red-100 transition-colors font-medium border border-red-200 text-sm"
                       >
                         Disable User
                       </button>
                     ) : (
                       <button 
                         onClick={() => handleLifecycleAction('enable')}
-                        className="px-4 py-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-colors font-medium border border-green-200 text-sm"
+                        className="px-4 py-2 bg-green-50 text-green-700 rounded-xl hover:bg-green-100 transition-colors font-medium border border-green-200 text-sm"
                       >
                         Enable User
                       </button>
@@ -567,18 +560,15 @@ export default function AdminUserProfile() {
               )}
             </div>
 
-            <button 
+            <Button
               onClick={handleUpdate}
               disabled={isSubmitting}
-              className="flex items-center px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-70"
+              loading={isSubmitting}
+              size="lg"
+              className="shadow-md hover:shadow-lg"
             >
-              {isSubmitting ? (
-                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span>
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              Update Profile
-            </button>
+              {!isSubmitting && <Save className="w-4 h-4" />} Update Profile
+            </Button>
           </div>
 
           <div className="mt-8 pt-6 border-t border-hairline">
@@ -637,7 +627,7 @@ export default function AdminUserProfile() {
       />
 
       {showImageModal && previewPicUrl && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/50 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
           <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
             <img 
               src={previewPicUrl} 

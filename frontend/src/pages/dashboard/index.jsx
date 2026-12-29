@@ -16,6 +16,7 @@ export default function Dashboard() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [notices, setNotices] = useState([]);
+  const [noticesError, setNoticesError] = useState(false);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [calendarStatus, setCalendarStatus] = useState(null);
@@ -34,11 +35,19 @@ export default function Dashboard() {
   const fetchDashboardData = async () => {
     try {
       const [noticeRes, statsRes, calRes] = await Promise.all([
-        api.get('/notices'),
+        api.get('/notices').catch(() => null),
         api.get('/dashboard/stats').catch(() => ({ data: null })),
         academicCalendarApi.getTodayStatus().catch(() => null)
       ]);
-      setNotices(noticeRes.data || []);
+      // Notices failures degrade on their own: surface an error flag instead of
+      // letting the board silently render as "empty".
+      if (noticeRes) {
+        setNotices(noticeRes.data || []);
+        setNoticesError(false);
+      } else {
+        setNotices([]);
+        setNoticesError(true);
+      }
       if (calRes && calRes.data) {
         setCalendarStatus(calRes.data);
       }
@@ -190,6 +199,8 @@ export default function Dashboard() {
         stats={stats}
         calendarStatus={calendarStatus}
         notices={notices}
+        noticesError={noticesError}
+        onRetryNotices={fetchDashboardData}
         user={user}
         navigate={navigate}
         loading={loading}

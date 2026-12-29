@@ -1,24 +1,30 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
-import { Building2, Calendar, Users } from 'lucide-react';
+import { AlertTriangle, Building2, Calendar, Users, Plus } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
 import { CardGridSkeleton } from '../../components/ui/Skeleton';
 import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
 
 export default function SuperAdminDashboard() {
+  const navigate = useNavigate();
   const SCHOOL_FOLD_COUNT = 6;
   const [schools, setSchools] = useState([]);
   const [isSchoolsExpanded, setIsSchoolsExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const fetchSchools = async () => {
     try {
       const res = await api.get('/schools');
       setSchools(res.data);
+      setError(false);
     } catch (error) {
       console.error('Failed to fetch schools', error);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -37,11 +43,25 @@ export default function SuperAdminDashboard() {
 
       {loading ? (
         <CardGridSkeleton count={6} />
+      ) : error ? (
+        <EmptyState
+          variant="error"
+          icon={AlertTriangle}
+          title="Couldn't load schools"
+          description="This is usually temporary — check your connection and try again."
+          onRetry={fetchSchools}
+        />
       ) : schools.length === 0 ? (
         <EmptyState
+          variant="first-use"
           icon={Building2}
           title="No schools onboarded yet"
-          description="Add a tenant school from the Schools page to start managing subscriptions."
+          description="Add your first tenant school to start managing subscriptions, plans, and access."
+          action={
+            <Button onClick={() => navigate('/super-admin/schools')}>
+              <Plus className="w-4 h-4" /> Add School
+            </Button>
+          }
         />
       ) : (
         <div className="space-y-4">

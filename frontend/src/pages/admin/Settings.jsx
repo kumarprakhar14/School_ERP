@@ -1,16 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../../lib/api';
-import { Save, Upload, Trash2 } from 'lucide-react';
+import { Save, Upload, Trash2, AlertTriangle } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { toast } from 'sonner';
 import { DEFAULT_THEME_COLOR, THEME_COLOR_PRESETS } from '../../styles/pdfTokens';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
-import { DashboardSkeleton } from '../../components/ui/Skeleton';
+import EmptyState from '../../components/ui/EmptyState';
+import { FormSkeleton } from '../../components/ui/Skeleton';
 
 export default function Settings() {
   const [settings, setSettings] = useState({ themeColor: DEFAULT_THEME_COLOR, description: '', logoUrl: '', schoolName: '', merchantName: '', upiId: '' });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
   const logoBlobUrlRef = useRef(null);
@@ -18,6 +20,7 @@ export default function Settings() {
 
   const fetchSettings = async () => {
     try {
+      setLoadError(false);
       const res = await api.get('/schools/settings');
       if (res.data?.settings) {
         setSettings({ ...res.data.settings, schoolName: res.data.name });
@@ -26,6 +29,8 @@ export default function Settings() {
       }
     } catch (error) {
       console.error('Failed to fetch settings', error);
+      setLoadError(true);
+      toast.error(error.response?.data?.message || 'Failed to load school settings.');
     } finally {
       setLoading(false);
     }
@@ -87,7 +92,17 @@ export default function Settings() {
     }
   };
 
-  if (loading) return <DashboardSkeleton />;
+  if (loading) {
+    return (
+      <div className="max-w-3xl mx-auto pb-8">
+        <PageHeader
+          title="School Settings"
+          subtitle="Configure your school's brand color, logo, description, and UPI collection account."
+        />
+        <FormSkeleton />
+      </div>
+    );
+  }
 
   const activeColor = settings.themeColor || DEFAULT_THEME_COLOR;
 
@@ -98,6 +113,15 @@ export default function Settings() {
         subtitle="Configure your school's brand color, logo, description, and UPI collection account."
       />
 
+      {loadError ? (
+        <EmptyState
+          variant="error"
+          icon={AlertTriangle}
+          title="Couldn't load school settings"
+          description="This is usually temporary — check your connection and try again. Saving is disabled until your current settings load, so nothing gets overwritten by accident."
+          onRetry={fetchSettings}
+        />
+      ) : (
       <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
         <form onSubmit={handleSave} className="p-6 sm:p-8 space-y-6">
           <div>
@@ -223,6 +247,7 @@ export default function Settings() {
           </div>
         </form>
       </div>
+      )}
     </div>
   );
 }
