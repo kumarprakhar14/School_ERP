@@ -3,13 +3,14 @@ import api from '../lib/api';
 import { unwrapPaginated } from '../lib/unwrapPaginated';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
-import { BookOpen, Plus, FileText, Calendar } from 'lucide-react';
+import { BookOpen, Plus, FileText, Calendar, AlertTriangle } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import ModalShell from '../components/ui/ModalShell';
 import EmptyState from '../components/ui/EmptyState';
 import FoldToggle from '../components/ui/FoldToggle';
+import Spinner from '../components/ui/Spinner';
 import { CardGridSkeleton } from '../components/ui/Skeleton';
 
 const getSafeHref = (url) => {
@@ -26,6 +27,7 @@ export default function Assignments() {
   const [assignments, setAssignments] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [assignmentsError, setAssignmentsError] = useState(false);
   
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
@@ -44,19 +46,22 @@ export default function Assignments() {
   const [submissionsMap, setSubmissionsMap] = useState({});
   const [expandedSubmissionsLists, setExpandedSubmissionsLists] = useState({});
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [submissionsError, setSubmissionsError] = useState(false);
 
-  const handleToggleSubmissions = async (assignmentId) => {
-    if (expandedAssignmentId === assignmentId) {
+  const handleToggleSubmissions = async (assignmentId, force = false) => {
+    if (expandedAssignmentId === assignmentId && !force) {
       setExpandedAssignmentId(null);
       return;
     }
     setExpandedAssignmentId(assignmentId);
-    if (!submissionsMap[assignmentId]) {
+    setSubmissionsError(false);
+    if (!submissionsMap[assignmentId] || force) {
       setLoadingSubmissions(true);
       try {
         const res = await api.get(`/assignments/${assignmentId}/submissions`);
         setSubmissionsMap(prev => ({ ...prev, [assignmentId]: res.data }));
       } catch {
+        setSubmissionsError(true);
         toast.error('Failed to load submissions');
       } finally {
         setLoadingSubmissions(false);
@@ -69,8 +74,10 @@ export default function Assignments() {
     try {
       const res = await api.get('/assignments');
       setAssignments(unwrapPaginated(res).data || []);
+      setAssignmentsError(false);
     } catch (error) {
       console.error(error);
+      setAssignmentsError(true);
     } finally {
       setLoading(false);
     }
@@ -209,9 +216,18 @@ export default function Assignments() {
                   {expandedAssignmentId === assign.id && (
                     <div className="mt-2 space-y-2">
                       {loadingSubmissions && !submissionsMap[assign.id] ? (
-                        <div className="text-xs text-ink-muted italic py-2 flex items-center justify-center">
-                          <span className="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin mr-2"></span>
-                          Loading submissions...
+                        <div className="py-2 flex items-center justify-center">
+                          <Spinner className="w-4 h-4" label="Loading submissions" />
+                        </div>
+                      ) : submissionsError ? (
+                        <div className="py-2 flex items-center justify-center gap-1.5 text-xs text-ink-muted">
+                          <span>Couldn't load submissions.</span>
+                          <button
+                            onClick={() => handleToggleSubmissions(assign.id, true)}
+                            className="font-semibold text-blue-700 hover:text-blue-800 cursor-pointer bg-transparent border-0"
+                          >
+                            Try again
+                          </button>
                         </div>
                       ) : submissionsMap[assign.id] && submissionsMap[assign.id].length > 0 ? (
                         <div className="space-y-2">
@@ -251,7 +267,7 @@ export default function Assignments() {
                       )}
                     </div>
                   )}
-                  {(!assign._count?.submissions || assign._count.submissions === 0) && (
+                  {(!assign._count?.submissions || assign._count.submissions === 0) && expandedAssignmentId !== assign.id && (
                     <p className="text-xs text-ink-muted italic">No submissions yet.</p>
                   )}
                 </div>
@@ -260,11 +276,21 @@ export default function Assignments() {
           ))}
           {assignments.length === 0 && (
             <div className="col-span-full">
-              <EmptyState
-                icon={BookOpen}
-                title="No assignments found"
-                description="Assignments posted for your classes will appear here."
-              />
+              {assignmentsError ? (
+                <EmptyState
+                  variant="error"
+                  icon={AlertTriangle}
+                  title="Couldn't load assignments"
+                  description="This is usually temporary — check your connection and try again."
+                  onRetry={fetchAssignments}
+                />
+              ) : (
+                <EmptyState
+                  icon={BookOpen}
+                  title="No assignments found"
+                  description="Assignments posted for your classes will appear here."
+                />
+              )}
             </div>
           )}
           </div>

@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { PDFViewer, PDFDownloadLink } from '@react-pdf/renderer';
-import { ArrowLeft, Download, Printer } from 'lucide-react';
+import { ArrowLeft, Download, Printer, FileText } from 'lucide-react';
 import api from '../lib/api';
 import PaymentReceiptDocument from '../components/fees/PaymentReceiptDocument';
+import EmptyState from '../components/ui/EmptyState';
+import Button from '../components/ui/Button';
+import { PageSpinner } from '../components/ui/Spinner';
 
 const PaymentReceiptPage = () => {
   const { paymentId } = useParams();
@@ -26,35 +29,40 @@ const PaymentReceiptPage = () => {
     };
   }, [paymentId]);
 
-  useEffect(() => {
-    const fetchPayment = async () => {
-      try {
-        setLoading(true);
-        const response = await api.get(`/fees/payments/${paymentId}`);
-        setData(response.data.data);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to fetch payment receipt');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchPayment();
+  const fetchPayment = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await api.get(`/fees/payments/${paymentId}`);
+      setData(response.data.data);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to fetch payment receipt');
+    } finally {
+      setLoading(false);
+    }
   }, [paymentId]);
 
+  useEffect(() => {
+    fetchPayment();
+  }, [fetchPayment]);
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <span className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <PageSpinner label="Loading payment receipt" />;
   }
 
   if (error || !data) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-red-600 bg-red-50 p-4 rounded-lg border border-red-100 font-medium">
-          {error || 'Payment receipt not found'}
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <EmptyState
+          variant="error"
+          icon={FileText}
+          title={error ? "Couldn't load payment receipt" : 'Payment receipt not found'}
+          description={error
+            ? 'This is usually temporary — check your connection and try again.'
+            : 'This receipt may have been removed or the link is incorrect.'}
+          onRetry={error ? fetchPayment : undefined}
+          action={<Button onClick={() => navigate(-1)}>Go back</Button>}
+        />
       </div>
     );
   }
@@ -63,24 +71,21 @@ const PaymentReceiptPage = () => {
   const fileName = `Receipt-${data?.receiptNumber || paymentId}.pdf`;
 
   return (
-    <div className="min-h-screen bg-gray-100 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8">
       {/* Toolbar */}
       <div className="max-w-4xl mx-auto mb-6">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-200 gap-4">
-          <button 
-            onClick={() => navigate('/fees')}
-            className="flex items-center justify-center sm:justify-start gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg font-medium transition-colors border border-gray-200 sm:border-transparent"
-          >
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-surface p-4 rounded-xl shadow-card border border-hairline gap-4">
+          <Button variant="secondary" onClick={() => navigate('/fees')}>
             <ArrowLeft className="w-5 h-5" />
             Back
-          </button>
+          </Button>
           
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <PDFDownloadLink document={documentComponent} fileName={fileName}>
               {({ loading: pdfLoading }) => (
                 <span
                   aria-disabled={pdfLoading}
-                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-sm w-full sm:w-auto ${
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-surface w-full sm:w-auto ${
                     pdfLoading ? 'opacity-50 pointer-events-none' : ''
                   }`}
                 >
@@ -94,24 +99,24 @@ const PaymentReceiptPage = () => {
       </div>
 
       {/* PDF Viewer for Desktop */}
-      <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-sm overflow-hidden border border-gray-200 h-chart-shell hidden sm:block">
+      <div className="max-w-4xl mx-auto bg-surface rounded-xl shadow-card overflow-hidden border border-hairline h-96 hidden sm:block">
         <PDFViewer width="100%" height="100%" className="border-none">
           {documentComponent}
         </PDFViewer>
       </div>
 
       {/* Mobile placeholder */}
-      <div className="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200 sm:hidden text-center">
+      <div className="max-w-4xl mx-auto bg-surface p-8 rounded-xl shadow-card border border-hairline sm:hidden text-center">
         <div className="mx-auto w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-4">
           <Printer className="w-8 h-8" />
         </div>
-        <h3 className="text-lg font-bold text-gray-900 mb-2">PDF Document Ready</h3>
-        <p className="text-sm text-gray-500 mb-6">PDF preview is limited on small screens. Please download the document to view it fully.</p>
+        <h3 className="text-lg font-bold text-ink mb-2">PDF Document Ready</h3>
+        <p className="text-sm text-ink-muted mb-6">PDF preview is limited on small screens. Please download the document to view it fully.</p>
         <PDFDownloadLink document={documentComponent} fileName={fileName}>
           {({ loading: pdfLoading }) => (
             <span
               aria-disabled={pdfLoading}
-              className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-sm ${
+              className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors shadow-surface ${
                 pdfLoading ? 'opacity-50 pointer-events-none' : ''
               }`}
             >

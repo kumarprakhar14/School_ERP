@@ -9,14 +9,18 @@ import Badge from '../components/ui/Badge';
 import ModalShell from '../components/ui/ModalShell';
 import EmptyState from '../components/ui/EmptyState';
 import FoldToggle from '../components/ui/FoldToggle';
+import RoleGuideButton from '../components/ui/RoleGuideButton';
 import { CardGridSkeleton } from '../components/ui/Skeleton';
-import { BookOpen, Plus, Users, Trash2 } from 'lucide-react';
+import Spinner from '../components/ui/Spinner';
+import { BookOpen, Plus, Users, Trash2, AlertTriangle } from 'lucide-react';
 
 export default function Academics() {
   const { user } = useAuthStore();
   const [classes, setClasses] = useState([]);
   const [timetable, setTimetable] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [classesError, setClassesError] = useState(false);
+  const [timetableError, setTimetableError] = useState(false);
 
   // Section Expansion State
   const SUBJECT_FOLD_COUNT = 6;
@@ -28,6 +32,7 @@ export default function Academics() {
   const [expandedSection, setExpandedSection] = useState(null);
   const [sectionStudents, setSectionStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [sectionStudentsError, setSectionStudentsError] = useState(false);
   const sectionReqIdRef = useRef(0);
 
   // Modals
@@ -45,8 +50,10 @@ export default function Academics() {
     try {
       const res = await api.get('/timetable');
       setTimetable(res.data);
+      setTimetableError(false);
     } catch (error) {
       console.error('Failed to fetch student timetable', error);
+      setTimetableError(true);
     } finally {
       setLoading(false);
     }
@@ -57,8 +64,10 @@ export default function Academics() {
     try {
       const res = await api.get('/classes');
       setClasses(res.data);
+      setClassesError(false);
     } catch (error) {
       console.error('Failed to fetch classes', error);
+      setClassesError(true);
     } finally {
       setLoading(false);
     }
@@ -72,18 +81,9 @@ export default function Academics() {
     }
   }, [user]);
 
-  const handleSectionClick = async (sectionId) => {
-    setShowAllSectionStudents(false);
-    if (expandedSection === sectionId) {
-      sectionReqIdRef.current += 1;
-      setExpandedSection(null);
-      setSectionStudents([]);
-      setLoadingStudents(false);
-      return;
-    }
-    const reqId = ++sectionReqIdRef.current;
-    setExpandedSection(sectionId);
+  const loadSectionStudents = async (sectionId, reqId) => {
     setSectionStudents([]);
+    setSectionStudentsError(false);
     setLoadingStudents(true);
     try {
       const res = await api.get(`/classes/sections/${sectionId}/students`);
@@ -93,12 +93,34 @@ export default function Academics() {
       if (reqId !== sectionReqIdRef.current) return;
       console.error('Failed to fetch students', error);
       setSectionStudents([]);
+      setSectionStudentsError(true);
       toast.error('Failed to load students');
     } finally {
       if (reqId === sectionReqIdRef.current) {
         setLoadingStudents(false);
       }
     }
+  };
+
+  const handleSectionClick = async (sectionId) => {
+    setShowAllSectionStudents(false);
+    if (expandedSection === sectionId) {
+      sectionReqIdRef.current += 1;
+      setExpandedSection(null);
+      setSectionStudents([]);
+      setSectionStudentsError(false);
+      setLoadingStudents(false);
+      return;
+    }
+    const reqId = ++sectionReqIdRef.current;
+    setExpandedSection(sectionId);
+    await loadSectionStudents(sectionId, reqId);
+  };
+
+  const handleRetrySectionStudents = () => {
+    if (!expandedSection) return;
+    const reqId = ++sectionReqIdRef.current;
+    loadSectionStudents(expandedSection, reqId);
   };
 
   const handleCreateClass = async (e) => {
@@ -220,11 +242,21 @@ export default function Academics() {
         <CardGridSkeleton count={6} />
       ) : user?.role === 'STUDENT' ? (
         timetable.length === 0 ? (
-          <EmptyState
-            icon={BookOpen}
-            title="No subjects assigned yet"
-            description="Your enrolled subjects and teachers will appear here once your timetable is published."
-          />
+          timetableError ? (
+            <EmptyState
+              variant="error"
+              icon={AlertTriangle}
+              title="Couldn't load subjects"
+              description="This is usually temporary — check your connection and try again."
+              onRetry={fetchStudentData}
+            />
+          ) : (
+            <EmptyState
+              icon={BookOpen}
+              title="No subjects assigned yet"
+              description="Your enrolled subjects and teachers will appear here once your timetable is published."
+            />
+          )
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -312,7 +344,17 @@ export default function Academics() {
                         <div className="bg-surface-subtle p-3 border-t border-hairline">
                           {loadingStudents ? (
                             <div className="flex justify-center py-4">
-                              <span className="w-5 h-5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
+                              <Spinner className="w-5 h-5" label="Loading students" />
+                            </div>
+                          ) : sectionStudentsError ? (
+                            <div className="flex items-center justify-center gap-1.5 py-2 text-xs text-ink-muted">
+                              <span>Couldn't load students.</span>
+                              <button
+                                onClick={handleRetrySectionStudents}
+                                className="font-semibold text-blue-700 hover:text-blue-800 cursor-pointer bg-transparent border-0"
+                              >
+                                Try again
+                              </button>
                             </div>
                           ) : sectionStudents.length === 0 ? (
                             <p className="text-xs text-ink-muted italic text-center py-2">No students in this section.</p>
@@ -360,16 +402,27 @@ export default function Academics() {
           ))}
           {visibleClassesPool.length === 0 && (
             <div className="col-span-full">
-              <EmptyState
-                icon={BookOpen}
-                title="No classes found"
-                description={user?.role === 'ADMIN' ? 'Add your first class to start organizing sections and timetables.' : 'No classes are available yet.'}
-                action={user?.role === 'ADMIN' && (
-                  <Button onClick={() => { setClassName(''); setShowClassModal(true); }}>
-                    <Plus className="w-4 h-4" /> Add Class
-                  </Button>
-                )}
-              />
+              {classesError ? (
+                <EmptyState
+                  variant="error"
+                  icon={AlertTriangle}
+                  title="Couldn't load classes"
+                  description="This is usually temporary — check your connection and try again."
+                  onRetry={fetchClasses}
+                />
+              ) : (
+                <EmptyState
+                  icon={BookOpen}
+                  title="No classes found"
+                  description={user?.role === 'ADMIN' ? 'Add your first class to start organizing sections and timetables.' : 'No classes are available yet.'}
+                  action={user?.role === 'ADMIN' && (
+                    <Button onClick={() => { setClassName(''); setShowClassModal(true); }}>
+                      <Plus className="w-4 h-4" /> Add Class
+                    </Button>
+                  )}
+                  secondaryAction={<RoleGuideButton />}
+                />
+              )}
             </div>
           )}
             </div>

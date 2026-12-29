@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bell, Search, User, LogOut, ChevronDown, Settings as SettingsIcon, Menu } from 'lucide-react';
+import { Bell, Search, User, LogOut, ChevronDown, Settings as SettingsIcon, Menu, AlertTriangle } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 import { useNavigate, Link } from 'react-router-dom';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import Spinner from '../ui/Spinner';
 import useDebounce from '../../hooks/useDebounce';
 import api from '../../lib/api';
 import { resolveNotificationRoute } from '../../lib/resolveNotificationRoute';
@@ -57,6 +58,8 @@ export default function Navbar({ toggleSidebar }) {
   // Notification state
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState(false);
   const [pushPermission, setPushPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   );
@@ -66,6 +69,8 @@ export default function Navbar({ toggleSidebar }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [searchResults, setSearchResults] = useState(null);
+  const [searchError, setSearchError] = useState(false);
+  const [searchNonce, setSearchNonce] = useState(0); // bump to re-run the search effect (retry)
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [flatResults, setFlatResults] = useState([]); // Flattened array for keyboard nav
@@ -79,12 +84,17 @@ export default function Navbar({ toggleSidebar }) {
   const abortControllerRef = useRef(null);
 
   const fetchNotifications = async () => {
+    setNotificationsLoading(true);
     try {
       const res = await api.get('/notifications?limit=5');
       setNotifications(Array.isArray(res.data?.notifications) ? res.data.notifications : []);
       setUnreadCount(res.data?.unreadCount ?? 0);
+      setNotificationsError(false);
     } catch (err) {
       console.error('Failed to fetch notifications', err);
+      setNotificationsError(true);
+    } finally {
+      setNotificationsLoading(false);
     }
   };
 
@@ -148,6 +158,7 @@ export default function Navbar({ toggleSidebar }) {
     if (debouncedQuery.length < 3) {
       setSearchResults(null);
       setFlatResults([]);
+      setSearchError(false);
       setIsSearching(false);
       return;
     }
@@ -161,6 +172,7 @@ export default function Navbar({ toggleSidebar }) {
 
       setIsSearching(true);
       setShowSearchResults(true);
+      setSearchError(false);
 
       try {
         const response = await api.get(`/search?q=${encodeURIComponent(debouncedQuery)}`, {
@@ -186,6 +198,7 @@ export default function Navbar({ toggleSidebar }) {
           console.error('Search error:', error);
           setSearchResults({});
           setFlatResults([]);
+          setSearchError(true);
         }
       } finally {
         if (abortControllerRef.current === controller && !controller.signal.aborted) {
@@ -200,7 +213,7 @@ export default function Navbar({ toggleSidebar }) {
         abortControllerRef.current.abort();
       }
     };
-  }, [debouncedQuery]);
+  }, [debouncedQuery, searchNonce]);
 
   const handleKeyDown = (e) => {
     if (!showSearchResults || flatResults.length === 0) return;
@@ -273,6 +286,17 @@ export default function Navbar({ toggleSidebar }) {
             <div className="absolute mt-2 w-full max-w-2xl bg-surface rounded-2xl shadow-popover z-50 overflow-hidden flex flex-col max-h-dropdown">
               {isSearching && !searchResults ? (
                 <div className="p-4 text-center text-sm text-ink-muted">Searching...</div>
+              ) : searchError ? (
+                <div className="p-4 text-center" role="alert">
+                  <p className="text-sm text-ink-muted">Search failed — check your connection and try again.</p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchNonce((n) => n + 1)}
+                    className="mt-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : flatResults.length === 0 ? (
                 <div className="p-4 text-center text-sm text-ink-muted">No results found for "{searchQuery}"</div>
               ) : (
@@ -386,7 +410,25 @@ export default function Navbar({ toggleSidebar }) {
                   </div>
                 )}
 
-                {notifications.length === 0 ? (
+                {notificationsLoading ? (
+                  <div className="p-6 text-center flex flex-col items-center gap-2.5" aria-busy="true">
+                    <Spinner className="w-5 h-5 text-blue-600" label="Loading notifications" />
+                    <p className="text-sm text-ink-muted">Loading notifications...</p>
+                  </div>
+                ) : notificationsError ? (
+                  <div className="p-6 text-center flex flex-col items-center" role="alert">
+                    <AlertTriangle className="h-7 w-7 text-red-600 mb-2" />
+                    <p className="text-sm font-semibold text-ink">Couldn't load notifications</p>
+                    <p className="text-xs text-ink-muted mt-1">This is usually temporary — check your connection.</p>
+                    <button
+                      type="button"
+                      onClick={fetchNotifications}
+                      className="mt-3 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : notifications.length === 0 ? (
                   <div className="p-6 text-center text-sm text-ink-muted flex flex-col items-center">
                     <Bell className="h-7 w-7 text-ink-subtle mb-2" />
                     <p>No notifications yet.</p>

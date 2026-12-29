@@ -183,13 +183,13 @@ export default function BulkImport() {
 
           {/* Results Area */}
           {result && (
-            <div className={`p-6 sm:p-8 border-t ${result.success ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50/70 border-red-200'}`}>
+            <div className={`p-6 sm:p-8 border-t ${result.success ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
               <div className="flex items-start">
                 <div className={`mt-0.5 mr-4 p-2 rounded-xl border ${result.success ? 'bg-emerald-100 border-emerald-200 text-emerald-700' : 'bg-red-100 border-red-200 text-red-700'}`}>
                   {result.success ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
                 </div>
                 <div className="flex-1">
-                  <h3 className={`font-heading text-base font-bold mb-1 ${result.success ? 'text-emerald-900' : 'text-red-900'}`}>
+                  <h3 className={`font-heading text-base font-bold mb-1 ${result.success ? 'text-emerald-800' : 'text-red-800'}`}>
                     {result.success ? 'Import Successful' : 'Import Failed: Validation Errors Found'}
                   </h3>
                   
@@ -201,11 +201,11 @@ export default function BulkImport() {
                       <div className="flex flex-wrap gap-4 tabular-nums">
                         <div className="bg-surface px-4 py-3 rounded-xl border border-emerald-200">
                           <p className="text-2xs text-emerald-700 font-bold uppercase tracking-wider mb-1">Records Imported</p>
-                          <p className="font-heading text-2xl font-bold text-emerald-900">{result.count}</p>
+                          <p className="font-heading text-2xl font-bold text-emerald-800">{result.count}</p>
                         </div>
                         <div className="bg-surface px-4 py-3 rounded-xl border border-emerald-200">
                           <p className="text-2xs text-emerald-700 font-bold uppercase tracking-wider mb-1">Time Taken</p>
-                          <p className="font-heading text-2xl font-bold text-emerald-900">{result.duration}s</p>
+                          <p className="font-heading text-2xl font-bold text-emerald-800">{result.duration}s</p>
                         </div>
                       </div>
                     </div>

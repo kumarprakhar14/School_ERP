@@ -6,18 +6,25 @@ import { unwrapPaginated } from '../../lib/unwrapPaginated';
 import useAuthStore from '../../store/authStore';
 import { 
   DollarSign, AlertCircle, TrendingUp, CreditCard, Clock, 
-  CheckCircle, ChevronRight, FileText, Bell, Activity
+  CheckCircle, ChevronRight, FileText, Bell, Activity, AlertTriangle, ListTodo
 } from 'lucide-react';
+import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
-import Button from '../../components/ui/Button';
+import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
+import RoleGuideButton from '../../components/ui/RoleGuideButton';
+import OnboardingChecklist from '../../components/dashboard/OnboardingChecklist';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 import academicCalendarApi from '../../services/api/academicCalendar';
 
 function CollectionTrendChart({ data }) {
-  if (!data || data.length === 0) return null;
+  if (!data || data.length === 0) {
+    // Quiet placeholder instead of a blank slot — absence of collections is
+    // data, not a rendering gap.
+    return <p className="text-2xs font-medium text-ink-subtle text-center w-full">No data</p>;
+  }
   const max = Math.max(...data.map(d => d.amount));
   
   return (
@@ -103,7 +110,9 @@ export default function AccountsDashboard() {
       );
     } catch (error) {
       console.error('Failed to load more accounts activity:', error);
-      setActivitiesHasMore(false);
+      // Keep `activitiesHasMore` as-is so the next scroll retries instead of
+      // silently truncating the feed on a transient failure.
+      toast.error('Couldn\'t load more activity. Scroll again to retry.');
     } finally {
       setActivitiesLoading(false);
     }
@@ -115,12 +124,20 @@ export default function AccountsDashboard() {
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-empty-sm bg-surface rounded-2xl border border-hairline p-8 text-center">
-        <p className="text-ink font-semibold mb-3">Failed to load accounts dashboard.</p>
-        <Button onClick={fetchDashboardStats}>Retry</Button>
-      </div>
+      <EmptyState
+        variant="error"
+        icon={AlertTriangle}
+        title="Couldn't load your accounts dashboard"
+        description="This is usually temporary — check your connection and try again."
+        onRetry={fetchDashboardStats}
+        className="min-h-empty-sm"
+      />
     );
   }
+
+  // First-use signal: nothing has been invoiced or collected yet, so the KPI grid
+  // would only show zeros — guide the accounts officer instead.
+  const isNewFeesSetup = (data.kpis?.totalCollected ?? 0) === 0 && (data.pendingInvoices?.length ?? 0) === 0;
 
   // Formatting helpers
   const formatMoney = (cents) => `₹${(cents / 100).toLocaleString('en-IN')}`;
@@ -137,7 +154,7 @@ export default function AccountsDashboard() {
       case 'Needs Attention': return 'bg-amber-100 text-amber-700 border-amber-200';
       case 'Critical': return 'bg-red-100 text-red-700 border-red-200';
       case 'Active': return 'bg-blue-100 text-blue-700 border-blue-200';
-      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+      default: return 'bg-surface-muted text-ink-secondary border-hairline';
     }
   };
 
@@ -180,6 +197,44 @@ export default function AccountsDashboard() {
           <div className="text-sm font-semibold text-ink">{today}</div>
         </div>
       </div>
+
+      {/* First-use onboarding: fee billing has not started at this school yet */}
+      {isNewFeesSetup && (
+        <>
+          <OnboardingChecklist
+            icon={ListTodo}
+            title="Fees Setup Checklist"
+            subtitle="Fee billing hasn't started at your school yet. Here's how to get collections running."
+            steps={[
+              {
+                title: 'Students and classes are in place',
+                desc: 'Your admin registers students and builds classes — fee invoicing needs them first.',
+              },
+              {
+                title: 'Create or import fee invoices',
+                desc: 'Generate invoices per student, or bulk-upload a fee sheet from the Fees workspace.',
+                actionLabel: 'Open Fees',
+                path: '/fees',
+              },
+              {
+                title: 'Record payments and verify UPI proofs',
+                desc: 'Log manual payments and approve UPI submissions from students.',
+                actionLabel: 'Open Fees',
+                path: '/fees',
+              },
+              {
+                title: 'Run your first collection report',
+                desc: 'Track collection rate, outstanding amounts, and defaulters over any period.',
+                actionLabel: 'Open Reports',
+                path: '/reports',
+              },
+            ]}
+          />
+          <div className="flex justify-center">
+            <RoleGuideButton label="Open the Accounts Guide" />
+          </div>
+        </>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">

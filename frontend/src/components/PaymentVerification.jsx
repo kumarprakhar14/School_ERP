@@ -4,11 +4,13 @@ import api from '../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from './ui/ResponsiveTable';
 import ConfirmDialog from './ui/ConfirmDialog';
+import Button from './ui/Button';
 import { TableSkeleton } from './ui/Skeleton';
 
 export default function PaymentVerification() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -26,8 +28,10 @@ export default function PaymentVerification() {
         setPayments(prev => [...prev, ...(data || [])]);
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
+      setError(false);
     } catch (error) {
       console.error(error);
+      setError(true);
       toast.error('Failed to load pending payments');
     } finally {
       setLoading(false);
@@ -60,6 +64,14 @@ export default function PaymentVerification() {
     );
   });
 
+  const hasSearch = Boolean(search.trim());
+
+  const clearSearch = () => {
+    setSearch('');
+    if (page === 1) fetchPendingPayments(1);
+    else setPage(1);
+  };
+
   if (loading && page === 1) {
     return <TableSkeleton rows={5} columns={6} />;
   }
@@ -78,7 +90,7 @@ export default function PaymentVerification() {
           />
         </div>
         <div className="text-xs font-semibold text-ink-muted tabular-nums">
-          {payments.length} pending
+          {hasSearch ? `${filteredPayments.length} of ${payments.length} pending` : `${payments.length} pending`}
         </div>
       </div>
 
@@ -87,8 +99,19 @@ export default function PaymentVerification() {
         hasMore={hasMore}
         onLoadMore={() => setPage(p => p + 1)}
         keyExtractor={(payment) => payment.id}
-        emptyMessage="No pending payments found."
+        emptyVariant={hasSearch ? 'no-results' : 'cleared'}
+        emptyTitle={hasSearch ? `No pending payments match "${search.trim()}"` : "You're all caught up"}
+        emptyMessage={hasSearch
+          ? 'Search only covers payments loaded so far — scroll to load more, or clear the search.'
+          : 'No UPI payments are awaiting verification right now.'}
         emptyIcon={FileText}
+        emptyAction={hasSearch ? (
+          <Button variant="secondary" size="sm" onClick={clearSearch}>
+            Clear search
+          </Button>
+        ) : undefined}
+        error={error}
+        onRetry={() => fetchPendingPayments(page)}
         columns={[
           {
             header: 'Student & Invoice',
