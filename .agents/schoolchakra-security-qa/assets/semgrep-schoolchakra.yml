@@ -1,0 +1,292 @@
+# SchoolChakra Security & QA — Semgrep rule templates
+#
+# These rules encode SchoolChakra-specific conventions and baseline risk patterns.
+# Semgrep `severity` here is Semgrep triage severity (ERROR = high signal, WARNING = review,
+# INFO = advisory), NOT the final report severity from references/reporting-and-registry-templates.md.
+#
+# Usage (after review, from repository root):
+#   semgrep --config /path/to/semgrep-schoolchakra.yml backend/src frontend/src mobile packages/shared/src
+#   semgrep --config /path/to/semgrep-schoolchakra.yml --json --output semgrep.json ...
+#
+# Rules are starting points: expect false positives/negatives. Tune `paths` and patterns for the
+# current HEAD, document suppressions with justification, and never treat a clean Semgrep run as proof
+# that an area is secure. All rules are read-only static analysis and safe to run locally.
+
+rules:
+  # ---------------------------------------------------------------------------
+  # Backend: identity, validation, error handling, raw SQL, auth
+  # ---------------------------------------------------------------------------
+  - id: schoolchakra-req-user-id-wrong-field
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      `req.user.id` is not populated by authMiddleware — the authenticated user ID is
+      `req.user.userId`. Using `.id` yields undefined and can cause unscoped queries,
+      wrong-owner writes, or authorization bypasses. Use `req.user.userId`.
+    metadata:
+      category: security
+      technology: [express, javascript]
+      confidence: HIGH
+      schoolchakra-domain: [Multi-Tenancy, Auth/Session]
+    paths:
+      include:
+        - backend/src/**
+    pattern-regex: '\breq\.user\??\.id\b'
+
+  - id: schoolchakra-raw-req-query-review
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      Direct `req.query` access: if this handler sits behind `validate({ query: ... })`, it must
+      read `req.validatedQuery` (Express 5 leaves raw req.query untouched, bypassing defaults,
+      coercion, and unknown-key stripping). Confirm the route middleware stack before dismissing.
+      Also verify any schoolId/role filter cannot be overridden by query parameters.
+    metadata:
+      category: security
+      technology: [express]
+      confidence: LOW
+      schoolchakra-domain: [API validation, Multi-Tenancy]
+    paths:
+      include:
+        - backend/src/controllers/**
+        - backend/src/services/**
+    pattern-regex: '\breq\.query\b'
+
+  - id: schoolchakra-direct-res-json-error
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Direct `res.status(...).json({ error: ... })` bypasses the global error handler: uploaded
+      files may not be cleaned up (`cleanupUploadedFiles`), unexpected errors may leak internals,
+      and production error reporting is skipped. Throw an `AppError` subclass or pass the error
+      to `next(err)` instead (except deliberate, sanitized operational responses).
+    metadata:
+      category: security
+      technology: [express]
+      confidence: MEDIUM
+      schoolchakra-domain: [Error handling, File/Import]
+    paths:
+      include:
+        - backend/src/controllers/**
+        - backend/src/middlewares/**
+        - backend/src/services/**
+    pattern-regex: 'res\s*\.\s*status\s*\([^)]*\)\s*\.\s*json\s*\(\s*\{\s*error\s*:'
+
+  - id: schoolchakra-prisma-raw-unsafe
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      `$queryRawUnsafe` / `$executeRawUnsafe` requires manual parameterization and is a SQL
+      injection risk. Prefer `$queryRaw`/`$executeRaw` tagged templates or `Prisma.sql` with bound
+      values. Only static, allowlisted SQL fragments may be concatenated; never include user input.
+    metadata:
+      category: security
+      technology: [prisma, postgresql]
+      confidence: HIGH
+      schoolchakra-domain: [Injection]
+    paths:
+      include:
+        - backend/src/**
+    pattern-regex: '\$(?:query|execute)RawUnsafe\s*\('
+
+  - id: schoolchakra-req-body-spread
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Spreading client-controlled `req.body`/`req.query`/`req.params` into an object or Prisma
+      payload bypasses the Zod allowlist and risks mass assignment of `role`, `schoolId`,
+      `isPrimary`, totals, or status fields. Pass explicit validated fields only.
+    metadata:
+      category: security
+      technology: [javascript]
+      confidence: MEDIUM
+      schoolchakra-domain: [Multi-Tenancy, RBAC, Finance]
+    paths:
+      include:
+        - backend/src/**
+    pattern-regex: '\.\.\.\s*req\.(?:body|query|params)\b'
+
+  - id: schoolchakra-jwt-verify-no-options
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      `jwt.verify(token, secret)` without an options object does not pin the accepted algorithm.
+      Pass `{ algorithms: ['HS256'] }` (or the intended algorithm) and verify issuer/audience,
+      expiration, and token type as appropriate.
+    metadata:
+      category: security
+      technology: [jsonwebtoken]
+      confidence: HIGH
+      schoolchakra-domain: [Auth/Session]
+    paths:
+      include:
+        - backend/src/**
+    pattern: jwt.verify($TOKEN, $SECRET)
+
+  - id: schoolchakra-jwt-verify-options-review
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      `jwt.verify` call with options: confirm `algorithms: ['HS256']` is explicitly set (not
+      omitted or derived from input), and that decoded claims are validated (token type,
+      `pwSig`/`jti` for refresh, user/school re-loaded from DB).
+    metadata:
+      category: security
+      technology: [jsonwebtoken]
+      confidence: LOW
+      schoolchakra-domain: [Auth/Session]
+    paths:
+      include:
+        - backend/src/**
+    pattern: jwt.verify($TOKEN, $SECRET, $OPTIONS)
+
+  # ---------------------------------------------------------------------------
+  # Frontend / Mobile: links, redirects, DOM sinks, storage
+  # ---------------------------------------------------------------------------
+  - id: schoolchakra-jsx-raw-href
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      JSX `href` built from a non-literal expression may receive `javascript:`, `data:`, or
+      attacker-controlled URLs from API data (e.g., uploaded file fields). Validate with the
+      shared `getSafeHref` helper or server-validated allowlisted https URLs.
+    metadata:
+      category: security
+      technology: [react]
+      confidence: MEDIUM
+      schoolchakra-domain: [XSS, Frontend]
+    paths:
+      include:
+        - frontend/src/**
+        - mobile/src/**
+        - packages/shared/src/**
+    patterns:
+      - pattern: href={$URL}
+      - pattern-not: href={"/..."}
+      - pattern-not: href={'...'}
+      - pattern-not: href={`...`}
+      - pattern-not: href={getSafeHref(...)}
+      - pattern-not: href={safeUrl}
+
+  - id: schoolchakra-window-open-blank-two-arg
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      `window.open(url, '_blank')` without the third features argument does not reliably sever
+      `window.opener`. Pass `'noopener,noreferrer'` as the third argument (and validate the URL
+      scheme / origin before opening).
+    metadata:
+      category: security
+      technology: [browser]
+      confidence: HIGH
+      schoolchakra-domain: [Frontend, Reverse Tabnabbing]
+    paths:
+      include:
+        - frontend/src/**
+        - mobile/src/**
+    pattern-either:
+      - pattern: window.open($URL, '_blank')
+      - pattern: window.open($URL, "_blank")
+
+  - id: schoolchakra-window-open-features-review
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      `window.open` with a features string: verify it includes `noopener` and `noreferrer`, and
+      that `$URL` is validated (same-origin or https allowlist) before opening.
+    metadata:
+      category: security
+      technology: [browser]
+      confidence: LOW
+      schoolchakra-domain: [Frontend]
+    paths:
+      include:
+        - frontend/src/**
+        - mobile/src/**
+    pattern: window.open($URL, $TARGET, $FEATURES)
+
+  - id: schoolchakra-linking-open-url
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      `Linking.openURL` / `Linking.canOpenURL` with a dynamic value can open arbitrary schemes
+      (`javascript:`, `file:`, `intent:`, attacker https URLs). Enforce an allowlist — `https:`
+      for attachments/screenshots, exact `upi://pay` for UPI intents — before opening.
+    metadata:
+      category: security
+      technology: [react-native, expo]
+      confidence: MEDIUM
+      schoolchakra-domain: [Mobile]
+    paths:
+      include:
+        - mobile/**
+    patterns:
+      - pattern-either:
+          - pattern: Linking.openURL($URL)
+          - pattern: Linking.canOpenURL($URL)
+      - pattern-not: Linking.openURL("...")
+      - pattern-not: Linking.openURL('...')
+      - pattern-not: Linking.openURL(`...`)
+      - pattern-not: Linking.canOpenURL("...")
+      - pattern-not: Linking.canOpenURL('...')
+      - pattern-not: Linking.canOpenURL(`...`)
+
+  - id: schoolchakra-dangerous-html-sinks
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Raw HTML/JS sink (`dangerouslySetInnerHTML`, `innerHTML`, `document.write`, `eval`,
+      `new Function`). Confirm the input is strictly trusted/escaped; API data, notice content,
+      markdown, and uploaded file names are NOT trusted. Prefer text rendering or a sanitizer.
+    metadata:
+      category: security
+      technology: [react, browser]
+      confidence: MEDIUM
+      schoolchakra-domain: [XSS, Frontend]
+    paths:
+      include:
+        - frontend/src/**
+        - mobile/src/**
+        - packages/shared/src/**
+    pattern-either:
+      - pattern: 'dangerouslySetInnerHTML={{__html: $X}}'
+      - pattern: $EL.innerHTML = $X
+      - pattern: document.write($X)
+      - pattern: eval($X)
+      - pattern: new Function(...)
+
+  - id: schoolchakra-web-token-storage
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      Token written to `localStorage`/`sessionStorage`: Bearer tokens there are readable by any
+      XSS. Not automatically a finding, but verify CSP/XSS controls and consider httpOnly
+      cookies or short-lived tokens; never store refresh tokens in plain storage without review.
+    metadata:
+      category: security
+      technology: [browser]
+      confidence: LOW
+      schoolchakra-domain: [Auth/Session, Frontend]
+    paths:
+      include:
+        - frontend/src/**
+        - mobile/src/**
+    pattern-regex: '(?:localStorage|sessionStorage)\s*\.\s*setItem\s*\(\s*[''"]\s*(?:token|refreshToken|accessToken)'
+
+  - id: schoolchakra-web-storage-access-review
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      `localStorage`/`sessionStorage` access can throw in privacy modes or when storage is
+      blocked, and runs during SSR prerender unless guarded. Confirm try/catch, a
+      `typeof window !== 'undefined'` guard, and no token/tenant residue after logout
+      (especially on `/login` and `/user-guide*`).
+    metadata:
+      category: reliability
+      technology: [browser]
+      confidence: LOW
+      schoolchakra-domain: [Frontend]
+    paths:
+      include:
+        - frontend/src/**
+    pattern-regex: '\b(?:localStorage|sessionStorage)\s*\.\s*(?:getItem|setItem|removeItem)\s*\('
