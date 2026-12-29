@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { reportsApi } from '../../../services/api/reports';
-import { Banknote, TrendingUp, TrendingDown, CreditCard, AlertOctagon } from 'lucide-react';
+import { Banknote, TrendingUp, TrendingDown, CreditCard, AlertOctagon, AlertTriangle } from 'lucide-react';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
+import EmptyState from '../../../components/ui/EmptyState';
+import { PanelSpinner } from '../../../components/ui/Spinner';
 
 export default function FeeReportTab({ filters, setLoading, onError }) {
   const [collectionSummary, setCollectionSummary] = useState(null);
@@ -9,17 +11,22 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
   const [defaulters, setDefaulters] = useState([]);
   const [defaultersPage, setDefaultersPage] = useState(1);
   const [defaultersHasMore, setDefaultersHasMore] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [fetchNonce, setFetchNonce] = useState(0); // bump to refetch (retry)
 
   const fetchSummary = async () => {
     try {
       setLoading(true);
+      setLoadError(false);
       const [summaryRes, methodsRes] = await Promise.all([
         reportsApi.getFeeCollectionSummary(filters),
         reportsApi.getFeePaymentMethods(filters)
       ]);
       setCollectionSummary(summaryRes.data);
       setPaymentMethods(methodsRes.data);
+      setLoadError(false);
     } catch (error) {
+      setLoadError(true);
       onError(error);
     } finally {
       setLoading(false);
@@ -46,7 +53,7 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
     setDefaultersPage(1);
     fetchDefaulters(1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+  }, [filters, fetchNonce]);
 
   useEffect(() => {
     if (defaultersPage > 1) {
@@ -58,10 +65,42 @@ export default function FeeReportTab({ filters, setLoading, onError }) {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   };
 
-  if (!collectionSummary) return null;
+  if (loadError && !collectionSummary) {
+    return (
+      <EmptyState
+        variant="error"
+        icon={AlertTriangle}
+        title="Couldn't load the fee report"
+        description="This is usually temporary — check your connection and try again, or pick a different date range."
+        onRetry={() => setFetchNonce((n) => n + 1)}
+      />
+    );
+  }
+
+  if (!collectionSummary) {
+    return (
+      <PanelSpinner
+        className="flex items-center justify-center min-h-report-body"
+        label="Loading fee report"
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
+          <p className="text-sm text-red-700">Showing the last loaded report — the latest refresh failed.</p>
+          <button
+            type="button"
+            onClick={() => setFetchNonce((n) => n + 1)}
+            className="text-xs font-semibold text-red-700 hover:bg-red-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm relative overflow-hidden group">

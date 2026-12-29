@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { ShieldAlert, AlertTriangle, X, Search, CheckCircle2, XCircle, Power, Loader2, Archive } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, X, Search, CheckCircle2, XCircle, Power, Archive } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FoldToggle from '../../components/ui/FoldToggle';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function GlobalFeatureFlags() {
   const FLAG_FOLD_COUNT = 8;
@@ -12,6 +13,7 @@ export default function GlobalFeatureFlags() {
   const [isFlagsExpanded, setIsFlagsExpanded] = useState(false);
   const [features, setFeatures] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
   const [archiveFlagId, setArchiveFlagId] = useState(null);
@@ -31,7 +33,9 @@ export default function GlobalFeatureFlags() {
       ]);
       setFlags(flagsRes.data);
       setFeatures(featuresRes.data);
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load global flags');
     } finally {
       setLoading(false);
@@ -77,7 +81,7 @@ export default function GlobalFeatureFlags() {
     (f.reason && f.reason.toLowerCase().includes(search.toLowerCase()))
   );
 
-  if (loading) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>;
+  if (loading) return <PanelSpinner label="Loading global flags" />;
 
   return (
     <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300 space-y-6">
@@ -112,6 +116,8 @@ export default function GlobalFeatureFlags() {
         <div className="overflow-x-auto">
           <ResponsiveTable
             data={isFlagsExpanded ? filteredFlags : filteredFlags.slice(0, FLAG_FOLD_COUNT)}
+            error={error}
+            onRetry={fetchData}
             keyExtractor={(f) => f.id}
             emptyMessage="No global feature flags found."
             emptyIcon={ShieldAlert}

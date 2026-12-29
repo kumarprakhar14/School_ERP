@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Edit2, Loader2, ShieldAlert, X } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, ShieldAlert, X, AlertTriangle, PackageSearch } from 'lucide-react';
 import { planService, featureService, planFeatureService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FoldToggle from '../../components/ui/FoldToggle';
+import EmptyState from '../../components/ui/EmptyState';
+import Button from '../../components/ui/Button';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function PlanFeatures() {
   const PLAN_FEATURE_FOLD_COUNT = 8;
@@ -15,6 +18,8 @@ export default function PlanFeatures() {
   const [isPlanFeaturesExpanded, setIsPlanFeaturesExpanded] = useState(false);
   const [allFeatures, setAllFeatures] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [planNotFound, setPlanNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   
@@ -28,6 +33,8 @@ export default function PlanFeatures() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      setLoadError(false);
+      setPlanNotFound(false);
       const [plansRes, featuresRes, planFeaturesRes] = await Promise.all([
         planService.getPlans(),
         featureService.getFeatures(),
@@ -35,13 +42,18 @@ export default function PlanFeatures() {
       ]);
       
       const currentPlan = plansRes.data.find(p => p.id === planId);
-      if (!currentPlan) throw new Error('Plan not found');
+      if (!currentPlan) {
+        // Data-level miss (plan deleted or bad id) — distinct from a network failure.
+        setPlanNotFound(true);
+        return;
+      }
       
       setPlan(currentPlan);
       setAllFeatures(featuresRes.data);
       setPlanFeatures(planFeaturesRes.data);
-    } catch {
-      toast.error('Failed to load data');
+    } catch (error) {
+      setLoadError(true);
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Failed to load data');
     } finally {
       setIsLoading(false);
     }
@@ -139,8 +151,41 @@ export default function PlanFeatures() {
     setIsModalOpen(true);
   };
 
-  if (isLoading) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
-  if (!plan) return <div className="p-6 text-red-500">Plan not found</div>;
+  if (isLoading) return <PanelSpinner label="Loading plan features" />;
+
+  if (planNotFound || !plan) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto">
+        <EmptyState
+          icon={PackageSearch}
+          title="Plan not found"
+          description="This plan may have been deleted, or the link is incorrect."
+          action={
+            <Link to="/super-admin/plans">
+              <Button variant="secondary">
+                <ArrowLeft className="w-4 h-4" />
+                Back to Plans
+              </Button>
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto">
+        <EmptyState
+          variant="error"
+          icon={AlertTriangle}
+          title="Couldn't load plan features"
+          description="This is usually temporary — check your connection and try again."
+          onRetry={fetchData}
+        />
+      </div>
+    );
+  }
 
   const unmappedFeatures = allFeatures.filter(f => !planFeatures.some(pf => pf.featureId === f.id));
 

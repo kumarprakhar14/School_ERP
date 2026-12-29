@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Loader2, Shield, X, Filter } from 'lucide-react';
+import { Plus, Edit2, Trash2, Shield, X, Filter } from 'lucide-react';
 import { featureService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FoldToggle from '../../components/ui/FoldToggle';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function FeaturesRegistry() {
   const FEATURE_FOLD_COUNT = 8;
   const [features, setFeatures] = useState([]);
   const [isFeaturesExpanded, setIsFeaturesExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFeature, setEditingFeature] = useState(null);
   const [filterCategory, setFilterCategory] = useState('All');
@@ -32,7 +34,9 @@ export default function FeaturesRegistry() {
       setIsLoading(true);
       const res = await featureService.getFeatures();
       setFeatures(res.data);
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load features');
     } finally {
       setIsLoading(false);
@@ -129,11 +133,13 @@ export default function FeaturesRegistry() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
+        <PanelSpinner label="Loading features" />
       ) : (
         <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
           <ResponsiveTable
             data={isFeaturesExpanded ? filteredFeatures : filteredFeatures.slice(0, FEATURE_FOLD_COUNT)}
+            error={error}
+            onRetry={fetchFeatures}
             keyExtractor={(f) => f.id}
             emptyMessage="No features found in this category."
             emptyIcon={Shield}

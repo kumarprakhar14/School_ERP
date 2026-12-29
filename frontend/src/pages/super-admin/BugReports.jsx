@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Building2, Bug, Clock, CheckCircle2, AlertCircle, RefreshCcw, Search, Image as ImageIcon } from 'lucide-react';
+import { AlertTriangle, Building2, Bug, Clock, CheckCircle2, AlertCircle, RefreshCcw, Search, Image as ImageIcon } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import FoldToggle from '../../components/ui/FoldToggle';
+import EmptyState from '../../components/ui/EmptyState';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function BugReports() {
   const BUG_FOLD_COUNT = 6;
   const [bugs, setBugs] = useState([]);
   const [isBugsExpanded, setIsBugsExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
   const [selectedImage, setSelectedImage] = useState(null);
@@ -19,7 +22,9 @@ export default function BugReports() {
       setLoading(true);
       const res = await api.get('/bugs');
       setBugs(res.data.bugs || []);
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to fetch bug reports');
     } finally {
       setLoading(false);
@@ -108,17 +113,37 @@ export default function BugReports() {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-gray-500 flex flex-col items-center">
-            <RefreshCcw className="w-8 h-8 animate-spin text-blue-500 mb-4" />
-            <p>Loading bug reports...</p>
+          <PanelSpinner label="Loading bug reports" />
+        ) : error ? (
+          <div className="p-8">
+            <EmptyState
+              bare
+              variant="error"
+              icon={AlertTriangle}
+              title="Couldn't load bug reports"
+              description="This is usually temporary — check your connection and try again."
+              onRetry={fetchBugs}
+            />
           </div>
         ) : filteredBugs.length === 0 ? (
-          <div className="p-16 text-center text-gray-500 flex flex-col items-center">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-              <CheckCircle2 className="w-8 h-8 text-gray-400" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-1">No bugs found</h3>
-            <p className="text-sm">Either there are no reports, or none match your search.</p>
+          <div className="p-8">
+            {search.trim() || filter !== 'ALL' ? (
+              <EmptyState
+                bare
+                variant="no-results"
+                icon={Search}
+                title="No bugs match your filters"
+                description="Try a different search or status filter."
+              />
+            ) : (
+              <EmptyState
+                bare
+                variant="default"
+                icon={Bug}
+                title="No bugs reported"
+                description="Bug reports from all schools will appear here."
+              />
+            )}
           </div>
         ) : (
           <>

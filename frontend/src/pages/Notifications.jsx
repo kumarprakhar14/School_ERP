@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
-import { Bell, Clock, CheckCircle2 } from 'lucide-react';
+import { Bell, Clock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { resolveNotificationRoute } from '../lib/resolveNotificationRoute';
 import useAuthStore from '../store/authStore';
@@ -49,6 +50,7 @@ export default function Notifications() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [markingRead, setMarkingRead] = useState(false);
+  const [error, setError] = useState(false);
 
   const fetchHistory = async (pageNum = 1) => {
     try {
@@ -63,8 +65,11 @@ export default function Notifications() {
       }
 
       setHasMore(pageNum < totalPages);
+      setError(false);
     } catch (err) {
       console.error('Failed to fetch notification history', err);
+      setError(true);
+      toast.error(err.response?.data?.message || 'Failed to load notifications');
     } finally {
       setLoading(false);
     }
@@ -81,6 +86,7 @@ export default function Notifications() {
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     } catch (error) {
       console.error('Failed to mark all as read', error);
+      toast.error('Could not update notification');
     } finally {
       setMarkingRead(false);
     }
@@ -107,11 +113,21 @@ export default function Notifications() {
       {loading && page === 1 ? (
         <TableSkeleton rows={5} columns={3} />
       ) : notifications.length === 0 ? (
-        <EmptyState
-          icon={Bell}
-          title="It's quiet here"
-          description="You don't have any notifications yet. New notices, assignments, and fee updates will appear here."
-        />
+        error ? (
+          <EmptyState
+            variant="error"
+            icon={AlertTriangle}
+            title="Couldn't load notifications"
+            description="This is usually temporary — check your connection and try again."
+            onRetry={() => fetchHistory(page)}
+          />
+        ) : (
+          <EmptyState
+            icon={Bell}
+            title="It's quiet here"
+            description="You don't have any notifications yet. New notices, assignments, and fee updates will appear here."
+          />
+        )
       ) : (
         <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
           <InfiniteScroll
@@ -151,6 +167,7 @@ export default function Notifications() {
                                 );
                               } catch (err) {
                                 console.error('Failed to mark notification as read', err);
+                                toast.error('Could not update notification');
                               }
                             }
                           }}

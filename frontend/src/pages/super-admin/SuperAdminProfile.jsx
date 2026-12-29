@@ -8,6 +8,7 @@ import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import EmailUpdateModal from '../../components/modals/EmailUpdateModal';
 import Badge from '../../components/ui/Badge';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function SuperAdminProfile() {
   const navigate = useNavigate();
@@ -190,11 +191,7 @@ export default function SuperAdminProfile() {
   };
 
   if (loading || !user) {
-    return (
-      <div className="flex justify-center p-12">
-        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <PanelSpinner label="Loading profile" />;
   }
 
   const renderEditableField = (field, label, value, type = 'text', icon = null, placeholder = 'Not provided') => {

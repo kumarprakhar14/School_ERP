@@ -44,6 +44,8 @@ export default function Fees() {
   const [selectedStudentInvoices, setSelectedStudentInvoices] = useState([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
   
   const [searchSummary, setSearchSummary] = useState('');
   const [searchHistory, setSearchHistory] = useState('');
@@ -107,6 +109,7 @@ export default function Fees() {
         });
       } catch (error) {
         console.error(error);
+        toast.error(error.response?.data?.message || 'Couldn\'t load students.');
       }
     }
   };
@@ -155,6 +158,7 @@ export default function Fees() {
       if (reqId !== outstandingReqIdRef.current) return;
       console.error(error);
       setSelectedStudentInvoices([]);
+      toast.error(error.response?.data?.message || 'Couldn\'t load invoices for this student.');
     }
   };
 
@@ -197,6 +201,7 @@ export default function Fees() {
       
       const summaryRes = await api.get('/fees/summary', { params: summaryParams });
       if (reqId !== summaryReqIdRef.current) return;
+      setSummaryError(false);
       const sumUnwrapped = unwrapPaginated(summaryRes);
       const rows = sumUnwrapped.data || [];
       
@@ -218,7 +223,10 @@ export default function Fees() {
         });
       }
     } catch (error) {
+      if (reqId !== summaryReqIdRef.current) return;
       console.error(error);
+      setSummaryError(true);
+      toast.error(error.response?.data?.message || 'Failed to load fee summaries.');
     } finally {
       if (reqId === summaryReqIdRef.current) {
         setSummaryLoading(false);
@@ -240,6 +248,7 @@ export default function Fees() {
       
       const historyRes = await api.get('/fees/history', { params: historyParams });
       if (reqId !== historyReqIdRef.current) return;
+      setHistoryError(false);
       const histUnwrapped = unwrapPaginated(historyRes);
       
       if (hPage === 1) {
@@ -254,7 +263,10 @@ export default function Fees() {
       }
       setHistoryPagination(histUnwrapped.pagination);
     } catch (error) {
+      if (reqId !== historyReqIdRef.current) return;
       console.error(error);
+      setHistoryError(true);
+      toast.error(error.response?.data?.message || 'Failed to load fee history.');
     } finally {
       if (reqId === historyReqIdRef.current) {
         setHistoryLoading(false);
@@ -611,8 +623,13 @@ export default function Fees() {
                   hasMore={summaryPagination?.totalPages > summaryPage}
                   onLoadMore={() => setSummaryPage(p => p + 1)}
                   keyExtractor={(item) => item.student.id}
-                  emptyMessage="No student records found matching your search."
-                  emptyIcon={Search}
+                  error={summaryError}
+                  onRetry={() => fetchSummaryData()}
+                  emptyTitle={searchSummary.trim() || statusFilter !== 'ALL' ? 'No students match your filters' : undefined}
+                  emptyMessage={searchSummary.trim() || statusFilter !== 'ALL'
+                    ? 'Try a different search term or clear the status filter.'
+                    : 'Student fee summaries will appear here once billing starts.'}
+                  emptyIcon={searchSummary.trim() || statusFilter !== 'ALL' ? Search : DollarSign}
                   columns={[
                     {
                       header: 'Student',
@@ -729,8 +746,13 @@ export default function Fees() {
                   hasMore={historyPagination?.totalPages > historyPage}
                   onLoadMore={() => setHistoryPage(p => p + 1)}
                   keyExtractor={(item) => item.id}
-                  emptyMessage="No fee records found for this student."
-                  emptyIcon={FileText}
+                  error={historyError}
+                  onRetry={() => fetchHistoryData()}
+                  emptyTitle={searchHistory.trim() || typeFilter !== 'ALL' ? 'No transactions match your filters' : undefined}
+                  emptyMessage={searchHistory.trim() || typeFilter !== 'ALL'
+                    ? 'Try a different search term or switch the invoices/payments filter.'
+                    : 'Invoices and payments will appear here as fees are billed and collected.'}
+                  emptyIcon={searchHistory.trim() || typeFilter !== 'ALL' ? Search : FileText}
                   columns={[
                     {
                       header: 'Transaction',

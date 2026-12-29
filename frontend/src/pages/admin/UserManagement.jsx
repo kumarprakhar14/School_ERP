@@ -17,6 +17,7 @@ export default function UserManagement() {
   const [users, setUsers] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [filter, setFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -58,6 +59,7 @@ export default function UserManagement() {
       setClasses(res.data);
     } catch (error) {
       console.error('Failed to fetch classes', error);
+      toast.error(error.response?.data?.message || 'Failed to load classes');
     }
   };
 
@@ -79,8 +81,10 @@ export default function UserManagement() {
       }
       
       setHasMore(pageNum < pagination.totalPages);
+      setError(false);
     } catch (error) {
       console.error('Failed to fetch users', error);
+      setError(true);
       toast.error('Failed to load users');
     } finally {
       setLoading(false);
@@ -249,6 +253,8 @@ export default function UserManagement() {
             keyExtractor={(user) => user.id}
             emptyMessage="No users found matching your search."
             emptyIcon={Search}
+            error={error}
+            onRetry={() => fetchUsers(page)}
             columns={[
               {
                 header: 'User',
@@ -482,7 +488,7 @@ export default function UserManagement() {
                           </div>
                         </div>
                       ))}
-                      {classes.length === 0 && <div className="text-xs text-gray-400 italic">No classes available</div>}
+                      {classes.length === 0 && <div className="text-xs text-ink-muted italic">No classes available</div>}
                     </div>
                   </div>
                 </div>

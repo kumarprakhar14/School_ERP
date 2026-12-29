@@ -3,9 +3,11 @@ import {
   Bell, Send, User, Clock, CheckCircle, Calendar,
   FileText, Activity, ListTodo, Edit, Trash2, X
 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
 import { getGreeting } from './utils';
 
@@ -13,6 +15,8 @@ export default function GeneralDashboard({
   stats,
   calendarStatus,
   notices,
+  noticesError,
+  onRetryNotices,
   user,
   navigate,
   loading,
@@ -91,14 +95,21 @@ export default function GeneralDashboard({
                 </div>
               ))}
             </div>
+          ) : noticesError ? (
+            <EmptyState
+              variant="error"
+              icon={AlertTriangle}
+              title="Couldn't load announcements"
+              description="This is usually temporary — check your connection and try again."
+              onRetry={onRetryNotices}
+            />
           ) : notices.length === 0 ? (
-            <div className="bg-surface p-10 rounded-2xl border border-hairline text-center">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto mb-3">
-                <CheckCircle className="w-5 h-5" />
-              </div>
-              <p className="font-heading font-bold text-ink">You're all caught up</p>
-              <p className="text-sm text-ink-muted mt-1">No announcements have been published yet.</p>
-            </div>
+            <EmptyState
+              variant="cleared"
+              icon={CheckCircle}
+              title="You're all caught up"
+              description="No announcements have been published yet. New notices will appear here."
+            />
           ) : (
             <div className="space-y-3.5">
               {(isNoticesExpanded ? notices : notices.slice(0, NOTICE_FOLD_COUNT)).map(notice => (

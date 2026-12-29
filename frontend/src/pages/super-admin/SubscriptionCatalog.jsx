@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
-import { Package, CheckCircle2, AlertCircle, RefreshCw, XCircle, ChevronDown, ChevronRight, Settings } from 'lucide-react';
+import { AlertTriangle, Package, CheckCircle2, AlertCircle, RefreshCw, XCircle, ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
+import EmptyState from '../../components/ui/EmptyState';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function SubscriptionCatalog() {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [expandedPlan, setExpandedPlan] = useState(null);
 
   const fetchCatalog = async () => {
@@ -19,7 +22,9 @@ export default function SubscriptionCatalog() {
       if (res.data.length > 0 && !expandedPlan) {
         setExpandedPlan(res.data[0].id);
       }
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load subscription catalog');
     } finally {
       setLoading(false);
@@ -30,7 +35,7 @@ export default function SubscriptionCatalog() {
     fetchCatalog();
   }, []);
 
-  if (loading) return <div className="flex justify-center p-12"><RefreshCw className="w-8 h-8 animate-spin text-indigo-600" /></div>;
+  if (loading) return <PanelSpinner label="Loading subscription catalog" />;
 
   return (
     <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300">
@@ -120,7 +125,21 @@ export default function SubscriptionCatalog() {
             )}
           </div>
         ))}
-        {plans.length === 0 && <div className="text-center py-12 text-gray-500">No subscription plans exist.</div>}
+        {error ? (
+          <EmptyState
+            variant="error"
+            icon={AlertTriangle}
+            title="Couldn't load subscription plans"
+            description="This is usually temporary — check your connection and try again."
+            onRetry={fetchCatalog}
+          />
+        ) : plans.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title="No subscription plans"
+            description="Plans created by the platform team will be listed here."
+          />
+        ) : null}
       </div>
     </div>
   );

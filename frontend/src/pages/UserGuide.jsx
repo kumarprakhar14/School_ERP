@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { BookOpen, Users, UserCheck, GraduationCap, Calculator, Menu, X, ArrowLeft, Sun, Moon } from 'lucide-react';
+import { BookOpen, Users, UserCheck, GraduationCap, Calculator, Menu, X, ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import guides from 'virtual:user-guides';
 import useAuthStore from '../store/authStore';
@@ -66,15 +66,6 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
   const backLabel = user ? 'Back to Dashboard' : 'Back to Login';
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  useEffect(() => {
-    try {
-      setIsDarkMode(window.localStorage.getItem('userGuideTheme') === 'dark');
-    } catch {
-      /* ignore storage restrictions */
-    }
-  }, []);
 
   const markdown = activeModule ? (guides[activeModule] || '') : '';
   const toc = useMemo(() => parseToc(markdown), [markdown]);
@@ -83,40 +74,21 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
     return <NotFound />;
   }
 
-  const toggleTheme = () => {
-    setIsDarkMode((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem('userGuideTheme', next ? 'dark' : 'light');
-      } catch {
-        /* ignore storage restrictions */
-      }
-      return next;
-    });
-  };
-
   return (
-    <div className={`${isDarkMode ? 'dark' : ''} font-sans`}>
-      <div className="flex h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
+    <div className="font-sans text-ink">
+      <div className="flex h-screen bg-campus-paper">
         {/* Mobile Sidebar Toggle & Header */}
-        <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-50 flex items-center justify-between px-4 transition-colors duration-200">
+        <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-surface border-b border-hairline z-50 flex items-center justify-between px-4">
           <div className="flex items-center gap-3">
-            <Link to={backPath} aria-label={backLabel} className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+            <Link to={backPath} aria-label={backLabel} className="text-ink-muted hover:text-ink">
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <span className="font-semibold text-gray-900 dark:text-white">User Guide</span>
+            <span className="font-heading font-semibold text-ink">User Guide</span>
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={toggleTheme}
-              className="p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              aria-label="Toggle Dark Mode"
-            >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-            <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+              className="p-2 text-ink-muted hover:text-ink"
               aria-label="Toggle Menu"
             >
               {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -127,30 +99,23 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
         {/* Left Sidebar (Modules) */}
         <div className={`
           fixed lg:static inset-y-0 left-0 z-40
-          w-72 bg-gray-50 dark:bg-gray-800/50 border-r border-gray-200 dark:border-gray-800
+          w-72 bg-surface-subtle border-r border-hairline
           transform transition-transform duration-200 ease-in-out
           ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
           flex flex-col
         `}>
-          <div className="h-16 hidden lg:flex items-center justify-between px-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="h-16 hidden lg:flex items-center justify-between px-6 border-b border-hairline">
             <div className="flex items-center gap-3">
-              <Link to={backPath} aria-label={backLabel} className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white p-1 -ml-1 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+              <Link to={backPath} aria-label={backLabel} className="text-ink-muted hover:text-ink p-1 -ml-1 rounded-md hover:bg-surface-muted transition-colors">
                 <ArrowLeft className="w-5 h-5" />
               </Link>
-              <span className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">User Guide</span>
+              <span className="font-heading text-xl font-bold text-ink tracking-tight">User Guide</span>
             </div>
-            <button
-              onClick={toggleTheme}
-              className="p-1.5 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-              aria-label="Toggle Dark Mode"
-            >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto py-6 px-4 lg:pt-6 pt-20 custom-scrollbar">
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4 px-2">Modules</div>
+              <div className="text-xs font-semibold text-ink-subtle uppercase tracking-wider mb-4 px-2">Modules</div>
               {MODULES.map((module) => (
                 <Link
                   key={module.id}
@@ -159,11 +124,11 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
                   className={`
                     w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
                     ${activeModule === module.id
-                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                      : 'text-gray-700 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'}
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'}
                   `}
                 >
-                  <module.icon className={`w-5 h-5 ${activeModule === module.id ? 'text-blue-700 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`} />
+                  <module.icon className={`w-5 h-5 ${activeModule === module.id ? 'text-blue-700' : 'text-ink-muted'}`} />
                   {module.title}
                 </Link>
               ))}
@@ -174,7 +139,7 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto pt-16 lg:pt-0 scroll-smooth">
           <div className="max-w-3xl mx-auto px-6 lg:px-12 py-10 lg:py-16">
-            <div className="prose prose-blue dark:prose-invert prose-lg max-w-none transition-colors duration-200">
+            <div className="prose prose-blue prose-lg max-w-none">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={MarkdownComponents}
@@ -186,9 +151,9 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
         </div>
 
         {/* Right Sidebar (Table of Contents) */}
-        <div className="hidden xl:block w-72 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 overflow-y-auto transition-colors duration-200">
+        <div className="hidden xl:block w-72 bg-surface border-l border-hairline overflow-y-auto">
           <div className="p-6">
-            <h4 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">On this page</h4>
+            <h4 className="font-heading text-sm font-semibold text-ink uppercase tracking-wider mb-4">On this page</h4>
             {toc.length > 0 ? (
               <nav className="space-y-1.5">
                 {toc.map((heading, index) => (
@@ -198,8 +163,8 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
                     className={`
                       block text-sm transition-colors
                       ${heading.level === 2
-                        ? 'text-gray-700 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 font-medium mt-3'
-                        : 'text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 pl-4'}
+                        ? 'text-ink-secondary hover:text-blue-600 font-medium mt-3'
+                        : 'text-ink-muted hover:text-blue-600 pl-4'}
                     `}
                   >
                     {heading.text}
@@ -207,7 +172,7 @@ const UserGuide = ({ defaultModuleId = 'home' }) => {
                 ))}
               </nav>
             ) : (
-              <p className="text-sm text-gray-400 dark:text-gray-500">No sections available.</p>
+              <p className="text-sm text-ink-muted">No sections available.</p>
             )}
           </div>
         </div>

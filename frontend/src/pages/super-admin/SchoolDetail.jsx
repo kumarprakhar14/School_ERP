@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { Building2, Calendar, Users, Edit2, Save, Shield, User, X, Trash2, Key, Activity, Settings, CreditCard } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import { PanelSpinner } from '../../components/ui/Spinner';
 import SchoolSubscriptionTab from './school-profile/SchoolSubscriptionTab';
 import SchoolBillingTab from './school-profile/SchoolBillingTab';
 import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
@@ -19,6 +20,7 @@ export default function SchoolDetail() {
   const [loading, setLoading] = useState(true);
   const [adminsPage, setAdminsPage] = useState(1);
   const [adminsHasMore, setAdminsHasMore] = useState(true);
+  const [adminsError, setAdminsError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Editing School Details
@@ -67,8 +69,11 @@ export default function SchoolDetail() {
         setAdmins(prev => [...prev, ...(data || [])]);
       }
       setAdminsHasMore(pageNum < (pagination?.totalPages || 1));
+      setAdminsError(false);
     } catch (error) {
       console.error('Failed to load admins', error);
+      setAdminsError(true);
+      toast.error('Failed to load administrators');
     }
   };
 
@@ -215,11 +220,7 @@ export default function SchoolDetail() {
   };
 
   if (loading || !school) {
-    return (
-      <div className="flex justify-center p-12">
-        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <PanelSpinner label="Loading school details" />;
   }
 
   const renderSchoolField = (field, label, value, type = 'text', icon = null) => {
@@ -399,6 +400,8 @@ export default function SchoolDetail() {
         <div className="border-t border-gray-100">
           <ResponsiveTable
             data={admins}
+            error={adminsError}
+            onRetry={() => (adminsPage === 1 ? fetchAdmins(1) : setAdminsPage(1))}
             hasMore={adminsHasMore}
             onLoadMore={() => setAdminsPage(p => p + 1)}
             keyExtractor={(admin) => admin.id}

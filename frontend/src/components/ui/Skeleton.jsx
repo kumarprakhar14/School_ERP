@@ -69,6 +69,24 @@ export function TableSkeleton({ rows = 6, columns = 5 }) {
   );
 }
 
+export function FormSkeleton({ fields = 4 }) {
+  return (
+    <div className="bg-surface border border-hairline rounded-2xl p-6 sm:p-7 space-y-6" aria-busy="true" aria-label="Loading form">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-48 max-w-full" />
+        <Skeleton className="h-4 w-72 max-w-full" />
+      </div>
+      {Array.from({ length: fields }).map((_, i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="h-10 w-full rounded-xl" />
+        </div>
+      ))}
+      <Skeleton className="h-10 w-36 rounded-xl" />
+    </div>
+  );
+}
+
 export function CardGridSkeleton({ count = 6 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Loading cards">

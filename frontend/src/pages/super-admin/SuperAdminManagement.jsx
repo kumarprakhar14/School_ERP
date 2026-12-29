@@ -6,10 +6,12 @@ import { User, X, Trash2, Star, ShieldAlert } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import useAuthStore from '../../store/authStore';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function SuperAdminManagement() {
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -41,7 +43,9 @@ export default function SuperAdminManagement() {
       if (updatedMe && currentUser.isPrimary !== updatedMe.isPrimary) {
         useAuthStore.setState({ user: { ...currentUser, isPrimary: updatedMe.isPrimary } });
       }
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load administrators');
     } finally {
       setLoading(false);
@@ -127,12 +131,12 @@ export default function SuperAdminManagement() {
       <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
           {loading ? (
-            <div className="flex justify-center p-12">
-              <span className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></span>
-            </div>
+            <PanelSpinner label="Loading administrators" />
           ) : (
             <ResponsiveTable
               data={admins}
+              error={error}
+              onRetry={() => (page === 1 ? fetchAdmins(1) : setPage(1))}
               hasMore={hasMore}
               onLoadMore={() => setPage(p => p + 1)}
               keyExtractor={(admin) => admin.id}

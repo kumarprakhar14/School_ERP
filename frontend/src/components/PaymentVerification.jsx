@@ -9,6 +9,7 @@ import { TableSkeleton } from './ui/Skeleton';
 export default function PaymentVerification() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -26,8 +27,10 @@ export default function PaymentVerification() {
         setPayments(prev => [...prev, ...(data || [])]);
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
+      setError(false);
     } catch (error) {
       console.error(error);
+      setError(true);
       toast.error('Failed to load pending payments');
     } finally {
       setLoading(false);
@@ -89,6 +92,8 @@ export default function PaymentVerification() {
         keyExtractor={(payment) => payment.id}
         emptyMessage="No pending payments found."
         emptyIcon={FileText}
+        error={error}
+        onRetry={() => fetchPendingPayments(page)}
         columns={[
           {
             header: 'Student & Invoice',

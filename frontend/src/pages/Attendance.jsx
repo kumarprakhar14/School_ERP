@@ -3,7 +3,7 @@ import api from '../lib/api';
 import academicCalendarApi from '../services/api/academicCalendar';
 import useAuthStore from '../store/authStore';
 import { toast } from 'sonner';
-import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle } from 'lucide-react';
+import { Calendar, CheckCircle2, XCircle, Search, AlertTriangle, Users } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
@@ -23,6 +23,7 @@ export default function Attendance() {
   
   const [students, setStudents] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState({});
+  const [studentsFetched, setStudentsFetched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
@@ -45,6 +46,7 @@ export default function Attendance() {
       setTeacherTimetable(res.data);
     } catch (error) {
       console.error(error);
+      toast.error(error.response?.data?.message || "Couldn't load the timetable");
     }
   };
 
@@ -54,6 +56,7 @@ export default function Attendance() {
       setClasses(res.data);
     } catch (error) {
       console.error(error);
+      toast.error(error.response?.data?.message || "Couldn't load classes");
     }
   };
 
@@ -131,6 +134,7 @@ export default function Attendance() {
       const targetStudents = studRes.data || [];
 
       setStudents(targetStudents);
+      setStudentsFetched(true);
       
       // Fetch existing attendance for this date
       const queryParams = new URLSearchParams({
@@ -170,6 +174,7 @@ export default function Attendance() {
   const clearFetchedAttendance = () => {
     setStudents([]);
     setAttendanceRecords({});
+    setStudentsFetched(false);
     setIsLocked(false);
     setIsSaved(false);
     setHasUnsavedChanges(false);
@@ -494,6 +499,14 @@ export default function Attendance() {
             )}
           </div>
         </div>
+      )}
+
+      {studentsFetched && !loading && students.length === 0 && (
+        <EmptyState
+          icon={Users}
+          title="No students in this section"
+          description="Pick another section, or ask your admin to add students to this class."
+        />
       )}
     </div>
   );

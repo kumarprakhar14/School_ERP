@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import api from '../../lib/api';
 import { unwrapPaginated } from '../../lib/unwrapPaginated';
+import { toast } from 'sonner';
 import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -168,7 +169,9 @@ export default function AdminDashboard({
       );
     } catch (error) {
       console.error('Failed to load more activities:', error);
-      setActivitiesHasMore(false);
+      // Keep `activitiesHasMore` as-is so the next scroll retries instead of
+      // silently truncating the feed on a transient failure.
+      toast.error('Couldn\'t load more activity. Scroll again to retry.');
     } finally {
       setActivitiesLoading(false);
     }

@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
-import { CreditCard, Search, Loader2, Calendar, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
+import { CreditCard, Search, Calendar, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import { PanelSpinner } from '../../components/ui/Spinner';
 import useDebounce from '../../hooks/useDebounce';
 
 export default function BillingManagement() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 350);
   const [page, setPage] = useState(1);
@@ -29,7 +31,9 @@ export default function BillingManagement() {
         setOrders(prev => [...prev, ...(data || [])]);
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load billing orders');
     } finally {
       if (reqId === reqIdRef.current) {
@@ -56,7 +60,7 @@ export default function BillingManagement() {
 
   const filteredOrders = orders;
 
-  if (loading && page === 1) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>;
+  if (loading && page === 1) return <PanelSpinner label="Loading billing orders" />;
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300 space-y-6">
@@ -88,6 +92,8 @@ export default function BillingManagement() {
         <div className="overflow-x-auto">
           <ResponsiveTable
             data={filteredOrders}
+            error={error}
+            onRetry={() => (page === 1 ? fetchOrders(1, debouncedSearch) : setPage(1))}
             hasMore={hasMore}
             onLoadMore={() => setPage(p => p + 1)}
             keyExtractor={(o) => o.id}

@@ -20,6 +20,7 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
         setClasses(res.data);
       } catch (error) {
         console.error('Failed to fetch classes:', error);
+        toast.error(error.response?.data?.message || 'Couldn\'t load classes — class filtering is unavailable.');
       }
     };
     fetchClasses();

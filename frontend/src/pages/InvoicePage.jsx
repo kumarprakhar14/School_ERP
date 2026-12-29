@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { PDFViewer, PDFDownloadLink } from '@react-pdf/renderer';
-import { ArrowLeft, Download, Printer } from 'lucide-react';
+import { ArrowLeft, Download, Printer, FileText } from 'lucide-react';
 import api from '../lib/api';
 import InvoiceDocument from '../components/fees/InvoiceDocument';
+import EmptyState from '../components/ui/EmptyState';
+import Button from '../components/ui/Button';
+import { PageSpinner } from '../components/ui/Spinner';
 
 const InvoicePage = () => {
   const { invoiceId } = useParams();
@@ -26,35 +29,40 @@ const InvoicePage = () => {
     };
   }, [invoiceId]);
 
-  useEffect(() => {
-    const fetchInvoice = async () => {
-      try {
-        setLoading(true);
-        const response = await api.get(`/fees/invoices/${invoiceId}`);
-        setData(response.data.data);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to fetch invoice');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchInvoice();
+  const fetchInvoice = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await api.get(`/fees/invoices/${invoiceId}`);
+      setData(response.data.data);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to fetch invoice');
+    } finally {
+      setLoading(false);
+    }
   }, [invoiceId]);
 
+  useEffect(() => {
+    fetchInvoice();
+  }, [fetchInvoice]);
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <span className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <PageSpinner label="Loading invoice" />;
   }
 
   if (error || !data) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-red-600 bg-red-50 p-4 rounded-lg border border-red-100 font-medium">
-          {error || 'Invoice not found'}
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <EmptyState
+          variant="error"
+          icon={FileText}
+          title={error ? "Couldn't load invoice" : 'Invoice not found'}
+          description={error
+            ? 'This is usually temporary — check your connection and try again.'
+            : 'This invoice may have been removed or the link is incorrect.'}
+          onRetry={error ? fetchInvoice : undefined}
+          action={<Button onClick={() => navigate(-1)}>Go back</Button>}
+        />
       </div>
     );
   }

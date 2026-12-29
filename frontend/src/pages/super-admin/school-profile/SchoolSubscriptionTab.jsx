@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Clock, Play, Pause, XCircle, Settings, X, Calendar, Edit2, Activity, Loader2, Search } from 'lucide-react';
+import { AlertTriangle, Clock, Play, Pause, XCircle, Settings, X, Calendar, Edit2, Activity, Search } from 'lucide-react';
 import api from '../../../lib/api';
 import { toast } from 'sonner';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import FoldToggle from '../../../components/ui/FoldToggle';
+import EmptyState from '../../../components/ui/EmptyState';
+import { PanelSpinner } from '../../../components/ui/Spinner';
 
 export default function SchoolSubscriptionTab({ schoolId }) {
   const HISTORY_FOLD_COUNT = 5;
   const OVERRIDE_FOLD_COUNT = 5;
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [history, setHistory] = useState([]);
   const [overrides, setOverrides] = useState([]);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -44,7 +47,9 @@ export default function SchoolSubscriptionTab({ schoolId }) {
       setDiagnostics(diagRes.data);
       setPlans(plansRes.data);
       setFeatures(featRes.data);
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load subscription data');
     } finally {
       setLoading(false);
@@ -116,7 +121,19 @@ export default function SchoolSubscriptionTab({ schoolId }) {
     }
   };
 
-  if (loading) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>;
+  if (loading) return <PanelSpinner label="Loading subscription data" />;
+
+  if (error && history.length === 0) {
+    return (
+      <EmptyState
+        variant="error"
+        icon={AlertTriangle}
+        title="Couldn't load subscription data"
+        description="This is usually temporary — check your connection and try again."
+        onRetry={fetchData}
+      />
+    );
+  }
 
   const now = new Date();
   const activeSub = history.find(h =>

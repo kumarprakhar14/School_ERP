@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Edit2, Trash2, Tag, Loader2, X, Layers } from 'lucide-react';
+import { AlertTriangle, Plus, Edit2, Trash2, Tag, X, Layers } from 'lucide-react';
 import { planService } from '../../services/api/subscription';
 import { toast } from 'sonner';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import EmptyState from '../../components/ui/EmptyState';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function SubscriptionPlans() {
   const [plans, setPlans] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
@@ -37,7 +40,9 @@ export default function SubscriptionPlans() {
       setIsLoading(true);
       const res = await planService.getPlans();
       setPlans(res.data);
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load subscription plans');
     } finally {
       setIsLoading(false);
@@ -145,7 +150,21 @@ export default function SubscriptionPlans() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
+        <PanelSpinner label="Loading subscription plans" />
+      ) : error ? (
+        <EmptyState
+          variant="error"
+          icon={AlertTriangle}
+          title="Couldn't load subscription plans"
+          description="This is usually temporary — check your connection and try again."
+          onRetry={fetchPlans}
+        />
+      ) : plans.length === 0 ? (
+        <EmptyState
+          icon={Layers}
+          title="No subscription plans yet"
+          description="Create your first plan to start selling subscriptions."
+        />
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {plans.map((plan) => (
@@ -187,7 +206,7 @@ export default function SubscriptionPlans() {
                   </button>
                 </div>
                 
-                {plan.pricing?.length === 0 ? (
+                {!plan.pricing || plan.pricing.length === 0 ? (
                   <p className="text-sm text-gray-400 italic text-center py-2">No pricing added yet</p>
                 ) : (
                   <div className="space-y-2">

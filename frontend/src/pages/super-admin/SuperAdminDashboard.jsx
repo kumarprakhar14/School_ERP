@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../lib/api';
-import { Building2, Calendar, Users } from 'lucide-react';
+import { AlertTriangle, Building2, Calendar, Users } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Badge from '../../components/ui/Badge';
 import { CardGridSkeleton } from '../../components/ui/Skeleton';
@@ -12,13 +12,16 @@ export default function SuperAdminDashboard() {
   const [schools, setSchools] = useState([]);
   const [isSchoolsExpanded, setIsSchoolsExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const fetchSchools = async () => {
     try {
       const res = await api.get('/schools');
       setSchools(res.data);
+      setError(false);
     } catch (error) {
       console.error('Failed to fetch schools', error);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -37,6 +40,14 @@ export default function SuperAdminDashboard() {
 
       {loading ? (
         <CardGridSkeleton count={6} />
+      ) : error ? (
+        <EmptyState
+          variant="error"
+          icon={AlertTriangle}
+          title="Couldn't load schools"
+          description="This is usually temporary — check your connection and try again."
+          onRetry={fetchSchools}
+        />
       ) : schools.length === 0 ? (
         <EmptyState
           icon={Building2}

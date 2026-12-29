@@ -7,6 +7,7 @@ import { User, Phone, Mail, Edit2, Camera, Save, School, Shield, Briefcase, Book
 import useAuthStore from '../../store/authStore';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Badge from '../../components/ui/Badge';
+import { PanelSpinner } from '../../components/ui/Spinner';
 
 export default function AdminUserProfile() {
   const { id } = useParams();
@@ -46,6 +47,7 @@ export default function AdminUserProfile() {
       setClasses(res.data);
     } catch (error) {
       console.error('Failed to fetch classes', error);
+      toast.error(error.response?.data?.message || 'Failed to load classes');
     }
   };
 
@@ -199,11 +201,7 @@ export default function AdminUserProfile() {
   };
 
   if (loading || !user) {
-    return (
-      <div className="flex justify-center p-12">
-        <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-      </div>
-    );
+    return <PanelSpinner label="Loading profile" />;
   }
 
   const renderEditableField = (field, label, value, type = 'text', icon = null) => {

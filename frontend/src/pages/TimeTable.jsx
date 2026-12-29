@@ -10,8 +10,9 @@ import Badge from '../components/ui/Badge';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 import ModalShell from '../components/ui/ModalShell';
 import EmptyState from '../components/ui/EmptyState';
+import { PanelSpinner } from '../components/ui/Spinner';
 import { TableSkeleton } from '../components/ui/Skeleton';
-import { Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, GraduationCap, Calendar } from 'lucide-react';
+import { Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, GraduationCap, Calendar, AlertTriangle } from 'lucide-react';
 
 export default function TimeTable() {
   const { user } = useAuthStore();
@@ -21,6 +22,8 @@ export default function TimeTable() {
   const [periods, setPeriods] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [timetableLoading, setTimetableLoading] = useState(false);
+  const [timetableError, setTimetableError] = useState(false);
 
   // View mode: 'class' or 'teacher' (admin only)
   const [viewMode, setViewMode] = useState('class');
@@ -92,12 +95,15 @@ export default function TimeTable() {
       }
     } catch (error) {
       console.error('Failed to fetch initial data', error);
+      toast.error('Failed to load timetable data');
     } finally {
       setLoading(false);
     }
   };
 
   const fetchTimetable = async (params = {}) => {
+    setTimetableLoading(true);
+    setTimetableError(false);
     try {
       const queryParams = new URLSearchParams();
       if (params.classId) queryParams.append('classId', params.classId);
@@ -107,6 +113,20 @@ export default function TimeTable() {
       setTimetable(res.data);
     } catch (error) {
       console.error('Failed to fetch timetable', error);
+      setTimetableError(true);
+      toast.error("Couldn't load the timetable");
+    } finally {
+      setTimetableLoading(false);
+    }
+  };
+
+  const refetchTimetable = () => {
+    if (user?.role === 'STUDENT' || user?.role === 'TEACHER') {
+      fetchTimetable();
+    } else if (viewMode === 'class') {
+      fetchTimetable({ classId: selectedClassId, sectionId: selectedSectionId });
+    } else {
+      fetchTimetable({ teacherId: selectedTeacherId });
     }
   };
 
@@ -124,6 +144,7 @@ export default function TimeTable() {
       fetchTimetable({ teacherId: selectedTeacherId });
     } else {
       setTimetable([]);
+      setTimetableError(false);
     }
   }, [selectedClassId, selectedSectionId, selectedTeacherId, viewMode, user?.role]);
 
@@ -377,6 +398,17 @@ export default function TimeTable() {
             icon={Calendar}
             title={viewMode === 'class' ? 'Select a class to view the timetable' : 'Select a teacher to view their schedule'}
             description="Choose a class, section, or faculty member from the toolbar above."
+          />
+        ) : timetableLoading ? (
+          <PanelSpinner label="Loading timetable" />
+        ) : timetableError ? (
+          <EmptyState
+            bare
+            variant="error"
+            icon={AlertTriangle}
+            title="Couldn't load the timetable"
+            description="This is usually temporary — check your connection and try again."
+            onRetry={refetchTimetable}
           />
         ) : (
           <div className="bg-surface rounded-2xl border border-hairline overflow-x-auto custom-scrollbar">

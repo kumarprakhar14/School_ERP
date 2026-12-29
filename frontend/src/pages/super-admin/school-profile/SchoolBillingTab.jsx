@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
-import { CreditCard, Loader2, PlayCircle, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
+import { CreditCard, PlayCircle, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import api from '../../../lib/api';
 import { toast } from 'sonner';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
+import { PanelSpinner } from '../../../components/ui/Spinner';
 
 export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
   const [orders, setOrders] = useState([]);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [simulateModal, setSimulateModal] = useState({ isOpen: false, orderId: null });
@@ -34,7 +36,9 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
       if (pageNum === 1) setPlans(plansRes.data);
+      setError(false);
     } catch {
+      setError(true);
       toast.error('Failed to load billing data');
     } finally {
       setLoading(false);
@@ -83,7 +87,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
     }
   };
 
-  if (loading && page === 1) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-indigo-600" /></div>;
+  if (loading && page === 1) return <PanelSpinner label="Loading billing data" />;
 
   return (
     <div className="space-y-6">
@@ -105,6 +109,9 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
         <div className="overflow-x-auto">
           <ResponsiveTable
             data={orders}
+            loading={loading && page > 1}
+            error={error}
+            onRetry={() => (page === 1 ? fetchData(1) : setPage(1))}
             hasMore={hasMore}
             onLoadMore={() => setPage(p => p + 1)}
             keyExtractor={(o) => o.id}

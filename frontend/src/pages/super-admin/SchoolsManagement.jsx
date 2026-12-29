@@ -5,12 +5,14 @@ import api from '../../lib/api';
 import { toast } from 'sonner';
 import { Plus, Building2, Users, X, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
+import { PanelSpinner } from '../../components/ui/Spinner';
 import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
 
 export default function SchoolsManagement() {
   const navigate = useNavigate();
   const [schools, setSchools] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   
@@ -39,8 +41,10 @@ export default function SchoolsManagement() {
         setSchools(prev => [...prev, ...(data || [])]);
       }
       setHasMore(pageNum < (pagination?.totalPages || 1));
+      setError(false);
     } catch (error) {
       console.error('Failed to fetch schools', error);
+      setError(true);
       toast.error('Failed to load schools');
     } finally {
       setLoading(false);
@@ -89,13 +93,13 @@ export default function SchoolsManagement() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center p-12">
-          <span className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></span>
-        </div>
+        <PanelSpinner label="Loading schools" />
       ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <ResponsiveTable
             data={schools}
+            error={error}
+            onRetry={() => (page === 1 ? fetchSchools(1) : setPage(1))}
             hasMore={hasMore}
             onLoadMore={() => setPage(p => p + 1)}
             keyExtractor={(school) => school.id}

@@ -6,12 +6,13 @@ import { unwrapPaginated } from '../../lib/unwrapPaginated';
 import useAuthStore from '../../store/authStore';
 import { 
   DollarSign, AlertCircle, TrendingUp, CreditCard, Clock, 
-  CheckCircle, ChevronRight, FileText, Bell, Activity
+  CheckCircle, ChevronRight, FileText, Bell, Activity, AlertTriangle
 } from 'lucide-react';
+import { toast } from 'sonner';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import PushNotification from '../../components/PushNotification';
 import Badge from '../../components/ui/Badge';
-import Button from '../../components/ui/Button';
+import EmptyState from '../../components/ui/EmptyState';
 import FoldToggle from '../../components/ui/FoldToggle';
 import { DashboardSkeleton } from '../../components/ui/Skeleton';
 import academicCalendarApi from '../../services/api/academicCalendar';
@@ -103,7 +104,9 @@ export default function AccountsDashboard() {
       );
     } catch (error) {
       console.error('Failed to load more accounts activity:', error);
-      setActivitiesHasMore(false);
+      // Keep `activitiesHasMore` as-is so the next scroll retries instead of
+      // silently truncating the feed on a transient failure.
+      toast.error('Couldn\'t load more activity. Scroll again to retry.');
     } finally {
       setActivitiesLoading(false);
     }
@@ -115,10 +118,14 @@ export default function AccountsDashboard() {
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-empty-sm bg-surface rounded-2xl border border-hairline p-8 text-center">
-        <p className="text-ink font-semibold mb-3">Failed to load accounts dashboard.</p>
-        <Button onClick={fetchDashboardStats}>Retry</Button>
-      </div>
+      <EmptyState
+        variant="error"
+        icon={AlertTriangle}
+        title="Couldn't load your accounts dashboard"
+        description="This is usually temporary — check your connection and try again."
+        onRetry={fetchDashboardStats}
+        className="min-h-empty-sm"
+      />
     );
   }
 
