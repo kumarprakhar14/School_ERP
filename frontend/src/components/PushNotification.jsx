@@ -120,7 +120,7 @@ export default function PushNotification() {
         </button>
         <button
           onClick={handleDismiss}
-          className="text-gray-400 hover:text-gray-700 transition-colors p-1"
+          className="text-ink-subtle hover:text-ink-secondary transition-colors p-1"
           title="Dismiss"
         >
           <X className="w-4 h-4" />

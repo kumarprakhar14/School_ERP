@@ -83,7 +83,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
       case 'PAID': return <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-green-100 text-green-700 uppercase"><CheckCircle2 className="w-3 h-3 mr-1"/> Paid</span>;
       case 'FAILED': return <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-red-100 text-red-700 uppercase"><XCircle className="w-3 h-3 mr-1"/> Failed</span>;
       case 'AWAITING_PAYMENT': return <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-blue-100 text-blue-700 uppercase"><RefreshCw className="w-3 h-3 mr-1"/> Awaiting</span>;
-      default: return <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-gray-100 text-gray-600 uppercase">{status}</span>;
+      default: return <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-surface-muted text-ink-secondary uppercase">{status}</span>;
     }
   };
 
@@ -92,15 +92,15 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
   return (
     <div className="space-y-6">
       
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-card overflow-hidden">
-        <div className="p-6 sm:p-8 flex justify-between items-center border-b border-gray-100 bg-gray-50/50">
+      <div className="bg-surface rounded-3xl border border-hairline shadow-card overflow-hidden">
+        <div className="p-6 sm:p-8 flex justify-between items-center border-b border-hairline bg-surface-subtle">
           <div>
-            <h2 className="text-xl font-bold text-gray-900 flex items-center"><CreditCard className="w-5 h-5 mr-2 text-indigo-600"/> Payment Orders</h2>
-            <p className="text-sm text-gray-500 mt-1">Lifecycle of purchase intent for this school.</p>
+            <h2 className="text-xl font-bold text-ink flex items-center"><CreditCard className="w-5 h-5 mr-2 text-blue-600"/> Payment Orders</h2>
+            <p className="text-sm text-ink-muted mt-1">Lifecycle of purchase intent for this school.</p>
           </div>
           <button 
             onClick={() => setCreateModalOpen(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center font-medium transition-colors shadow-sm text-sm"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl flex items-center font-medium transition-colors shadow-surface text-sm"
           >
             Create Test Order
           </button>
@@ -122,8 +122,8 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
                 header: 'Order ID / Provider',
                 render: (o) => (
                   <div>
-                    <div className="font-mono text-xs font-bold text-gray-900 truncate max-w-id-cell" title={o.id}>{o.id}</div>
-                    <div className="text-xs text-gray-500 mt-1 uppercase">{o.provider || 'None'}</div>
+                    <div className="font-mono text-xs font-bold text-ink truncate max-w-id-cell" title={o.id}>{o.id}</div>
+                    <div className="text-xs text-ink-muted mt-1 uppercase">{o.provider || 'None'}</div>
                   </div>
                 )
               },
@@ -131,15 +131,15 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
                 header: 'Amount',
                 render: (o) => (
                   <div>
-                    <div className="font-bold text-gray-900">{o.currency} {parseFloat(o.amount).toFixed(2)}</div>
-                    <div className="text-xs text-gray-500">{o.planPricing?.plan?.name || '-'}</div>
+                    <div className="font-bold text-ink">{o.currency} {parseFloat(o.amount).toFixed(2)}</div>
+                    <div className="text-xs text-ink-muted">{o.planPricing?.plan?.name || '-'}</div>
                   </div>
                 )
               },
               {
                 header: 'Purpose',
                 render: (o) => (
-                  <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded">{o.purpose.replace(/_/g, ' ')}</span>
+                  <span className="text-xs font-medium text-ink-secondary bg-surface-muted px-2 py-1 rounded">{o.purpose.replace(/_/g, ' ')}</span>
                 )
               },
               {
@@ -153,7 +153,7 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
                   o.status === 'AWAITING_PAYMENT' && (
                     <button 
                       onClick={() => setSimulateModal({ isOpen: true, orderId: o.id })}
-                      className="inline-flex items-center text-xs font-medium bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
+                      className="inline-flex items-center text-xs font-medium bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors"
                     >
                       <PlayCircle className="w-4 h-4 mr-1.5" /> Simulate
                     </button>
@@ -167,11 +167,11 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
 
       {/* Create Modal */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between">
-              <h2 className="font-bold text-gray-900">Create Payment Order</h2>
-              <button onClick={() => setCreateModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4">
+          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-hairline bg-surface-subtle flex justify-between">
+              <h2 className="font-bold text-ink">Create Payment Order</h2>
+              <button onClick={() => setCreateModalOpen(false)} className="text-ink-subtle hover:text-ink-secondary">✕</button>
             </div>
             <form onSubmit={handleCreateOrder} className="p-6 space-y-4">
               
@@ -181,8 +181,8 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Select Plan & Pricing</label>
-                <select required value={formData.planPricingId} onChange={e => setFormData({...formData, planPricingId: e.target.value})} className="w-full p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Select Plan & Pricing</label>
+                <select required value={formData.planPricingId} onChange={e => setFormData({...formData, planPricingId: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-surface">
                   <option value="">-- Choose Plan --</option>
                   {plans.map(p => (
                     <optgroup key={p.id} label={p.name}>
@@ -195,17 +195,17 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Purpose</label>
-                <select required value={formData.purpose} onChange={e => setFormData({...formData, purpose: e.target.value})} className="w-full p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Purpose</label>
+                <select required value={formData.purpose} onChange={e => setFormData({...formData, purpose: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-surface">
                   <option value="SUBSCRIPTION_PURCHASE">Initial Purchase</option>
                   <option value="SUBSCRIPTION_RENEWAL">Renewal</option>
                   <option value="SUBSCRIPTION_UPGRADE">Upgrade</option>
                 </select>
               </div>
 
-              <div className="pt-4 flex justify-end gap-2 border-t border-gray-100">
-                <button type="button" onClick={() => setCreateModalOpen(false)} className="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200">Cancel</button>
-                <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700">Create Order</button>
+              <div className="pt-4 flex justify-end gap-2 border-t border-hairline">
+                <button type="button" onClick={() => setCreateModalOpen(false)} className="px-4 py-2 text-sm font-medium text-ink-secondary bg-surface-subtle rounded-xl hover:bg-surface-muted">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-xl hover:bg-blue-700">Create Order</button>
               </div>
             </form>
           </div>

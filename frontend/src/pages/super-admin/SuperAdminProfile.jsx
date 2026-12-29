@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import EmailUpdateModal from '../../components/modals/EmailUpdateModal';
 import Badge from '../../components/ui/Badge';
 import { PanelSpinner } from '../../components/ui/Spinner';
+import Button from '../../components/ui/Button';
 
 export default function SuperAdminProfile() {
   const navigate = useNavigate();
@@ -198,10 +199,10 @@ export default function SuperAdminProfile() {
     const isEditing = editingField === field;
     
     return (
-      <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
-        {icon && <div className="mr-3 text-gray-400">{icon}</div>}
+      <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline group transition-all hover:bg-surface-muted">
+        {icon && <div className="mr-3 text-ink-subtle">{icon}</div>}
         <div className="flex-1">
-          <p className="text-xs text-gray-500 mb-1">{label}</p>
+          <p className="text-xs text-ink-muted mb-1">{label}</p>
           {isEditing ? (
             <div className="flex items-center">
               <input
@@ -212,7 +213,7 @@ export default function SuperAdminProfile() {
                 onBlur={handleInlineEditSubmit}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
-                className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
                 {...(field === 'email'
                   ? { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$' }
                   : field === 'phoneNo'
@@ -237,18 +238,18 @@ export default function SuperAdminProfile() {
   };
 
   const renderReadOnlyField = (label, value, icon = null) => (
-    <div className="flex items-center text-gray-700 bg-gray-50/50 rounded-2xl p-4 border border-gray-100">
-      {icon && <div className="mr-3 text-gray-400">{icon}</div>}
+    <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline">
+      {icon && <div className="mr-3 text-ink-subtle">{icon}</div>}
       <div className="flex-1">
-        <p className="text-xs text-gray-500 mb-1">{label}</p>
-        <p className="font-medium text-gray-500">{value || 'N/A'}</p>
+        <p className="text-xs text-ink-muted mb-1">{label}</p>
+        <p className="font-medium text-ink-muted">{value || 'N/A'}</p>
       </div>
     </div>
   );
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300">
-      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
+      <div className="bg-surface rounded-3xl shadow-card border border-hairline overflow-hidden">
         {/* Header Banner */}
         <div className="h-32 bg-gradient-to-r from-blue-600 to-purple-700"></div>
         
@@ -256,7 +257,7 @@ export default function SuperAdminProfile() {
           {/* Profile Picture */}
           <div className="absolute -top-16 left-8">
             <div className="relative group">
-              <div className="w-32 h-32 bg-white rounded-full p-2 shadow-lg">
+              <div className="w-32 h-32 bg-surface rounded-full p-2 shadow-lg">
                 <div 
                   className={`w-full h-full bg-gradient-to-tr from-blue-100 to-purple-100 rounded-full flex items-center justify-center text-blue-600 overflow-hidden ${previewPicUrl ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
                   onClick={() => previewPicUrl && setShowImageModal(true)}
@@ -302,12 +303,12 @@ export default function SuperAdminProfile() {
                 onChange={e => setFormData({...formData, name: e.target.value})}
                 onBlur={handleInlineEditSubmit}
                 onKeyDown={handleKeyDown}
-                className="text-2xl sm:text-3xl font-bold text-gray-900 bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 w-full mb-1"
+                className="text-2xl sm:text-3xl font-bold text-ink bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 w-full mb-1"
                 placeholder="Full Name"
               />
             ) : (
               <div className="flex items-center group">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mr-3">{formData.name || 'Not provided'}</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-ink mr-3">{formData.name || 'Not provided'}</h1>
                 <button 
                   onClick={() => setEditingField('name')}
                   className="text-blue-500 hover:text-blue-700 p-1 rounded-md hover:bg-blue-50 transition-all"
@@ -317,7 +318,7 @@ export default function SuperAdminProfile() {
               </div>
             )}
             <div className="flex items-center mt-1">
-              <p className="text-base sm:text-lg text-gray-500 font-medium capitalize mr-3">
+              <p className="text-base sm:text-lg text-ink-muted font-medium capitalize mr-3">
                 Super Administrator
               </p>
               {user.isPrimary && (
@@ -331,12 +332,12 @@ export default function SuperAdminProfile() {
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-6">
               <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Editable Profile Details</h3>
+                <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wider mb-3">Editable Profile Details</h3>
                 <div className="space-y-3">
-                  <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
-                    <div className="mr-3 text-gray-400"><Mail className="w-5 h-5" /></div>
+                  <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline group transition-all hover:bg-surface-muted">
+                    <div className="mr-3 text-ink-subtle"><Mail className="w-5 h-5" /></div>
                     <div className="flex-1">
-                      <p className="text-xs text-gray-500 mb-1">Email</p>
+                      <p className="text-xs text-ink-muted mb-1">Email</p>
                       <div className="font-medium flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <span className="break-all">{user.email || 'Email address'}</span>
@@ -374,7 +375,7 @@ export default function SuperAdminProfile() {
               </div>
 
               <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">System Attributes</h3>
+                <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wider mb-3">System Attributes</h3>
                 <div className="space-y-3">
                   {renderEditableField('erpId', 'ERP ID', formData.erpId, 'text', <User className="w-5 h-5" />)}
                   {renderReadOnlyField('Role', user.role, <Shield className="w-5 h-5" />)}
@@ -385,7 +386,7 @@ export default function SuperAdminProfile() {
 
             <div className="space-y-6">
               <div>
-                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">System Meta (Read-Only)</h3>
+                <h3 className="text-sm font-medium text-ink-muted uppercase tracking-wider mb-3">System Meta (Read-Only)</h3>
                 <div className="space-y-3">
                   {renderReadOnlyField('Account Status', user.isActive ? 'Active' : 'Inactive', <Activity className="w-5 h-5" />)}
                   {renderReadOnlyField('Archived', user.isArchived ? 'Yes' : 'No', <Database className="w-5 h-5" />)}
@@ -396,19 +397,11 @@ export default function SuperAdminProfile() {
             </div>
           </div>
 
-          <div className="mt-12 flex justify-end items-center pt-6 border-t border-gray-100">
-            <button 
-              onClick={handleUpdate}
-              disabled={isSubmitting}
-              className="flex items-center px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-70"
-            >
-              {isSubmitting ? (
-                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span>
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
+          <div className="mt-12 flex justify-end items-center pt-6 border-t border-hairline">
+            <Button size="lg" onClick={handleUpdate} loading={isSubmitting}>
+              <Save className="w-4 h-4 mr-2" />
               Save Changes
-            </button>
+            </Button>
           </div>
 
           <div className="mt-8 pt-6 border-t border-hairline">
@@ -494,7 +487,7 @@ export default function SuperAdminProfile() {
       />
 
       {showImageModal && previewPicUrl && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/50 backdrop-blur-sm" onClick={() => setShowImageModal(false)}>
           <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
             <img 
               src={previewPicUrl} 

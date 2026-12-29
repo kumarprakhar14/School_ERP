@@ -7,6 +7,7 @@ import { Building2, Calendar, Users, Edit2, Save, Shield, User, X, Trash2, Key, 
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import { PanelSpinner } from '../../components/ui/Spinner';
+import Button from '../../components/ui/Button';
 import SchoolSubscriptionTab from './school-profile/SchoolSubscriptionTab';
 import SchoolBillingTab from './school-profile/SchoolBillingTab';
 import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
@@ -226,10 +227,10 @@ export default function SchoolDetail() {
   const renderSchoolField = (field, label, value, type = 'text', icon = null) => {
     const isEditing = editingField === field;
     return (
-      <div className="flex items-center text-gray-700 bg-gray-50 rounded-2xl p-4 border border-gray-100 group transition-all hover:bg-gray-100">
-        {icon && <div className="mr-3 text-gray-400">{icon}</div>}
+      <div className="flex items-center text-ink-secondary bg-surface-subtle rounded-2xl p-4 border border-hairline group transition-all hover:bg-surface-muted">
+        {icon && <div className="mr-3 text-ink-subtle">{icon}</div>}
         <div className="flex-1">
-          <p className="text-xs text-gray-500 mb-1">{label}</p>
+          <p className="text-xs text-ink-muted mb-1">{label}</p>
           {isEditing ? (
             <div className="flex items-center">
               {type === 'color' ? (
@@ -241,9 +242,9 @@ export default function SchoolDetail() {
                     onChange={e => setSchoolFormData({...schoolFormData, [field]: e.target.value})}
                     className="h-8 w-8 cursor-pointer rounded"
                   />
-                  <span className="text-sm font-mono text-gray-600">{schoolFormData[field]}</span>
+                  <span className="text-sm font-mono text-ink-secondary">{schoolFormData[field]}</span>
                   <button onClick={handleUpdateSchool} className="ml-auto p-1 text-blue-600 bg-blue-50 rounded"><Save className="w-4 h-4"/></button>
-                  <button onClick={() => setEditingField(null)} className="p-1 text-gray-500 bg-gray-100 rounded"><X className="w-4 h-4"/></button>
+                  <button onClick={() => setEditingField(null)} className="p-1 text-ink-muted bg-surface-muted rounded"><X className="w-4 h-4"/></button>
                 </div>
               ) : type === 'textarea' ? (
                 <div className="flex flex-col w-full space-y-2">
@@ -252,12 +253,12 @@ export default function SchoolDetail() {
                     value={schoolFormData[field]}
                     onChange={e => setSchoolFormData({...schoolFormData, [field]: e.target.value})}
                     onKeyDown={(e) => { if (e.key === 'Escape') setEditingField(null); }}
-                    className="w-full bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                     rows={3}
                   />
                   <div className="flex justify-end space-x-2">
                     <button onClick={handleUpdateSchool} className="text-xs px-2 py-1 bg-blue-600 text-white rounded">Save</button>
-                    <button onClick={() => setEditingField(null)} className="text-xs px-2 py-1 bg-gray-200 text-gray-700 rounded">Cancel</button>
+                    <button onClick={() => setEditingField(null)} className="text-xs px-2 py-1 bg-surface-muted text-ink-secondary rounded">Cancel</button>
                   </div>
                 </div>
               ) : (
@@ -268,7 +269,7 @@ export default function SchoolDetail() {
                     value={schoolFormData[field]}
                     onChange={e => setSchoolFormData({...schoolFormData, [field]: e.target.value})}
                     onKeyDown={handleKeyDown}
-                    className="flex-1 bg-white border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="flex-1 bg-surface border border-blue-300 rounded px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                   />
                   <button onClick={handleUpdateSchool} className="p-1 text-blue-600 bg-blue-50 rounded"><Save className="w-4 h-4"/></button>
                 </div>
@@ -279,7 +280,7 @@ export default function SchoolDetail() {
               <span className="truncate pr-4">
                 {type === 'color' ? (
                   <span className="flex items-center">
-                    <span className="w-4 h-4 rounded-full mr-2 shadow-sm" style={{ backgroundColor: value }}></span>
+                    <span className="w-4 h-4 rounded-full mr-2 shadow-surface" style={{ backgroundColor: value }}></span>
                     {value}
                   </span>
                 ) : type === 'date' ? (
@@ -305,22 +306,22 @@ export default function SchoolDetail() {
     <div className="max-w-5xl mx-auto py-4 sm:py-8 px-4 sm:px-6 lg:px-8 animate-in fade-in zoom-in duration-300 space-y-6">
       
       {/* Tabs */}
-      <div className="flex border-b border-gray-200">
+      <div className="flex border-b border-hairline">
         <button
           onClick={() => setActiveTab('overview')}
-          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${activeTab === 'overview' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${activeTab === 'overview' ? 'border-blue-600 text-blue-600' : 'border-transparent text-ink-muted hover:text-ink-secondary hover:border-hairline'}`}
         >
           <div className="flex items-center"><Settings className="w-4 h-4 mr-2"/> General Overview</div>
         </button>
         <button
           onClick={() => setActiveTab('subscription')}
-          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${activeTab === 'subscription' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${activeTab === 'subscription' ? 'border-blue-600 text-blue-600' : 'border-transparent text-ink-muted hover:text-ink-secondary hover:border-hairline'}`}
         >
           <div className="flex items-center"><Activity className="w-4 h-4 mr-2"/> Subscriptions & Access</div>
         </button>
         <button
           onClick={() => setActiveTab('billing')}
-          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${activeTab === 'billing' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${activeTab === 'billing' ? 'border-blue-600 text-blue-600' : 'border-transparent text-ink-muted hover:text-ink-secondary hover:border-hairline'}`}
         >
           <div className="flex items-center"><CreditCard className="w-4 h-4 mr-2"/> Billing</div>
         </button>
@@ -329,19 +330,19 @@ export default function SchoolDetail() {
       {activeTab === 'overview' ? (
         <>
           {/* Overview Card */}
-          <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden relative">
-        <div className="h-2 bg-gradient-to-r from-blue-600 to-indigo-600 w-full absolute top-0 left-0"></div>
+          <div className="bg-surface rounded-3xl shadow-card border border-hairline overflow-hidden relative">
+        <div className="h-2 bg-gradient-to-r from-blue-600 to-blue-700 w-full absolute top-0 left-0"></div>
         <div className="p-6 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div className="flex items-center">
-              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 mr-4 shrink-0 shadow-sm">
+              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 mr-4 shrink-0 shadow-surface">
                 <Building2 className="w-8 h-8" />
               </div>
               <div>
                 <div className="flex items-center">
-                  <h1 className="text-2xl font-bold text-gray-900 leading-tight mr-3">{school.name}</h1>
+                  <h1 className="text-2xl font-bold text-ink leading-tight mr-3">{school.name}</h1>
                   {school.isArchived ? (
-                    <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wider">Archived</span>
+                    <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-surface-muted text-ink-secondary border border-hairline uppercase tracking-wider">Archived</span>
                   ) : new Date(school.validUntil) < new Date() ? (
                       <span className='px-2.5 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-100'>Expired</span>
                     ) : (
@@ -351,8 +352,8 @@ export default function SchoolDetail() {
                     <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-green-50 text-green-600 border border-green-100 uppercase tracking-wider">Active</span>
                   ))}
                 </div>
-                <p className="text-sm text-gray-500 flex items-center mt-1 font-medium">
-                  School Code: <span className="ml-1 text-gray-800 bg-gray-100 px-2 py-0.5 rounded font-mono">{school.code}</span>
+                <p className="text-sm text-ink-muted flex items-center mt-1 font-medium">
+                  School Code: <span className="ml-1 text-ink bg-surface-muted px-2 py-0.5 rounded font-mono">{school.code}</span>
                 </p>
               </div>
             </div>
@@ -360,8 +361,8 @@ export default function SchoolDetail() {
               <div className="bg-blue-50/80 px-4 py-2 rounded-xl flex items-center border border-blue-100/50">
                 <Users className="w-5 h-5 text-blue-600 mr-2" />
                 <div>
-                  <p className="text-2xs text-gray-500 font-semibold uppercase tracking-wider">Total Users</p>
-                  <p className="font-bold text-gray-900 text-lg leading-tight">{school._count?.users || 0}</p>
+                  <p className="text-2xs text-ink-muted font-semibold uppercase tracking-wider">Total Users</p>
+                  <p className="font-bold text-ink text-lg leading-tight">{school._count?.users || 0}</p>
                 </div>
               </div>
             </div>
@@ -369,12 +370,12 @@ export default function SchoolDetail() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">General Settings</h3>
+              <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">General Settings</h3>
               {renderSchoolField('name', 'School Name', school.name, 'text')}
               {renderSchoolField('description', 'Description', school.settings?.description, 'textarea')}
             </div>
             <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Configuration</h3>
+              <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">Configuration</h3>
               {renderSchoolField('validUntil', 'Subscription Valid Until', school.validUntil, 'date', <Calendar className="w-4 h-4" />)}
               {renderSchoolField('themeColor', 'Brand Theme Color', school.settings?.themeColor, 'color')}
             </div>
@@ -383,21 +384,21 @@ export default function SchoolDetail() {
       </div>
 
       {/* Admin Users Section */}
-      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
-        <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/30">
+      <div className="bg-surface rounded-3xl shadow-card border border-hairline overflow-hidden">
+        <div className="px-6 py-5 border-b border-hairline flex justify-between items-center bg-surface-subtle">
           <div className="flex items-center">
-            <Shield className="w-5 h-5 text-indigo-600 mr-2" />
-            <h2 className="text-lg font-bold text-gray-900">School Administrators</h2>
+            <Shield className="w-5 h-5 text-blue-600 mr-2" />
+            <h2 className="text-lg font-bold text-ink">School Administrators</h2>
           </div>
           <button 
             onClick={() => setShowAddAdminModal(true)}
-            className="flex items-center px-3 py-1.5 bg-indigo-600 text-white rounded-lg shadow-sm hover:bg-indigo-700 transition-all font-medium text-xs focus:ring-4 focus:ring-indigo-100"
+            className="flex items-center px-3 py-1.5 bg-blue-600 text-white rounded-lg shadow-sm hover:bg-blue-700 transition-all font-medium text-xs focus:ring-4 focus:ring-blue-100"
           >
             <User className="w-3.5 h-3.5 mr-1.5" /> Add Admin
           </button>
         </div>
         
-        <div className="border-t border-gray-100">
+        <div className="border-t border-hairline">
           <ResponsiveTable
             data={admins}
             error={adminsError}
@@ -412,20 +413,20 @@ export default function SchoolDetail() {
                 header: 'Admin Details',
                 render: (admin) => (
                   <div className="flex items-center">
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center mr-3 font-semibold text-xs">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center mr-3 font-semibold text-xs">
                       {admin.name.charAt(0)}
                     </div>
-                    <span className="font-medium text-gray-900">{admin.name}</span>
+                    <span className="font-medium text-ink">{admin.name}</span>
                   </div>
                 )
               },
               {
                 header: 'ERP ID',
-                render: (admin) => <span className="text-gray-600 font-mono text-xs">{admin.erpId}</span>
+                render: (admin) => <span className="text-ink-secondary font-mono text-xs">{admin.erpId}</span>
               },
               {
                 header: 'Contact',
-                render: (admin) => <span className="text-gray-600">{admin.phoneNo || admin.email || '-'}</span>
+                render: (admin) => <span className="text-ink-secondary">{admin.phoneNo || admin.email || '-'}</span>
               },
               {
                 header: 'Actions',
@@ -458,13 +459,13 @@ export default function SchoolDetail() {
               }
             ]}
             renderMobileCard={(admin) => (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
-                <div className="flex justify-between items-start border-b border-gray-50 pb-3">
+              <div className="bg-surface rounded-xl shadow-card border border-hairline p-4 space-y-3">
+                <div className="flex justify-between items-start border-b border-hairline pb-3">
                   <div className="flex items-center">
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center mr-3 font-semibold text-xs">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center mr-3 font-semibold text-xs">
                       {admin.name.charAt(0)}
                     </div>
-                    <span className="font-medium text-gray-900">{admin.name}</span>
+                    <span className="font-medium text-ink">{admin.name}</span>
                   </div>
                   <div className="flex gap-2">
                     <button 
@@ -492,12 +493,12 @@ export default function SchoolDetail() {
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <span className="text-gray-500 text-xs block">ERP ID</span>
-                    <span className="text-gray-600 font-mono text-xs">{admin.erpId}</span>
+                    <span className="text-ink-muted text-xs block">ERP ID</span>
+                    <span className="text-ink-secondary font-mono text-xs">{admin.erpId}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500 text-xs block">Contact</span>
-                    <span className="text-gray-600">{admin.phoneNo || admin.email || '-'}</span>
+                    <span className="text-ink-muted text-xs block">Contact</span>
+                    <span className="text-ink-secondary">{admin.phoneNo || admin.email || '-'}</span>
                   </div>
                 </div>
               </div>
@@ -507,20 +508,20 @@ export default function SchoolDetail() {
       </div>
 
       {/* Lifecycle Actions */}
-      <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden mt-6 p-6 sm:p-8 shadow-card">
-        <h3 className="text-lg font-bold text-gray-900 mb-4">Lifecycle Controls</h3>
+      <div className="bg-surface rounded-3xl border border-hairline overflow-hidden mt-6 p-6 sm:p-8 shadow-card">
+        <h3 className="text-lg font-bold text-ink mb-4">Lifecycle Controls</h3>
         <div className="flex flex-col sm:flex-row gap-4">
           {school.isArchived ? (
             <button 
               onClick={() => handleLifecycleAction('restore')}
-              className="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors font-medium border border-gray-200"
+              className="px-5 py-2.5 bg-surface-subtle text-ink-secondary rounded-xl hover:bg-surface-muted transition-colors font-medium border border-hairline"
             >
               Restore School
             </button>
           ) : (
             <button 
               onClick={() => handleLifecycleAction('archive')}
-              className="px-5 py-2.5 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium border border-gray-300"
+              className="px-5 py-2.5 bg-surface text-ink-secondary rounded-xl hover:bg-surface-subtle transition-colors font-medium border border-hairline"
             >
               Archive School
             </button>
@@ -572,36 +573,34 @@ export default function SchoolDetail() {
 
       {/* MODALS */}
       {showAddAdminModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
-              <h2 className="text-lg font-bold text-gray-900">Add Administrator</h2>
-              <button onClick={() => setShowAddAdminModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4">
+          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-hairline flex justify-between items-center bg-surface-subtle shrink-0">
+              <h2 className="text-lg font-bold text-ink">Add Administrator</h2>
+              <button onClick={() => setShowAddAdminModal(false)} className="text-ink-subtle hover:text-ink-secondary p-1 rounded-md hover:bg-surface-muted transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleAddAdminSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input required type="text" value={adminFormData.name} onChange={e => setAdminFormData({...adminFormData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="e.g. Jane Doe" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Full Name</label>
+                <input required type="text" value={adminFormData.name} onChange={e => setAdminFormData({...adminFormData, name: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="e.g. Jane Doe" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optional)</label>
-                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={adminFormData.email} onChange={e => setAdminFormData({...adminFormData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="Email address" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Email (Optional)</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={adminFormData.email} onChange={e => setAdminFormData({...adminFormData, email: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Email address" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No. (Optional)</label>
-                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="Phone number" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Phone No. (Optional)</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Phone number" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input required type="password" value={adminFormData.password} onChange={e => setAdminFormData({...adminFormData, password: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" placeholder="••••••••" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Password</label>
+                <input required type="password" value={adminFormData.password} onChange={e => setAdminFormData({...adminFormData, password: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="••••••••" />
               </div>
               <div className="pt-4 flex justify-end space-x-3">
-                <button type="button" onClick={() => setShowAddAdminModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center">
-                  {isSubmitting ? <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span> : 'Add Admin'}
-                </button>
+                <button type="button" onClick={() => setShowAddAdminModal(false)} className="px-4 py-2 text-sm font-medium text-ink-secondary bg-surface border border-hairline rounded-xl hover:bg-surface-subtle transition-colors">Cancel</button>
+                <Button type="submit" loading={isSubmitting}>Add Admin</Button>
               </div>
             </form>
           </div>
@@ -609,26 +608,26 @@ export default function SchoolDetail() {
       )}
 
       {showEditAdminModal && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
-              <h2 className="text-lg font-bold text-gray-900">Edit Administrator</h2>
-              <button onClick={() => setShowEditAdminModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4">
+          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-hairline flex justify-between items-center bg-surface-subtle shrink-0">
+              <h2 className="text-lg font-bold text-ink">Edit Administrator</h2>
+              <button onClick={() => setShowEditAdminModal(false)} className="text-ink-subtle hover:text-ink-secondary p-1 rounded-md hover:bg-surface-muted transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleEditAdminSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input required type="text" value={adminFormData.name} onChange={e => setAdminFormData({...adminFormData, name: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Full Name</label>
+                <input required type="text" value={adminFormData.name} onChange={e => setAdminFormData({...adminFormData, name: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={adminFormData.email} onChange={e => setAdminFormData({...adminFormData, email: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Email</label>
+                <input type="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" value={adminFormData.email} onChange={e => setAdminFormData({...adminFormData, email: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone No.</label>
-                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+                <label className="block text-sm font-medium text-ink-secondary mb-1">Phone No.</label>
+                <input type="text" pattern="^\+?[0-9\s()-]{7,20}$" value={adminFormData.phoneNo} onChange={e => setAdminFormData({...adminFormData, phoneNo: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
               </div>
               <div className="bg-surface-subtle p-3.5 rounded-xl border border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -655,10 +654,8 @@ export default function SchoolDetail() {
                 </button>
               </div>
               <div className="pt-4 flex justify-end space-x-3">
-                <button type="button" onClick={() => setShowEditAdminModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center">
-                  {isSubmitting ? <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span> : 'Save Changes'}
-                </button>
+                <button type="button" onClick={() => setShowEditAdminModal(false)} className="px-4 py-2 text-sm font-medium text-ink-secondary bg-surface border border-hairline rounded-xl hover:bg-surface-subtle transition-colors">Cancel</button>
+                <Button type="submit" loading={isSubmitting}>Save Changes</Button>
               </div>
             </form>
           </div>

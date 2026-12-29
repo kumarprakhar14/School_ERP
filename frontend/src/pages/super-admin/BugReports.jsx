@@ -71,40 +71,40 @@ export default function BugReports() {
     <div className="max-w-7xl mx-auto pb-12">
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center">
+          <h1 className="text-2xl font-bold text-ink tracking-tight flex items-center">
             <Bug className="w-7 h-7 mr-3 text-blue-600" />
             Bug Reports
           </h1>
-          <p className="text-sm text-gray-500 mt-2">Manage and track issues reported by users across all schools.</p>
+          <p className="text-sm text-ink-muted mt-2">Manage and track issues reported by users across all schools.</p>
         </div>
         <button 
           onClick={fetchBugs} 
-          className="flex items-center px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors shadow-sm text-sm font-medium"
+          className="flex items-center px-4 py-2 bg-surface border border-hairline text-ink-secondary rounded-xl hover:bg-surface-subtle transition-colors shadow-surface text-sm font-medium"
         >
           <RefreshCcw className="w-4 h-4 mr-2" />
           Refresh
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-card border border-gray-100 overflow-hidden">
-        <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4 bg-gray-50/50">
+      <div className="bg-surface rounded-3xl shadow-card border border-hairline overflow-hidden">
+        <div className="p-6 border-b border-hairline flex flex-col sm:flex-row justify-between items-center gap-4 bg-surface-subtle">
           <div className="relative w-full sm:w-96">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-subtle" />
             <input
               type="text"
               placeholder="Search bugs, users, or schools..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all bg-white"
+              className="w-full pl-10 pr-4 py-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all bg-surface"
             />
           </div>
-          <div className="flex bg-gray-100 p-1 rounded-xl w-full sm:w-auto">
+          <div className="flex bg-surface-muted p-1 rounded-xl w-full sm:w-auto">
             {['ALL', 'OPEN', 'IN_PROGRESS', 'CLOSED'].map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  filter === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                  filter === f ? 'bg-surface text-ink shadow-surface' : 'text-ink-muted hover:text-ink-secondary'
                 }`}
               >
                 {f.replace('_', ' ')}
@@ -157,32 +157,32 @@ export default function BugReports() {
           </div>
         ) : (
           <>
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-hairline">
               {(isBugsExpanded ? filteredBugs : filteredBugs.slice(0, BUG_FOLD_COUNT)).map((bug) => (
-              <div key={bug.id} className="p-6 hover:bg-gray-50/50 transition-colors">
+              <div key={bug.id} className="p-6 hover:bg-surface-subtle transition-colors">
                 <div className="flex flex-col lg:flex-row gap-6">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       {getStatusBadge(bug.status)}
-                      <span className="text-xs text-gray-400 font-medium">
+                      <span className="text-xs text-ink-subtle font-medium">
                         {new Date(bug.createdAt).toLocaleString()}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">{bug.title}</h3>
-                    <p className="text-gray-600 text-sm whitespace-pre-wrap mb-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    <h3 className="text-lg font-bold text-ink mb-2">{bug.title}</h3>
+                    <p className="text-ink-secondary text-sm whitespace-pre-wrap mb-4 bg-surface-subtle p-4 rounded-xl border border-hairline">
                       {bug.description}
                     </p>
                     
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                    <div className="flex items-center gap-4 text-xs text-ink-muted">
                       <div className="flex items-center">
                         <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold mr-2">
                           {bug.reportedBy?.name.charAt(0)}
                         </div>
-                        <span className="font-medium text-gray-700 mr-1">{bug.reportedBy?.name}</span>
+                        <span className="font-medium text-ink-secondary mr-1">{bug.reportedBy?.name}</span>
                         ({bug.reportedBy?.role.replace('_', ' ')})
                       </div>
-                      <div className="w-1 h-1 rounded-full bg-gray-300"></div>
-                      <div className="flex items-center font-medium text-gray-600">
+                      <div className="w-1 h-1 rounded-full bg-surface-muted"></div>
+                      <div className="flex items-center font-medium text-ink-secondary">
                         <Building2 className="w-3.5 h-3.5 mr-1" />
                         {bug.reportedBy?.school?.name || 'Unknown School'}
                       </div>
@@ -191,7 +191,7 @@ export default function BugReports() {
 
                   <div className="flex flex-col gap-4 lg:w-64 shrink-0">
                     <div>
-                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Update Status</p>
+                      <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">Update Status</p>
                       <select
                         value={bug.status}
                         onChange={(e) => updateStatus(bug.id, e.target.value)}
@@ -201,15 +201,15 @@ export default function BugReports() {
                           ${bug.status === 'CLOSED' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : ''}
                         `}
                       >
-                        <option value="OPEN" className="text-gray-900 bg-white">OPEN</option>
-                        <option value="IN_PROGRESS" className="text-gray-900 bg-white">IN PROGRESS</option>
-                        <option value="CLOSED" className="text-gray-900 bg-white">CLOSED</option>
+                        <option value="OPEN" className="text-ink bg-surface">OPEN</option>
+                        <option value="IN_PROGRESS" className="text-ink bg-surface">IN PROGRESS</option>
+                        <option value="CLOSED" className="text-ink bg-surface">CLOSED</option>
                       </select>
                     </div>
 
                     {bug.screenshots && bug.screenshots.length > 0 && (
                       <div>
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 flex items-center">
+                        <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2 flex items-center">
                           <ImageIcon className="w-3.5 h-3.5 mr-1" /> Screenshots ({bug.screenshots.length})
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -218,7 +218,7 @@ export default function BugReports() {
                               key={i}
                               src={url} 
                               alt={`Screenshot ${i+1}`}
-                              className="w-16 h-16 rounded-lg object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                              className="w-16 h-16 rounded-lg object-cover border border-hairline cursor-pointer hover:opacity-80 transition-opacity"
                               onClick={() => setSelectedImage(url)}
                             />
                           ))}
@@ -244,7 +244,7 @@ export default function BugReports() {
 
       {/* Image Preview Modal */}
       {selectedImage && createPortal(
-        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setSelectedImage(null)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/50 backdrop-blur-sm" onClick={() => setSelectedImage(null)}>
           <div className="relative max-w-5xl w-full flex justify-center animate-in zoom-in duration-200">
             <img src={selectedImage} alt="Full size screenshot" className="max-w-full max-h-image-modal rounded-xl shadow-2xl object-contain" />
           </div>

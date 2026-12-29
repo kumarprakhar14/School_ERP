@@ -19,8 +19,6 @@ class ErrorBoundary extends React.Component {
   }
 
   handleReset = () => {
-    // When testing or in some cases, the user might want to try again
-    this.setState({ hasError: false, error: null, errorInfo: null });
     // It's often safer to just reload the window if it's a global crash
     window.location.reload();
   };
@@ -35,7 +33,7 @@ class ErrorBoundary extends React.Component {
             </div>
             <h2 className="font-heading text-xl font-bold text-ink mb-2">Something went wrong</h2>
             <p className="text-ink-muted text-sm mb-6 leading-relaxed">
-              An unexpected error occurred while rendering this view. Please reload the page or report this issue if it persists.
+              An unexpected error occurred while rendering this view. Please reload the page. If the problem persists, contact your school administrator.
             </p>
             
             {import.meta.env.DEV && this.state.error && (

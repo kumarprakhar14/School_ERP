@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
+import Button from '../../components/ui/Button';
 
 export default function FeeImportWizard() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -162,23 +163,20 @@ export default function FeeImportWizard() {
     <div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900 capitalize">Fee Import Wizard</h2>
-          <p className="text-gray-500 text-sm mt-1">Multi-stage onboarding to ensure 100% financial correctness.</p>
+          <h2 className="text-xl font-bold text-ink capitalize">Fee Import Wizard</h2>
+          <p className="text-ink-muted text-sm mt-1">Multi-stage onboarding to ensure 100% financial correctness.</p>
         </div>
         {currentStep === 1 && (
-          <button
-            onClick={downloadTemplate}
-            className="flex items-center px-4 py-2.5 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-100 transition-colors font-medium text-sm border border-blue-200"
-          >
+          <Button variant="soft" size="sm" onClick={downloadTemplate}>
             Download Template
-          </button>
+          </Button>
         )}
       </div>
 
       {/* STEP 1: Upload */}
       {currentStep === 1 && (
         <form onSubmit={handleUpload}>
-          <div className={`border-2 border-dashed rounded-3xl p-10 text-center transition-all duration-300 relative ${file ? 'border-blue-400 bg-blue-50/30' : 'border-gray-200 hover:border-blue-400 hover:bg-gray-50'}`}>
+          <div className={`border-2 border-dashed rounded-3xl p-10 text-center transition-all duration-300 relative ${file ? 'border-blue-400 bg-blue-50/30' : 'border-hairline hover:border-blue-400 hover:bg-surface-subtle'}`}>
             <input 
               type="file" 
               accept=".xlsx, .csv" 
@@ -186,31 +184,27 @@ export default function FeeImportWizard() {
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />
             <div className="pointer-events-none">
-              <div className={`mx-auto w-16 h-16 mb-4 rounded-full flex items-center justify-center transition-colors ${file ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'}`}>
+              <div className={`mx-auto w-16 h-16 mb-4 rounded-full flex items-center justify-center transition-colors ${file ? 'bg-blue-100 text-blue-600' : 'bg-surface-subtle text-ink-subtle'}`}>
                 {file ? <FileSpreadsheet className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
               </div>
               {file ? (
                 <div>
-                  <p className="text-lg font-semibold text-gray-900 mb-1">{file.name}</p>
-                  <p className="text-sm text-gray-500">Ready to validate & match</p>
+                  <p className="text-lg font-semibold text-ink mb-1">{file.name}</p>
+                  <p className="text-sm text-ink-muted">Ready to validate & match</p>
                 </div>
               ) : (
                 <div>
-                  <p className="text-lg font-semibold text-gray-900 mb-1">Click or drag file to upload</p>
-                  <p className="text-sm text-gray-500">Support for .xlsx, .csv</p>
+                  <p className="text-lg font-semibold text-ink mb-1">Click or drag file to upload</p>
+                  <p className="text-sm text-ink-muted">Support for .xlsx, .csv</p>
                 </div>
               )}
             </div>
           </div>
 
           <div className="mt-8 flex justify-end">
-            <button
-              type="submit"
-              disabled={!file || isProcessing}
-              className="flex items-center px-6 py-3 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 hover:shadow-lg transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isProcessing ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Processing...</> : 'Upload & Validate'}
-            </button>
+            <Button type="submit" size="lg" disabled={!file} loading={isProcessing}>
+              {isProcessing ? 'Processing...' : 'Upload & Validate'}
+            </Button>
           </div>
         </form>
       )}
@@ -228,26 +222,26 @@ export default function FeeImportWizard() {
             </div>
           </div>
 
-          <div className="border border-gray-200 rounded-xl overflow-hidden max-h-scroll-list overflow-y-auto">
+          <div className="border border-hairline rounded-xl overflow-hidden max-h-scroll-list overflow-y-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 sticky top-0 border-b border-gray-200">
+              <thead className="bg-surface-subtle sticky top-0 border-b border-hairline">
                 <tr>
-                  <th className="p-3 font-semibold text-gray-600">Row</th>
-                  <th className="p-3 font-semibold text-gray-600">Spreadsheet Data</th>
-                  <th className="p-3 font-semibold text-gray-600">Map To Student</th>
+                  <th className="p-3 font-semibold text-ink-secondary">Row</th>
+                  <th className="p-3 font-semibold text-ink-secondary">Spreadsheet Data</th>
+                  <th className="p-3 font-semibold text-ink-secondary">Map To Student</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-hairline">
                 {ambiguousRows.map((row) => (
                   <tr key={row.rowNumber}>
-                    <td className="p-3 text-gray-500 font-mono">#{row.rowNumber}</td>
+                    <td className="p-3 text-ink-muted font-mono">#{row.rowNumber}</td>
                     <td className="p-3">
-                      <div className="font-medium text-gray-900">{row.studentName || 'No Name'}</div>
-                      <div className="text-xs text-gray-500">ERP: {row.erpId || '-'} | Class: {row.className} {row.section}</div>
+                      <div className="font-medium text-ink">{row.studentName || 'No Name'}</div>
+                      <div className="text-xs text-ink-muted">ERP: {row.erpId || '-'} | Class: {row.className} {row.section}</div>
                     </td>
                     <td className="p-3">
                       <select 
-                        className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full border border-hairline rounded-lg p-2 text-sm focus:ring-blue-500 focus:border-blue-500"
                         value={resolutions[row.rowNumber] || ''}
                         onChange={(e) => handleResolve(row.rowNumber, e.target.value)}
                       >
@@ -266,13 +260,9 @@ export default function FeeImportWizard() {
           </div>
 
           <div className="flex justify-end pt-4">
-            <button
-              onClick={submitResolutions}
-              disabled={isProcessing || Object.keys(resolutions).length < ambiguousRows.length}
-              className="flex items-center px-6 py-3 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 disabled:opacity-50"
-            >
-              {isProcessing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Resolving...</> : 'Confirm Mapping & Preview'}
-            </button>
+            <Button size="lg" onClick={submitResolutions} disabled={Object.keys(resolutions).length < ambiguousRows.length} loading={isProcessing}>
+              {isProcessing ? 'Resolving...' : 'Confirm Mapping & Preview'}
+            </Button>
           </div>
         </div>
       )}
@@ -281,15 +271,15 @@ export default function FeeImportWizard() {
       {currentStep === 3 && previewData && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-gray-900">Financial Reconciliation Preview</h3>
+            <h3 className="font-bold text-ink">Financial Reconciliation Preview</h3>
             <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full">Ready for Commit</span>
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 bg-gray-50 rounded-2xl border border-gray-100 text-center">
-              <div className="text-sm font-semibold text-gray-500 mb-1">Total Fee Invoices</div>
-              <div className="text-2xl font-black text-gray-900">₹{(previewData.totalInvoiceAmount / 100).toLocaleString('en-IN')}</div>
-              <div className="text-xs text-gray-400 mt-2">{previewData.invoiceCount} invoices to generate</div>
+            <div className="p-5 bg-surface-subtle rounded-2xl border border-hairline text-center">
+              <div className="text-sm font-semibold text-ink-muted mb-1">Total Fee Invoices</div>
+              <div className="text-2xl font-black text-ink">₹{(previewData.totalInvoiceAmount / 100).toLocaleString('en-IN')}</div>
+              <div className="text-xs text-ink-subtle mt-2">{previewData.invoiceCount} invoices to generate</div>
             </div>
             <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-100 text-center">
               <div className="text-sm font-semibold text-emerald-700 mb-1">Total Paid</div>
@@ -304,13 +294,9 @@ export default function FeeImportWizard() {
           </div>
 
           <div className="flex justify-end pt-4">
-            <button
-              onClick={handleConfirm}
-              disabled={isProcessing}
-              className="flex items-center px-6 py-3 bg-indigo-600 text-white rounded-xl shadow-md hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {isProcessing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Committing...</> : 'Confirm & Import Data'}
-            </button>
+            <Button size="lg" onClick={handleConfirm} loading={isProcessing}>
+              {isProcessing ? 'Committing...' : 'Confirm & Import Data'}
+            </Button>
           </div>
         </div>
       )}
@@ -321,18 +307,19 @@ export default function FeeImportWizard() {
           <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10 text-emerald-600" />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 mb-2">Import Successful!</h2>
-          <p className="text-gray-500 mb-8">All fee records and payments have been permanently saved to the database.</p>
-          <button
+          <h2 className="text-2xl font-black text-ink mb-2">Import Successful!</h2>
+          <p className="text-ink-muted mb-8">All fee records and payments have been permanently saved to the database.</p>
+          <Button
+            variant="secondary"
+            size="lg"
             onClick={() => {
               setFile(null);
               setJobId(null);
               setCurrentStep(1);
             }}
-            className="px-6 py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors"
           >
             Import Another File
-          </button>
+          </Button>
         </div>
       )}
     </div>
