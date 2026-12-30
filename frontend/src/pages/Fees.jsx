@@ -8,6 +8,9 @@ import { toast } from 'sonner';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ResponsiveTable from '../components/ui/ResponsiveTable';
 import EntityCombobox from '../components/ui/EntityCombobox';
+import Select from '../components/ui/Select';
+import DatePicker from '../components/ui/DatePicker';
+import MonthPicker from '../components/ui/MonthPicker';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
@@ -385,6 +388,16 @@ export default function Fees() {
 
   const handleRecordPayment = async (e) => {
     e.preventDefault();
+    // Native `required` validation no longer applies to themed Select/DatePicker
+    // controls, so mirror the same rules here.
+    if (!paymentForm.paymentMode) {
+      toast.error('Select a payment mode.');
+      return;
+    }
+    if (!isEditing && (!paymentForm.studentId || !paymentForm.invoiceId || !paymentForm.amount)) {
+      toast.error('Select a student, outstanding invoice, and enter the amount paid.');
+      return;
+    }
     try {
       if (isEditing) {
         const updatePayload = {
@@ -1099,19 +1112,25 @@ export default function Fees() {
 
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-1.5">Due Date (Optional)</label>
-                  <input type="date" value={invoiceForm.dueDate} onChange={e => setInvoiceForm({...invoiceForm, dueDate: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+                  <DatePicker
+                    value={invoiceForm.dueDate}
+                    onChange={ymd => setInvoiceForm({...invoiceForm, dueDate: ymd})}
+                    clearable
+                    ariaLabel="Due date"
+                  />
                 </div>
 
-                <div>
+                <div className="col-span-1 sm:col-span-2">
                   <label className="block text-sm font-semibold text-ink mb-1.5">Billing Month</label>
-                  <select required value={invoiceForm.month} onChange={e => setInvoiceForm({...invoiceForm, month: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
-                    {monthNames.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-semibold text-ink mb-1.5">Billing Year</label>
-                  <input required type="number" value={invoiceForm.year} onChange={e => setInvoiceForm({...invoiceForm, year: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+                  <MonthPicker
+                    value={invoiceForm.year && invoiceForm.month ? `${invoiceForm.year}-${String(invoiceForm.month).padStart(2, '0')}` : ''}
+                    onChange={monthStr => {
+                      if (!monthStr) return;
+                      const [y, m] = monthStr.split('-').map(Number);
+                      setInvoiceForm({...invoiceForm, year: y, month: m});
+                    }}
+                    ariaLabel="Billing month"
+                  />
                 </div>
               </div>
 
@@ -1150,20 +1169,17 @@ export default function Fees() {
 
                 <div className="col-span-1 sm:col-span-2">
                   <label className="block text-sm font-semibold text-ink mb-1.5">Outstanding Invoice</label>
-                  <select disabled={isEditing} required={!isEditing} value={paymentForm.invoiceId} onChange={e => setPaymentForm({...paymentForm, invoiceId: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none disabled:opacity-60">
-                    {isEditing ? (
-                      <option value="">(Invoice locked during edit)</option>
-                    ) : (
-                      <>
-                        <option value="">Select Invoice...</option>
-                        {outstandingInvoices.map(inv => (
-                          <option key={inv.id} value={inv.id}>
-                            {inv.invoiceNumber} ({monthNames[inv.month - 1]} {inv.year}) - Due: ₹{(inv.outstandingAmount / 100).toFixed(2)}
-                          </option>
-                        ))}
-                      </>
-                    )}
-                  </select>
+                  <Select
+                    disabled={isEditing}
+                    value={paymentForm.invoiceId}
+                    onChange={val => setPaymentForm({...paymentForm, invoiceId: val})}
+                    placeholder={isEditing ? '(Invoice locked during edit)' : 'Select Invoice...'}
+                    options={outstandingInvoices.map(inv => ({
+                      value: inv.id,
+                      label: `${inv.invoiceNumber} (${monthNames[inv.month - 1]} ${inv.year}) - Due: ₹${(inv.outstandingAmount / 100).toFixed(2)}`,
+                    }))}
+                    ariaLabel="Outstanding Invoice"
+                  />
                 </div>
                 
                 <div className="col-span-1 sm:col-span-2">
@@ -1173,14 +1189,19 @@ export default function Fees() {
 
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-1.5">Payment Mode</label>
-                  <select required value={paymentForm.paymentMode} onChange={e => setPaymentForm({...paymentForm, paymentMode: e.target.value})} className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
-                    <option value="">Select Mode...</option>
-                    <option value="CASH">Cash</option>
-                    <option value="UPI">UPI</option>
-                    <option value="ONLINE">Online Transfer</option>
-                    <option value="CHEQUE">Cheque</option>
-                    <option value="CARD">Credit/Debit Card</option>
-                  </select>
+                  <Select
+                    value={paymentForm.paymentMode}
+                    onChange={val => setPaymentForm({...paymentForm, paymentMode: val})}
+                    placeholder="Select Mode..."
+                    options={[
+                      { value: 'CASH', label: 'Cash' },
+                      { value: 'UPI', label: 'UPI' },
+                      { value: 'ONLINE', label: 'Online Transfer' },
+                      { value: 'CHEQUE', label: 'Cheque' },
+                      { value: 'CARD', label: 'Credit/Debit Card' },
+                    ]}
+                    ariaLabel="Payment Mode"
+                  />
                 </div>
                 
                 <div>

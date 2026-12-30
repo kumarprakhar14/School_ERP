@@ -12,6 +12,8 @@ import EmptyState from '../components/ui/EmptyState';
 import FoldToggle from '../components/ui/FoldToggle';
 import Spinner from '../components/ui/Spinner';
 import { CardGridSkeleton } from '../components/ui/Skeleton';
+import Select from '../components/ui/Select';
+import DatePicker from '../components/ui/DatePicker';
 
 const getSafeHref = (url) => {
   try {
@@ -101,6 +103,12 @@ export default function Assignments() {
 
   const handleCreateAssignment = async (e) => {
     e.preventDefault();
+    // Native `required` validation no longer applies to themed Select/DatePicker
+    // controls, so mirror the same rules here.
+    if (!formData.dueDate || !formData.classId || !formData.sectionId) {
+      toast.error('Select a due date, class, and section.');
+      return;
+    }
     setSubmitting(true);
     const data = new FormData();
     data.append('title', formData.title);
@@ -314,17 +322,29 @@ export default function Assignments() {
         <form onSubmit={handleCreateAssignment} className="space-y-4">
           <input required type="text" placeholder="Title" value={formData.title} onChange={e=>setFormData({...formData, title: e.target.value})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
           <textarea required rows="3" placeholder="Instructions" value={formData.description} onChange={e=>setFormData({...formData, description: e.target.value})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none resize-none" />
-          <input required type="date" value={formData.dueDate} onChange={e=>setFormData({...formData, dueDate: e.target.value})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
-          
-          <select required value={formData.classId} onChange={e=>setFormData({...formData, classId: e.target.value, sectionId: ''})} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
-            <option value="">Select Class</option>
-            {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <DatePicker
+            value={formData.dueDate}
+            onChange={ymd => setFormData({...formData, dueDate: ymd})}
+            placeholder="Due date"
+            ariaLabel="Due date"
+          />
 
-          <select required value={formData.sectionId} onChange={e=>setFormData({...formData, sectionId: e.target.value})} disabled={!formData.classId} className="w-full px-3.5 py-2.5 border border-hairline bg-surface-subtle rounded-xl text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none disabled:opacity-50">
-            <option value="">Select Section</option>
-            {formData.classId && classes.find(c => c.id === formData.classId)?.sections?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          <Select
+            value={formData.classId}
+            onChange={val => setFormData({...formData, classId: val, sectionId: ''})}
+            placeholder="Select Class"
+            options={classes.map(c => ({ value: c.id, label: c.name }))}
+            ariaLabel="Class"
+          />
+
+          <Select
+            value={formData.sectionId}
+            onChange={val => setFormData({...formData, sectionId: val})}
+            disabled={!formData.classId}
+            placeholder="Select Section"
+            options={(classes.find(c => c.id === formData.classId)?.sections || []).map(s => ({ value: s.id, label: s.name }))}
+            ariaLabel="Section"
+          />
 
           <input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onChange={e=>setFormData({...formData, file: e.target.files[0]})} className="w-full p-2 border border-hairline bg-surface-subtle rounded-xl text-xs text-ink-secondary" />
           

@@ -7,7 +7,9 @@ import { Plus, Building2, Users, X, ChevronRight, CheckCircle2, XCircle } from '
 import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import { PanelSpinner } from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
+import DatePicker from '../../components/ui/DatePicker';
 import { DEFAULT_THEME_COLOR } from '../../styles/pdfTokens';
+import { getLocalTodayStr } from '../../lib/dateUtils';
 
 export default function SchoolsManagement() {
   const navigate = useNavigate();
@@ -58,6 +60,11 @@ export default function SchoolsManagement() {
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
+    // Native `required` no longer applies to themed DatePicker controls.
+    if (!formData.validUntil) {
+      toast.error('Select the subscription valid-until date.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const payload = { ...formData };
@@ -238,7 +245,12 @@ export default function SchoolsManagement() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Valid Until</label>
-                <input required type="date" min={new Date().toISOString().split('T')[0]} value={formData.validUntil} onChange={e => setFormData({...formData, validUntil: e.target.value})} className="w-full border border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                <DatePicker
+                  value={formData.validUntil}
+                  onChange={val => setFormData({...formData, validUntil: val})}
+                  min={getLocalTodayStr()}
+                  ariaLabel="Valid Until"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Theme Color</label>

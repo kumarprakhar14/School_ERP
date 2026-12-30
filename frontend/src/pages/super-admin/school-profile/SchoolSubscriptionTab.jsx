@@ -7,6 +7,8 @@ import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import FoldToggle from '../../../components/ui/FoldToggle';
 import EmptyState from '../../../components/ui/EmptyState';
 import { PanelSpinner } from '../../../components/ui/Spinner';
+import Select from '../../../components/ui/Select';
+import DatePicker from '../../../components/ui/DatePicker';
 
 export default function SchoolSubscriptionTab({ schoolId }) {
   const HISTORY_FOLD_COUNT = 5;
@@ -75,6 +77,15 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
   const handleAssignPlan = async (e) => {
     e.preventDefault();
+    // Native `required` no longer applies to themed Select/DatePicker controls.
+    if (!assignForm.planId) {
+      toast.error('Select a plan to assign.');
+      return;
+    }
+    if (assignForm.activationMode === 'Schedule' && !assignForm.effectiveDate) {
+      toast.error('Select an effective date for the scheduled assignment.');
+      return;
+    }
     try {
       const payload = { ...assignForm };
       if (payload.activationMode === 'Immediate') delete payload.effectiveDate;
@@ -89,6 +100,10 @@ export default function SchoolSubscriptionTab({ schoolId }) {
 
   const handleCreateOverride = async (e) => {
     e.preventDefault();
+    if (!overrideForm.featureId) {
+      toast.error('Select a feature to override.');
+      return;
+    }
     try {
       await api.post(`/subscriptions/overrides/${schoolId}`, {
         ...overrideForm,
@@ -339,21 +354,25 @@ export default function SchoolSubscriptionTab({ schoolId }) {
             <form onSubmit={handleAssignPlan} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Select Plan</label>
-                <select required value={assignForm.planId} onChange={e => setAssignForm({...assignForm, planId: e.target.value, planPricingId: ''})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                  <option value="">-- Select Plan --</option>
-                  {plans.filter(p => p.isActive).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <Select
+                  value={assignForm.planId}
+                  onChange={val => setAssignForm({...assignForm, planId: val, planPricingId: ''})}
+                  placeholder="-- Select Plan --"
+                  options={plans.filter(p => p.isActive).map(p => ({ value: p.id, label: p.name }))}
+                  ariaLabel="Select Plan"
+                />
               </div>
-              
+
               {assignForm.planId && (
                 <div>
                   <label className="block text-sm font-medium text-ink-secondary mb-1">Pricing Interval (Optional)</label>
-                  <select value={assignForm.planPricingId} onChange={e => setAssignForm({...assignForm, planPricingId: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                    <option value="">-- No specific pricing attached --</option>
-                    {plans.find(p => p.id === assignForm.planId)?.pricing?.filter(pr => pr.isActive).map(pr => (
-                      <option key={pr.id} value={pr.id}>{pr.interval} - {pr.currency} {pr.price}</option>
-                    ))}
-                  </select>
+                  <Select
+                    value={assignForm.planPricingId}
+                    onChange={val => setAssignForm({...assignForm, planPricingId: val})}
+                    emptyLabel="-- No specific pricing attached --"
+                    options={(plans.find(p => p.id === assignForm.planId)?.pricing?.filter(pr => pr.isActive) || []).map(pr => ({ value: pr.id, label: `${pr.interval} - ${pr.currency} ${pr.price}` }))}
+                    ariaLabel="Pricing Interval"
+                  />
                 </div>
               )}
 
@@ -371,7 +390,11 @@ export default function SchoolSubscriptionTab({ schoolId }) {
               {assignForm.activationMode === 'Schedule' && (
                 <div>
                   <label className="block text-sm font-medium text-ink-secondary mb-1">Effective Date</label>
-                  <input type="date" required value={assignForm.effectiveDate} onChange={e => setAssignForm({...assignForm, effectiveDate: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm"/>
+                  <DatePicker
+                    value={assignForm.effectiveDate}
+                    onChange={val => setAssignForm({...assignForm, effectiveDate: val})}
+                    ariaLabel="Effective Date"
+                  />
                 </div>
               )}
 
@@ -400,10 +423,13 @@ export default function SchoolSubscriptionTab({ schoolId }) {
             <form onSubmit={handleCreateOverride} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Feature</label>
-                <select required value={overrideForm.featureId} onChange={e => setOverrideForm({...overrideForm, featureId: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                  <option value="">-- Select Feature --</option>
-                  {features.filter(f => f.isActive).map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </select>
+                <Select
+                  value={overrideForm.featureId}
+                  onChange={val => setOverrideForm({...overrideForm, featureId: val})}
+                  placeholder="-- Select Feature --"
+                  options={features.filter(f => f.isActive).map(f => ({ value: f.id, label: f.name }))}
+                  ariaLabel="Feature"
+                />
                 {overrideForm.featureId && diagnostics && (
                   <div className="mt-2 text-2xs text-ink-muted bg-surface-subtle p-2 rounded">
                     Current Inherited Value: <strong className="text-ink">{diagnostics.evaluations[features.find(f => f.id === overrideForm.featureId)?.key]?.enabled ? 'Enabled' : 'Disabled'}</strong>

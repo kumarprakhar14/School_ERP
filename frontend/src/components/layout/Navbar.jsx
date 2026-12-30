@@ -283,7 +283,7 @@ export default function Navbar({ toggleSidebar }) {
           )}
 
           {showSearchResults && searchQuery.length >= 3 && (
-            <div className="absolute mt-2 w-full max-w-2xl bg-surface rounded-2xl shadow-popover z-50 overflow-hidden flex flex-col max-h-dropdown">
+            <div className="absolute mt-2 w-full max-w-2xl bg-surface rounded-2xl shadow-popover z-popover overflow-hidden flex flex-col max-h-dropdown">
               {isSearching && !searchResults ? (
                 <div className="p-4 text-center text-sm text-ink-muted">Searching...</div>
               ) : searchError ? (
@@ -360,7 +360,7 @@ export default function Navbar({ toggleSidebar }) {
           </button>
 
           {showNotifications && (
-            <div className="fixed inset-x-4 top-navbar-dropdown sm:absolute sm:inset-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 bg-surface rounded-2xl shadow-popover py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
+            <div className="fixed inset-x-4 top-navbar-dropdown sm:absolute sm:inset-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 bg-surface rounded-2xl shadow-popover py-1 z-popover animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
               <div className="px-4 py-3 border-b border-hairline flex justify-between items-center bg-surface-subtle">
                 <h3 className="font-heading text-sm font-bold text-ink">Notifications</h3>
                 {unreadCount > 0 && (
@@ -504,7 +504,7 @@ export default function Navbar({ toggleSidebar }) {
             </button>
 
             {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-52 bg-surface rounded-2xl shadow-popover py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
+              <div className="absolute right-0 mt-2 w-52 bg-surface rounded-2xl shadow-popover py-1.5 z-popover animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
                 <Link
                   to={user?.role === 'SUPER_ADMIN' ? "/super-admin/profile" : "/profile"}
                   onClick={() => setShowProfileMenu(false)}

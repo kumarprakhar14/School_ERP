@@ -11,6 +11,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import RoleGuideButton from '../../components/ui/RoleGuideButton';
 import { TableSkeleton } from '../../components/ui/Skeleton';
+import Select from '../../components/ui/Select';
 
 export default function UserManagement() {
   const { user: currentUser } = useAuthStore();
@@ -114,6 +115,11 @@ export default function UserManagement() {
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
+    // Native `required` no longer applies to themed Select controls.
+    if (formData.role === 'STUDENT' && (!formData.classId || !formData.sectionId)) {
+      toast.error('Select a class and section for the student.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const payload = {
@@ -477,12 +483,17 @@ export default function UserManagement() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Role</label>
-                <select value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full border-hairline rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-surface">
-                  <option value="STUDENT">Student</option>
-                  <option value="TEACHER">Teacher</option>
-                  <option value="ACCOUNTS">Accounts</option>
-                  <option value="ADMIN">Admin</option>
-                </select>
+                <Select
+                  value={formData.role}
+                  onChange={val => setFormData({...formData, role: val})}
+                  options={[
+                    { value: 'STUDENT', label: 'Student' },
+                    { value: 'TEACHER', label: 'Teacher' },
+                    { value: 'ACCOUNTS', label: 'Accounts' },
+                    { value: 'ADMIN', label: 'Admin' },
+                  ]}
+                  ariaLabel="Role"
+                />
               </div>
               
               {formData.role === 'TEACHER' && (
@@ -528,21 +539,24 @@ export default function UserManagement() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-xl border border-blue-100">
                   <div>
                     <label className="block text-sm font-medium text-blue-800 mb-1">Class</label>
-                    <select required={formData.role === 'STUDENT'} value={formData.classId} onChange={e => setFormData({...formData, classId: e.target.value, sectionId: ''})} className="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-surface">
-                      <option value="">Select Class...</option>
-                      {classes.map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </select>
+                    <Select
+                      value={formData.classId}
+                      onChange={val => setFormData({...formData, classId: val, sectionId: ''})}
+                      placeholder="Select Class..."
+                      options={classes.map(c => ({ value: c.id, label: c.name }))}
+                      ariaLabel="Class"
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-blue-800 mb-1">Section</label>
-                    <select required={formData.role === 'STUDENT'} value={formData.sectionId} onChange={e => setFormData({...formData, sectionId: e.target.value})} className="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-surface" disabled={!formData.classId}>
-                      <option value="">Select Section...</option>
-                      {formData.classId && classes.find(c => c.id === formData.classId)?.sections?.map(s => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
+                    <Select
+                      value={formData.sectionId}
+                      onChange={val => setFormData({...formData, sectionId: val})}
+                      disabled={!formData.classId}
+                      placeholder="Select Section..."
+                      options={(classes.find(c => c.id === formData.classId)?.sections || []).map(s => ({ value: s.id, label: s.name }))}
+                      ariaLabel="Section"
+                    />
                   </div>
                 </div>
               )}

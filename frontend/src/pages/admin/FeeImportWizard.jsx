@@ -3,6 +3,7 @@ import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle } from 'lucide-react
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import Button from '../../components/ui/Button';
+import EntityCombobox from '../../components/ui/EntityCombobox';
 
 export default function FeeImportWizard() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -240,18 +241,18 @@ export default function FeeImportWizard() {
                       <div className="text-xs text-ink-muted">ERP: {row.erpId || '-'} | Class: {row.className} {row.section}</div>
                     </td>
                     <td className="p-3">
-                      <select 
-                        className="w-full border border-hairline rounded-lg p-2 text-sm focus:ring-blue-500 focus:border-blue-500"
+                      <EntityCombobox
+                        options={allStudents}
                         value={resolutions[row.rowNumber] || ''}
-                        onChange={(e) => handleResolve(row.rowNumber, e.target.value)}
-                      >
-                        <option value="">Select Student...</option>
-                        {allStudents.map(s => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.erpId}) - {s.studentProfile?.section?.class?.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => handleResolve(row.rowNumber, val)}
+                        placeholder="Select Student..."
+                        searchPlaceholder="Search by name or ERP ID..."
+                        getDisplayValue={(s) => `${s.name} (${s.erpId}) - ${s.studentProfile?.section?.class?.name || ''}`}
+                        filterFn={(options, query) => options.filter(s =>
+                          s.name.toLowerCase().includes(query.toLowerCase()) ||
+                          (s.erpId || '').toLowerCase().includes(query.toLowerCase())
+                        )}
+                      />
                     </td>
                   </tr>
                 ))}
