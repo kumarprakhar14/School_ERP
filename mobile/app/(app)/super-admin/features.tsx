@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import type { FeatureItem } from '@schoolchakra/shared';
-import { Edit2, Plus, Shield, Trash2 } from 'lucide-react-native';
+import { AlertCircle, Edit2, Plus, Shield, Trash2 } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -33,6 +33,7 @@ export default function FeaturesRegistryScreen() {
   const [features, setFeatures] = useState<FeatureItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [filterCategory, setFilterCategory] = useState('All');
   const [isFeaturesExpanded, setIsFeaturesExpanded] = useState(false);
 
@@ -53,7 +54,9 @@ export default function FeaturesRegistryScreen() {
     try {
       const data = await apis.features.list();
       setFeatures(data ?? []);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load features', 'error');
     } finally {
       setLoading(false);
@@ -66,9 +69,15 @@ export default function FeaturesRegistryScreen() {
     void (async () => {
       try {
         const data = await apis.features.list();
-        if (active) setFeatures(data ?? []);
+        if (active) {
+          setFeatures(data ?? []);
+          setLoadError(false);
+        }
       } catch {
-        if (active) triggerToast('Failed to load features', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load features', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -227,12 +236,38 @@ export default function FeaturesRegistryScreen() {
 
         {loading ? (
           <TableSkeleton rows={5} columns={3} />
-        ) : filteredFeatures.length === 0 ? (
+        ) : loadError ? (
           <EmptyState
-            icon={Shield}
-            title="No features found"
-            description="No features match this category."
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load features"
+            description="Check your connection and try again."
+            onRetry={() => void loadFeatures()}
           />
+        ) : filteredFeatures.length === 0 ? (
+          filterCategory !== 'All' ? (
+            <EmptyState
+              icon={Shield}
+              variant="no-results"
+              title="No features found"
+              description="No features match this category."
+              action={
+                <Button
+                  title="Show all categories"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setFilterCategory('All')}
+                />
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={Shield}
+              variant="first-use"
+              title="No features registered"
+              description="Add sellable modules and add-ons to the master registry."
+            />
+          )
         ) : (
           <View>
             <View style={{ gap: theme.spacing[2.5] }}>

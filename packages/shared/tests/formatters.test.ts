@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildMonthGrid,
   formatDateIST,
   formatINR,
   formatPaiseINR,
   formatRelativeTime,
   inrToPaise,
   paiseToINR,
+  shiftYMD,
   toISTDateString,
 } from '../src/index';
 
@@ -63,5 +65,52 @@ describe('IST date formatters (UTC+05:30 boundary parity)', () => {
     expect(formatRelativeTime('2026-12-10T10:00:00.000Z', now)).toBe('2 hours ago');
     expect(formatRelativeTime('2026-12-09T12:00:00.000Z', now)).toBe('yesterday');
     expect(formatRelativeTime('2026-12-01T12:00:00.000Z', now)).toBe('1 Dec 2026');
+  });
+});
+
+describe('YMD calendar helpers (shiftYMD / buildMonthGrid)', () => {
+  it('shifts days across month and year boundaries without drift', () => {
+    expect(shiftYMD('2026-03-05', 1)).toBe('2026-03-06');
+    expect(shiftYMD('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftYMD('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftYMD('2027-01-01', -1)).toBe('2026-12-31');
+    expect(shiftYMD('2028-02-28', 1)).toBe('2028-02-29'); // leap year
+    expect(shiftYMD('2026-02-28', 1)).toBe('2026-03-01'); // non-leap
+    expect(shiftYMD('2026-03-05', 0)).toBe('2026-03-05');
+    expect(shiftYMD('not-a-date', 3)).toBe('not-a-date'); // passthrough on invalid input
+  });
+
+  it('builds whole Monday-first weeks containing every day of the month', () => {
+    for (const year of [2026, 2028]) {
+      for (let month = 1; month <= 12; month += 1) {
+        const cells = buildMonthGrid(year, month);
+        expect(cells.length % 7).toBe(0);
+        const inMonthDays = cells.filter((c) => c.inMonth).map((c) => c.day);
+        const totalDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        expect(inMonthDays).toHaveLength(totalDays);
+        expect(inMonthDays[0]).toBe(1);
+        expect(inMonthDays[totalDays - 1]).toBe(totalDays);
+        // First cell always falls on a Monday
+        const firstCell = cells[0];
+        expect(firstCell).toBeDefined();
+        const [firstY, firstM, firstD] = (firstCell?.ymd ?? '').split('-').map(Number);
+        expect(new Date(Date.UTC(firstY!, firstM! - 1, firstD!)).getUTCDay()).toBe(1);
+        // Leading padding exists only when the month does not start on a Monday
+        const monthStartsMonday = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 === 0;
+        expect(firstCell?.inMonth).toBe(monthStartsMonday);
+        // Cells stay chronologically ordered
+        for (let i = 1; i < cells.length; i += 1) {
+          expect((cells[i]?.ymd ?? '') > (cells[i - 1]?.ymd ?? '')).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('marks today correctly in a grid built around it', () => {
+    const cells = buildMonthGrid(2026, 3);
+    const today = cells.find((c) => c.ymd === '2026-03-15');
+    expect(today).toBeDefined();
+    expect(today?.inMonth).toBe(true);
+    expect(today?.day).toBe(15);
   });
 });

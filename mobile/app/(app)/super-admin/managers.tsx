@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import type { AuthUser } from '@schoolchakra/shared';
-import { ShieldAlert, Star, Trash2, User } from 'lucide-react-native';
+import { AlertCircle, ShieldAlert, Star, Trash2, User } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -36,6 +36,7 @@ export default function SuperAdminManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -70,7 +71,9 @@ export default function SuperAdminManagementScreen() {
             authStore.setState({ user: { ...currentUser, isPrimary: meRow.isPrimary } });
           }
         }
+        setLoadError(false);
       } catch {
+        setLoadError(true);
         triggerToast('Failed to load administrators', 'error');
       } finally {
         setLoading(false);
@@ -102,8 +105,12 @@ export default function SuperAdminManagementScreen() {
             authStore.setState({ user: { ...me, isPrimary: meRow.isPrimary } });
           }
         }
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load administrators', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load administrators', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -228,9 +235,18 @@ export default function SuperAdminManagementScreen() {
 
         {loading ? (
           <TableSkeleton rows={4} columns={3} />
+        ) : loadError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load administrators"
+            description="Check your connection and try again."
+            onRetry={() => void loadAdmins(1, false)}
+          />
         ) : admins.length === 0 ? (
           <EmptyState
             icon={ShieldAlert}
+            variant="first-use"
             title="No administrators found"
             description="Create a platform administrator to delegate management."
           />

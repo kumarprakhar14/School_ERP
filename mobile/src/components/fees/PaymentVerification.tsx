@@ -11,6 +11,7 @@ import {
   type FeePaymentItem,
 } from '@schoolchakra/shared';
 import {
+  AlertCircle,
   CheckCircle2,
   ExternalLink,
   FileText,
@@ -30,6 +31,7 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
   const [payments, setPayments] = useState<FeePaymentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -48,7 +50,9 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
       setPayments((prev) => (append ? [...prev, ...rows] : rows));
       setHasMore(pageNum < (res.pagination?.totalPages ?? 1));
       setPage(pageNum);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load pending payments', 'error');
     } finally {
       setLoading(false);
@@ -64,8 +68,12 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
         if (!active) return;
         setPayments(res.data ?? []);
         setHasMore(1 < (res.pagination?.totalPages ?? 1));
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load pending payments', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load pending payments', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -126,12 +134,38 @@ export function PaymentVerification({ onVerified }: { onVerified?: () => void })
         </Text>
       </Card>
 
-      {filteredPayments.length === 0 ? (
+      {loadError ? (
         <EmptyState
-          icon={FileText}
-          title="No pending verifications"
-          description="Submitted UPI payment proofs waiting for review will appear here."
+          icon={AlertCircle}
+          variant="error"
+          title="Couldn't load pending payments"
+          description="Check your connection and try again."
+          onRetry={() => void fetchPending(1, false)}
         />
+      ) : filteredPayments.length === 0 ? (
+        search.trim() ? (
+          <EmptyState
+            icon={Search}
+            variant="no-results"
+            title="No matching payments"
+            description="No pending UPI payments match your search."
+            action={
+              <Button
+                title="Clear search"
+                size="sm"
+                variant="secondary"
+                onPress={() => setSearch('')}
+              />
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={FileText}
+            variant="cleared"
+            title="No pending verifications"
+            description="Submitted UPI payment proofs waiting for review will appear here."
+          />
+        )
       ) : (
         <View style={{ gap: theme.spacing[3] }}>
           {filteredPayments.map((p) => (

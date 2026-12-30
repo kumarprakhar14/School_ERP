@@ -13,7 +13,7 @@ import {
   type SectionSummary,
   type TimeTableEntryItem,
 } from '@schoolchakra/shared';
-import { BookOpen, ChevronDown, ChevronRight, Edit3, Plus, Trash2, Users } from 'lucide-react-native';
+import { AlertCircle, BookOpen, ChevronDown, ChevronRight, Edit3, Plus, Trash2, Users } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -58,12 +58,14 @@ export default function AcademicsScreen() {
   const [classes, setClasses] = useState<ClassWithTeachers[]>([]);
   const [timetable, setTimetable] = useState<TimeTableEntryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Expanded section student list
   const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
   const [sectionStudents, setSectionStudents] = useState<SectionStudentRow[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [studentsError, setStudentsError] = useState(false);
   const [isSubjectsExpanded, setIsSubjectsExpanded] = useState(false);
   const [isClassesExpanded, setIsClassesExpanded] = useState(false);
   const [showAllSectionStudents, setShowAllSectionStudents] = useState(false);
@@ -91,7 +93,9 @@ export default function AcademicsScreen() {
           const cls = await apis.classes.list();
           setClasses(cls as ClassWithTeachers[]);
         }
+        setLoadError(false);
       } catch {
+        setLoadError(true);
         triggerToast(
           user.role === 'STUDENT' ? 'Failed to load subjects' : 'Failed to load classes',
           'error'
@@ -116,8 +120,10 @@ export default function AcademicsScreen() {
           const cls = await apis.classes.list();
           if (active) setClasses(cls as ClassWithTeachers[]);
         }
+        if (active) setLoadError(false);
       } catch {
         if (active) {
+          setLoadError(true);
           triggerToast(
             user.role === 'STUDENT' ? 'Failed to load subjects' : 'Failed to load classes',
             'error'
@@ -162,6 +168,22 @@ export default function AcademicsScreen() {
       .filter((cls) => (cls.sections?.length ?? 0) > 0);
   }, [classes, user]);
 
+  const fetchSectionStudents = useCallback(async (sectionId: string) => {
+    setLoadingStudents(true);
+    setStudentsError(false);
+    try {
+      const res = await apis.classes.getSectionStudents(sectionId);
+      setSectionStudents(res.data ?? []);
+      setStudentsError(false);
+    } catch {
+      setStudentsError(true);
+      triggerToast('Failed to load students', 'error');
+      setSectionStudents([]);
+    } finally {
+      setLoadingStudents(false);
+    }
+  }, []);
+
   const handleToggleSection = async (sectionId: string) => {
     if (expandedSectionId === sectionId) {
       setExpandedSectionId(null);
@@ -169,16 +191,8 @@ export default function AcademicsScreen() {
     }
     setExpandedSectionId(sectionId);
     setShowAllSectionStudents(false);
-    setLoadingStudents(true);
-    try {
-      const res = await apis.classes.getSectionStudents(sectionId);
-      setSectionStudents(res.data ?? []);
-    } catch {
-      triggerToast('Failed to load students', 'error');
-      setSectionStudents([]);
-    } finally {
-      setLoadingStudents(false);
-    }
+    setSectionStudents([]);
+    await fetchSectionStudents(sectionId);
   };
 
   const handleCreateClass = async () => {
@@ -304,10 +318,19 @@ export default function AcademicsScreen() {
 
         {loading ? (
           <CardGridSkeleton count={6} />
+        ) : loadError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title={user.role === 'STUDENT' ? "Couldn't load your subjects" : "Couldn't load classes"}
+            description="Check your connection and try again."
+            onRetry={() => void loadData()}
+          />
         ) : user.role === 'STUDENT' ? (
           studentSubjects.length === 0 ? (
             <EmptyState
               icon={BookOpen}
+              variant="first-use"
               title="No subjects assigned yet"
               description="Your subjects and teachers will appear once your timetable is published."
             />
@@ -356,6 +379,7 @@ export default function AcademicsScreen() {
         ) : visibleClasses.length === 0 ? (
           <EmptyState
             icon={BookOpen}
+            variant="first-use"
             title="No classes found"
             description={isAdmin ? 'Tap "Add Class" to get started.' : 'Classes will appear here once configured.'}
           />
@@ -498,6 +522,21 @@ export default function AcademicsScreen() {
                                     color={theme.blue[600]}
                                     style={{ marginVertical: theme.spacing[3] }}
                                   />
+                                ) : studentsError ? (
+                                  <View style={[styles.rowCenter, { paddingVertical: theme.spacing[2], justifyContent: 'center' }]}>
+                                    <Text variant="caption" color={theme.colors.red[600]} style={{ flex: 1, textAlign: 'center' }}>
+                                      Failed to load students.
+                                    </Text>
+                                    <Pressable
+                                      onPress={() => expandedSectionId && void fetchSectionStudents(expandedSectionId)}
+                                      accessibilityRole="button"
+                                      hitSlop={8}
+                                    >
+                                      <Text variant="caption" weight="bold" color={theme.blue[700]}>
+                                        Retry
+                                      </Text>
+                                    </Pressable>
+                                  </View>
                                 ) : sectionStudents.length === 0 ? (
                                   <Text variant="caption" color={theme.semantic.textMuted} align="center" style={{ paddingVertical: theme.spacing[2] }}>
                                     No students in this section.

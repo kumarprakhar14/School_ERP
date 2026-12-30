@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import type { AuthUser, ClassSummary, Role } from '@schoolchakra/shared';
-import { Search, Star, User, UserPlus } from 'lucide-react-native';
+import { AlertCircle, Search, Star, User, UserPlus } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -70,6 +70,7 @@ export default function UserManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const [roleFilter, setRoleFilter] = useState<Role | ''>('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,7 +109,9 @@ export default function UserManagementScreen() {
         setUsers((prev) => (append ? [...prev, ...res.data] : res.data));
         setHasMore(targetPage < (res.pagination?.totalPages ?? 1));
         setPage(targetPage);
+        setLoadError(false);
       } catch {
+        setLoadError(true);
         triggerToast('Failed to load users', 'error');
       } finally {
         setLoading(false);
@@ -149,8 +152,12 @@ export default function UserManagementScreen() {
         setUsers(res.data);
         setHasMore(1 < (res.pagination?.totalPages ?? 1));
         setPage(1);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load users', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load users', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -361,12 +368,41 @@ export default function UserManagementScreen() {
 
         {loading && page === 1 ? (
           <TableSkeleton rows={6} columns={4} />
-        ) : users.length === 0 ? (
+        ) : loadError ? (
           <EmptyState
-            icon={Search}
-            title="No users found"
-            description="No users match your current search or role filter."
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load users"
+            description="Check your connection and try again."
+            onRetry={() => void fetchUsersPage(1, false)}
           />
+        ) : users.length === 0 ? (
+          debouncedSearch.trim() || roleFilter ? (
+            <EmptyState
+              icon={Search}
+              variant="no-results"
+              title="No users found"
+              description="No users match your current search or role filter."
+              action={
+                <Button
+                  title="Clear search & filters"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    setSearchQuery('');
+                    setRoleFilter('');
+                  }}
+                />
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={UserPlus}
+              variant="first-use"
+              title="No users yet"
+              description="Add students, teachers, accounts staff, and admins to get started."
+            />
+          )
         ) : (
           <View style={{ gap: theme.spacing[3] }}>
             {users.map((u) => {

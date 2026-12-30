@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 import { formatDateIST, type BillingOrderItem } from '@schoolchakra/shared';
-import { CreditCard, RefreshCw, Search } from 'lucide-react-native';
+import { AlertCircle, CreditCard, RefreshCw, Search } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Text } from '@/components/primitives';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -35,6 +35,7 @@ export default function BillingManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -47,7 +48,9 @@ export default function BillingManagementScreen() {
       setOrders((prev) => (append ? [...prev, ...(res.data ?? [])] : (res.data ?? [])));
       setPage(pageNum);
       setTotalPages(res.pagination?.totalPages ?? 1);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load billing orders', 'error');
     } finally {
       setLoading(false);
@@ -65,8 +68,12 @@ export default function BillingManagementScreen() {
         setOrders(res.data ?? []);
         setPage(1);
         setTotalPages(res.pagination?.totalPages ?? 1);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load billing orders', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load billing orders', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -123,12 +130,37 @@ export default function BillingManagementScreen() {
 
       {loading ? (
         <TableSkeleton rows={5} columns={3} />
-      ) : filteredOrders.length === 0 ? (
+      ) : loadError ? (
         <EmptyState
-          icon={CreditCard}
-          title="No billing orders found"
-          description="Payment orders across schools will appear here."
+          icon={AlertCircle}
+          variant="error"
+          title="Couldn't load billing orders"
+          description="Check your connection and try again."
+          onRetry={() => void loadOrders(1, false)}
         />
+      ) : filteredOrders.length === 0 ? (
+        search.trim() ? (
+          <EmptyState
+            icon={Search}
+            variant="no-results"
+            title="No matching orders"
+            description="No billing orders match your search."
+            action={
+              <Button
+                title="Clear search"
+                size="sm"
+                variant="secondary"
+                onPress={() => setSearch('')}
+              />
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={CreditCard}
+            title="No billing orders found"
+            description="Payment orders across schools will appear here."
+          />
+        )
       ) : (
         <View style={{ gap: theme.spacing[2.5] }}>
           {filteredOrders.map((o) => {

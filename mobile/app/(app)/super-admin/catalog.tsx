@@ -30,13 +30,16 @@ export default function SubscriptionCatalogScreen() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     try {
       const data = await apis.plans.list();
       setPlans(data ?? []);
       setExpandedId((prev) => prev ?? data?.[0]?.id ?? null);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load subscription catalog', 'error');
     } finally {
       setLoading(false);
@@ -52,8 +55,12 @@ export default function SubscriptionCatalogScreen() {
         if (!active) return;
         setPlans(data ?? []);
         setExpandedId((prev) => prev ?? data?.[0]?.id ?? null);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load subscription catalog', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load subscription catalog', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -84,9 +91,18 @@ export default function SubscriptionCatalogScreen() {
 
       {loading ? (
         <CardGridSkeleton count={3} />
+      ) : loadError ? (
+        <EmptyState
+          icon={AlertCircle}
+          variant="error"
+          title="Couldn't load the subscription catalog"
+          description="Check your connection and try again."
+          onRetry={() => void loadCatalog()}
+        />
       ) : plans.length === 0 ? (
         <EmptyState
           icon={Package}
+          variant="first-use"
           title="No subscription plans exist"
           description="Create subscription plans to publish catalog pricing tiers."
         />
