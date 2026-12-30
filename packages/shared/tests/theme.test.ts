@@ -30,6 +30,17 @@ describe('designTokens', () => {
     expect(designTokens.cssShadows.card).toContain('0 4px 24px');
     expect(designTokens.cssShadows.surface).toContain('rgb(22 24 29 / 0.04)');
   });
+
+  it('defines the strict z-index layering hierarchy', () => {
+    expect(designTokens.zIndex.navbar).toBe(60);
+    expect(designTokens.zIndex.popover).toBe(90);
+    expect(designTokens.zIndex.modal).toBe(100);
+    // dropdown sits above modal (portal popovers inside modals) and below confirm
+    expect(designTokens.zIndex.dropdown).toBe(110);
+    expect(designTokens.zIndex.modal).toBeLessThan(designTokens.zIndex.dropdown);
+    expect(designTokens.zIndex.dropdown).toBeLessThan(designTokens.zIndex.confirm);
+    expect(designTokens.zIndex.confirm).toBe(200);
+  });
 });
 
 describe('computeSchoolThemeVars', () => {

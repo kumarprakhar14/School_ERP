@@ -474,6 +474,9 @@ export const zIndex = {
   navbar: 60,
   popover: 90,
   modal: 100,
+  // Portal-rendered dropdown/date-picker layer: above modals (popovers opened
+  // inside a modal must not be covered) but below confirm dialogs.
+  dropdown: 110,
   confirm: 200,
 } as const;
 

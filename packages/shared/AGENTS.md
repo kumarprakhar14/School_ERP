@@ -70,7 +70,7 @@ Read root `../../AGENTS.md` first. This file contains the full implementation ma
   - `DEFAULT_SCHOOL_THEME_COLOR = '#3b82f6'`, `parseHexColor`, `rgbToHex`, `normalizeHexColor`, `mixSrgbHex`, `isDarkColor` (WCAG luminance `< 0.45`), `computeSchoolThemeVars`.
   - Computes `--color-blue-50..950` shades in linear sRGB matching CSS `color-mix(in srgb, ...)` in `frontend/src/styles/tokens.css`.
 - **`src/theme/tokens.ts`:**
-  - Canonical design tokens: `palette`, `brandColors`, `authColors`, `semanticColors`, `colors`, `spacing` (`0`–`24`), `semanticSpacing`, `radii`, `webRadii`, `typography`, `cssShadows`, `layout`, `designTokens`.
+  - Canonical design tokens: `palette`, `brandColors`, `authColors`, `semanticColors`, `colors`, `spacing` (`0`–`24`), `semanticSpacing`, `radii`, `webRadii`, `typography`, `cssShadows`, `layout`, `zIndex` (`navbar` 60, `popover` 90, `modal` 100, `dropdown` 110, `confirm` 200 — mirrored as `--z-*` in `frontend/src/styles/tokens.css`; RN ignores CSS z-index and stacks by view order), `designTokens`.
   - Directly consumed by `mobile/src/theme/tokens.ts` and kept in sync with `frontend/src/styles/tokens.css` & `frontend/src/styles/pdfTokens.js`.
 
 ### 2.4 Routing, Formatters & Business Helpers
