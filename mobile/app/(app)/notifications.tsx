@@ -14,7 +14,7 @@ import {
   resolveNotificationRoute,
   type UserNotificationItem,
 } from '@schoolchakra/shared';
-import { Bell, CheckCheck, Clock } from 'lucide-react-native';
+import { AlertCircle, Bell, CheckCheck, Clock } from 'lucide-react-native';
 import { Badge, Button, Card, Text } from '@/components/primitives';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -38,6 +38,7 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const fetchPage = useCallback(async (targetPage: number, mode: 'replace' | 'append' | 'refresh') => {
     if (mode === 'append') setLoadingMore(true);
@@ -51,7 +52,9 @@ export default function NotificationsScreen() {
       const totalPages = res.pagination?.totalPages ?? 1;
       setHasMore(targetPage < totalPages);
       setPage(targetPage);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load notifications', 'error');
     } finally {
       setLoading(false);
@@ -71,8 +74,12 @@ export default function NotificationsScreen() {
         setNotifications(rows);
         setHasMore(1 < (res.pagination?.totalPages ?? 1));
         setPage(1);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load notifications', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load notifications', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -149,9 +156,18 @@ export default function NotificationsScreen() {
 
       {loading ? (
         <TableSkeleton rows={5} columns={3} />
+      ) : loadError ? (
+        <EmptyState
+          icon={AlertCircle}
+          variant="error"
+          title="Couldn't load notifications"
+          description="Check your connection and try again."
+          onRetry={() => void fetchPage(1, 'refresh')}
+        />
       ) : notifications.length === 0 ? (
         <EmptyState
           icon={Bell}
+          variant="cleared"
           title="It's quiet here"
           description="You don't have any notifications yet. New notices, assignments, and fee updates will appear here."
         />

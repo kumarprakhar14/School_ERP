@@ -18,6 +18,7 @@ import {
   type FeeSummaryStatus,
 } from '@schoolchakra/shared';
 import {
+  AlertCircle,
   ArrowDownLeft,
   ArrowUpRight,
   Edit2,
@@ -44,6 +45,7 @@ import { PaymentVerification } from '@/components/fees/PaymentVerification';
 import { UpiPaymentModal } from '@/components/fees/UpiPaymentModal';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MonthPickerField } from '@/components/ui/MonthPickerField';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SegmentedTabs, type SegmentedTabItem } from '@/components/ui/SegmentedTabs';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -126,6 +128,8 @@ export default function FeesScreen() {
   const [students, setStudents] = useState<FormattedStudent[]>([]);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [summaryError, setSummaryError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [searchSummary, setSearchSummary] = useState('');
@@ -140,6 +144,9 @@ export default function FeesScreen() {
 
   const debouncedSummarySearch = useDebouncedValue(searchSummary, 350);
   const debouncedHistorySearch = useDebouncedValue(searchHistory, 350);
+
+  const hasSummaryFilters = Boolean(debouncedSummarySearch.trim()) || statusFilter !== 'ALL';
+  const hasHistoryFilters = Boolean(debouncedHistorySearch.trim()) || typeFilter !== 'ALL';
 
   // Add/Edit Transaction Modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -215,7 +222,9 @@ export default function FeesScreen() {
         setFeeSummary((prev) => (append ? [...prev, ...res.data] : res.data));
         setSummaryPage(pageNum);
         setSummaryTotalPages(res.pagination?.totalPages ?? 1);
+        setSummaryError(false);
       } catch {
+        setSummaryError(true);
         triggerToast('Failed to load fee summary', 'error');
       } finally {
         setLoadingSummary(false);
@@ -236,7 +245,9 @@ export default function FeesScreen() {
         setFeeHistory((prev) => (append ? [...prev, ...res.data] : res.data));
         setHistoryPage(pageNum);
         setHistoryTotalPages(res.pagination?.totalPages ?? 1);
+        setHistoryError(false);
       } catch {
+        setHistoryError(true);
         triggerToast('Failed to load transaction history', 'error');
       } finally {
         setLoadingHistory(false);
@@ -260,8 +271,12 @@ export default function FeesScreen() {
         setFeeSummary(res.data);
         setSummaryPage(1);
         setSummaryTotalPages(res.pagination?.totalPages ?? 1);
+        setSummaryError(false);
       } catch {
-        if (active) triggerToast('Failed to load fee summary', 'error');
+        if (active) {
+          setSummaryError(true);
+          triggerToast('Failed to load fee summary', 'error');
+        }
       } finally {
         if (active) setLoadingSummary(false);
       }
@@ -285,8 +300,12 @@ export default function FeesScreen() {
         setFeeHistory(res.data);
         setHistoryPage(1);
         setHistoryTotalPages(res.pagination?.totalPages ?? 1);
+        setHistoryError(false);
       } catch {
-        if (active) triggerToast('Failed to load transaction history', 'error');
+        if (active) {
+          setHistoryError(true);
+          triggerToast('Failed to load transaction history', 'error');
+        }
       } finally {
         if (active) setLoadingHistory(false);
       }
@@ -634,12 +653,41 @@ export default function FeesScreen() {
 
             {loadingSummary && summaryPage === 1 ? (
               <TableSkeleton rows={6} columns={4} />
-            ) : feeSummary.length === 0 ? (
+            ) : summaryError ? (
               <EmptyState
-                icon={Search}
-                title="No matching records"
-                description="No student fee records match your search or status filter."
+                icon={AlertCircle}
+                variant="error"
+                title="Couldn't load fee summary"
+                description="Check your connection and try again."
+                onRetry={() => void loadSummary(1, false)}
               />
+            ) : feeSummary.length === 0 ? (
+              hasSummaryFilters ? (
+                <EmptyState
+                  icon={Search}
+                  variant="no-results"
+                  title="No matching records"
+                  description="No student fee records match your search or status filter."
+                  action={
+                    <Button
+                      title="Clear search & filters"
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => {
+                        setSearchSummary('');
+                        setStatusFilter('ALL');
+                      }}
+                    />
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={FileText}
+                  variant="first-use"
+                  title="No fee records yet"
+                  description="Student fee summaries will appear here once invoices and payments are recorded."
+                />
+              )
             ) : (
               <View style={{ gap: theme.spacing[3] }}>
                 {feeSummary.map((summary) => {
@@ -776,12 +824,40 @@ export default function FeesScreen() {
 
             {loadingHistory && historyPage === 1 ? (
               <TableSkeleton rows={6} columns={4} />
-            ) : filteredHistory.length === 0 ? (
+            ) : historyError ? (
               <EmptyState
-                icon={FileText}
-                title="No transactions yet"
-                description="Invoices and payments matching your filters will appear here."
+                icon={AlertCircle}
+                variant="error"
+                title="Couldn't load transaction history"
+                description="Check your connection and try again."
+                onRetry={() => void loadHistory(1, false)}
               />
+            ) : filteredHistory.length === 0 ? (
+              hasHistoryFilters ? (
+                <EmptyState
+                  icon={Search}
+                  variant="no-results"
+                  title="No matching transactions"
+                  description="No invoices or payments match your search or type filter."
+                  action={
+                    <Button
+                      title="Clear search & filters"
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => {
+                        setSearchHistory('');
+                        setTypeFilter('ALL');
+                      }}
+                    />
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={FileText}
+                  title="No transactions yet"
+                  description="Invoices and payments will appear here as they are recorded."
+                />
+              )
             ) : (
               <View style={{ gap: theme.spacing[3] }}>
                 {filteredHistory.map((fee) => {
@@ -1059,26 +1135,20 @@ export default function FeesScreen() {
                 label="Due Date (Optional)"
                 value={invDueDate}
                 onChange={setInvDueDate}
+                clearable
               />
 
-              <View style={styles.periodInputsRow}>
-                <View style={{ flex: 1 }}>
-                  <Select
-                    label="Billing Month"
-                    value={invMonth}
-                    options={MONTH_NAMES.map((m, idx) => ({ label: m, value: String(idx + 1) }))}
-                    onChange={setInvMonth}
-                  />
-                </View>
-                <Input
-                  label="Year"
-                  required
-                  keyboardType="numeric"
-                  value={invYear}
-                  onChangeText={setInvYear}
-                  containerStyle={{ width: 96 }}
-                />
-              </View>
+              <MonthPickerField
+                label="Billing Month"
+                value={invYear && invMonth ? `${invYear}-${String(Number(invMonth)).padStart(2, '0')}` : ''}
+                onChange={(monthStr) => {
+                  if (!monthStr) return;
+                  const [y, m] = monthStr.split('-');
+                  if (!y || !m) return;
+                  setInvYear(y);
+                  setInvMonth(m);
+                }}
+              />
 
               <Input
                 label="Remarks"
@@ -1332,11 +1402,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  periodInputsRow: {
-    flexDirection: 'row',
-    gap: spacing[2.5],
-    alignItems: 'flex-end',
   },
   modalActions: {
     flexDirection: 'row',

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatDateIST, toISTDateString, type SchoolItem } from '@schoolchakra/shared';
-import { Building2, Calendar, Users } from 'lucide-react-native';
+import { AlertCircle, Building2, Calendar, Users } from 'lucide-react-native';
 import { Badge, Button, Card, Text } from '@/components/primitives';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
@@ -34,13 +34,16 @@ export default function SuperAdminDashboardScreen() {
   const [schools, setSchools] = useState<SchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [isSchoolsExpanded, setIsSchoolsExpanded] = useState(false);
 
   const loadSchools = useCallback(async () => {
     try {
       const res = await apis.schools.list();
       setSchools(res.data ?? []);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load tenant schools', 'error');
     } finally {
       setLoading(false);
@@ -53,9 +56,15 @@ export default function SuperAdminDashboardScreen() {
     void (async () => {
       try {
         const res = await apis.schools.list();
-        if (active) setSchools(res.data ?? []);
+        if (active) {
+          setSchools(res.data ?? []);
+          setLoadError(false);
+        }
       } catch {
-        if (active) triggerToast('Failed to load tenant schools', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load tenant schools', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -94,9 +103,18 @@ export default function SuperAdminDashboardScreen() {
 
       {loading ? (
         <CardGridSkeleton count={6} />
+      ) : loadError ? (
+        <EmptyState
+          icon={AlertCircle}
+          variant="error"
+          title="Couldn't load tenant schools"
+          description="Check your connection and try again."
+          onRetry={() => void loadSchools()}
+        />
       ) : schools.length === 0 ? (
         <EmptyState
           icon={Building2}
+          variant="first-use"
           title="No schools onboarded yet"
           description="Add a tenant school from the Schools page to start managing subscriptions."
         />

@@ -21,7 +21,7 @@ import {
   type ClassSummary,
   type TimeTableEntryItem,
 } from '@schoolchakra/shared';
-import { Calendar, CheckCircle2, Search, XCircle } from 'lucide-react-native';
+import { AlertCircle, Calendar, CheckCircle2, Search, Users, XCircle } from 'lucide-react-native';
 import { Badge, Button, Card, ConfirmDialog, Select, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -54,6 +54,10 @@ export default function AttendanceScreen() {
   const [students, setStudents] = useState<SectionStudentRow[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<Record<string, AttendanceStatus>>({});
   const [loadingInit, setLoadingInit] = useState(true);
+  const [initError, setInitError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [listError, setListError] = useState(false);
+  const [listFetched, setListFetched] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -78,8 +82,12 @@ export default function AttendanceScreen() {
         if (!active) return;
         setClasses(classRes);
         setTeacherTimetable(ttRes);
+        setInitError(false);
       } catch {
-        if (active) triggerToast('Failed to load classes', 'error');
+        if (active) {
+          setInitError(true);
+          triggerToast('Failed to load classes', 'error');
+        }
       } finally {
         if (active) setLoadingInit(false);
       }
@@ -87,7 +95,7 @@ export default function AttendanceScreen() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, reloadKey]);
 
   // Fetch Academic Calendar status for chosen date
   useEffect(() => {
@@ -179,7 +187,10 @@ export default function AttendanceScreen() {
       setIsLocked(initialized.isLocked);
       setIsSaved(initialized.isSaved);
       setHasUnsavedChanges(false);
+      setListError(false);
+      setListFetched(true);
     } catch {
+      setListError(true);
       triggerToast('Failed to fetch students or attendance', 'error');
     } finally {
       setLoadingList(false);
@@ -330,6 +341,15 @@ export default function AttendanceScreen() {
             <View style={{ paddingVertical: theme.spacing[5], alignItems: 'center' }}>
               <ActivityIndicator color={theme.blue[600]} />
             </View>
+          ) : initError ? (
+            <EmptyState
+              icon={AlertCircle}
+              variant="error"
+              bare
+              title="Couldn't load classes"
+              description="Check your connection and try again."
+              onRetry={() => setReloadKey((k) => k + 1)}
+            />
           ) : (
             <View style={{ gap: theme.spacing[3.5] }}>
               {user.role === 'ADMIN' ? (
@@ -343,6 +363,8 @@ export default function AttendanceScreen() {
                       setSelectedClassId(val);
                       setSelectedSectionId('');
                       setStudents([]);
+                      setListFetched(false);
+                      setListError(false);
                     }}
                   />
                   <Select
@@ -354,6 +376,8 @@ export default function AttendanceScreen() {
                     onChange={(val) => {
                       setSelectedSectionId(val);
                       setStudents([]);
+                      setListFetched(false);
+                      setListError(false);
                     }}
                   />
                 </>
@@ -372,6 +396,8 @@ export default function AttendanceScreen() {
                     const match = teacherSections.find((ts) => ts.sectionId === secId);
                     if (match) setSelectedClassId(match.classId);
                     setStudents([]);
+                    setListFetched(false);
+                    setListError(false);
                   }}
                 />
               )}
@@ -383,6 +409,8 @@ export default function AttendanceScreen() {
                 onChange={(nextDate) => {
                   setDate(nextDate);
                   setStudents([]);
+                  setListFetched(false);
+                  setListError(false);
                 }}
               />
 
@@ -399,7 +427,15 @@ export default function AttendanceScreen() {
         </Card>
 
         {/* Student Attendance List */}
-        {students.length > 0 ? (
+        {listError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load students or attendance"
+            description="Check your connection and try again."
+            onRetry={() => void fetchStudentsAndAttendance()}
+          />
+        ) : students.length > 0 ? (
           <Card padding={0} style={{ overflow: 'hidden' }}>
             <View
               style={[
@@ -609,6 +645,12 @@ export default function AttendanceScreen() {
               ) : null}
             </View>
           </Card>
+        ) : listFetched ? (
+          <EmptyState
+            icon={Users}
+            title="No students in this section"
+            description="Add students to this section in Academics to mark attendance."
+          />
         ) : null}
       </ScrollView>
 

@@ -17,7 +17,7 @@ import {
   type ClassSummary,
   type UploadFileInput,
 } from '@schoolchakra/shared';
-import { BookOpen, Calendar, Check, FileText, Plus, Upload } from 'lucide-react-native';
+import { AlertCircle, BookOpen, Calendar, Check, FileText, Plus, Upload } from 'lucide-react-native';
 import { Button, Card, Input, Modal, Select, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -64,6 +64,7 @@ export default function AssignmentsScreen() {
     Record<string, AssignmentSubmissionItem[]>
   >({});
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [isAssignmentsExpanded, setIsAssignmentsExpanded] = useState(false);
   const [expandedSubmissionsLists, setExpandedSubmissionsLists] = useState<Record<string, boolean>>({});
 
@@ -74,11 +75,13 @@ export default function AssignmentsScreen() {
       try {
         const res = await apis.assignments.list();
         setAssignments(res.data ?? []);
+        setLoadError(false);
         if (canCreate) {
           const cls = await apis.classes.list().catch(() => []);
           setClasses(cls);
         }
       } catch {
+        setLoadError(true);
         triggerToast('Failed to load assignments', 'error');
       } finally {
         setLoading(false);
@@ -100,8 +103,12 @@ export default function AssignmentsScreen() {
         if (!active) return;
         setAssignments(assignRes.data ?? []);
         setClasses(classRes);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load assignments', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load assignments', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -255,9 +262,18 @@ export default function AssignmentsScreen() {
 
         {loading ? (
           <CardGridSkeleton count={4} />
+        ) : loadError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load assignments"
+            description="Check your connection and try again."
+            onRetry={() => void loadAssignments()}
+          />
         ) : assignments.length === 0 ? (
           <EmptyState
             icon={BookOpen}
+            variant="first-use"
             title="No assignments found"
             description={canCreate ? 'Tap "New" to post a class assignment.' : 'New classwork and homework will appear here.'}
           />

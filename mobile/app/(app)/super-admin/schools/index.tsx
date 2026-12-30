@@ -14,7 +14,7 @@ import {
   toISTDateString,
   type SchoolItem,
 } from '@schoolchakra/shared';
-import { Building2, ChevronRight, Plus, Users } from 'lucide-react-native';
+import { AlertCircle, Building2, ChevronRight, Plus, Users } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Modal, Text } from '@/components/primitives';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -31,6 +31,7 @@ export default function SchoolsManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -57,7 +58,9 @@ export default function SchoolsManagementScreen() {
       setSchools((prev) => (append ? [...prev, ...(res.data ?? [])] : (res.data ?? [])));
       setPage(pageNum);
       setTotalPages(res.pagination?.totalPages ?? 1);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load schools', 'error');
     } finally {
       setLoading(false);
@@ -80,8 +83,12 @@ export default function SchoolsManagementScreen() {
         setPage(1);
         setTotalPages(res.pagination?.totalPages ?? 1);
         setNowMs(Date.now());
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load schools', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load schools', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -162,9 +169,18 @@ export default function SchoolsManagementScreen() {
 
         {loading ? (
           <CardGridSkeleton count={6} />
+        ) : loadError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load schools"
+            description="Check your connection and try again."
+            onRetry={() => void loadSchools(1, false)}
+          />
         ) : schools.length === 0 ? (
           <EmptyState
             icon={Building2}
+            variant="first-use"
             title="No schools found"
             description="Tap Add School to onboard your first tenant campus."
           />

@@ -105,6 +105,62 @@ export function formatDateIST(input: DateInput, format: ISTDateFormat = 'medium'
 }
 
 /**
+ * Shift a bare 'YYYY-MM-DD' calendar string by whole days.
+ * Pure UTC arithmetic — never touches device timezone or Intl, so the
+ * returned calendar day always matches the input string's day (no drift).
+ * Returns the input unchanged when it is not a valid bare date string.
+ */
+export function shiftYMD(ymd: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
+  if (!match) return ymd;
+  const [, y, m, d] = match;
+  const shifted = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d) + days));
+  const yy = String(shifted.getUTCFullYear()).padStart(4, '0');
+  const mm = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+export interface MonthGridCell {
+  /** 'YYYY-MM-DD' for the cell. */
+  ymd: string;
+  /** Day-of-month number (1-31). */
+  day: number;
+  /** True when the cell belongs to the displayed month (false = neighbour-month padding). */
+  inMonth: boolean;
+}
+
+/**
+ * Monday-first calendar grid for a month, including leading/trailing
+ * neighbour-month padding cells (flagged via `inMonth: false`). Always a
+ * whole number of weeks. Monday-first matches the SchoolChakra school week
+ * convention (Mon-Sat working, Sun holiday by default).
+ *
+ * @param year - Full year, e.g. 2026.
+ * @param month - 1-12.
+ */
+export function buildMonthGrid(year: number, month: number): MonthGridCell[] {
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const firstWeekday = (first.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  const totalDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const startMs = first.getTime() - firstWeekday * 86_400_000;
+  const totalCells = Math.ceil((firstWeekday + totalDays) / 7) * 7;
+  const cells: MonthGridCell[] = [];
+  for (let i = 0; i < totalCells; i += 1) {
+    const d = new Date(startMs + i * 86_400_000);
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    const day = d.getUTCDate();
+    cells.push({
+      ymd: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      day,
+      inMonth: y === year && m === month,
+    });
+  }
+  return cells;
+}
+
+/**
  * Deterministic relative time formatter mirroring web Navbar behavior without Intl.RelativeTimeFormat.
  */
 export function formatRelativeTime(input: DateInput, now: DateInput = new Date()): string {

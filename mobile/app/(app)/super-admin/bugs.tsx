@@ -13,7 +13,7 @@ import {
   type BugReportItem,
   type BugStatus,
 } from '@schoolchakra/shared';
-import { Building2, CheckCircle2, RefreshCcw, Search, X } from 'lucide-react-native';
+import { AlertCircle, Building2, CheckCircle2, RefreshCcw, Search, X } from 'lucide-react-native';
 import { Badge, Button, Card, Input, Select, Text } from '@/components/primitives';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FoldToggle } from '@/components/ui/FoldToggle';
@@ -43,6 +43,7 @@ export default function BugReportsScreen() {
   const [bugs, setBugs] = useState<BugReportItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'ALL' | BugStatus>('ALL');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -52,7 +53,9 @@ export default function BugReportsScreen() {
     try {
       const res = await apis.bugs.list();
       setBugs(res.data ?? []);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to fetch bug reports', 'error');
     } finally {
       setLoading(false);
@@ -65,9 +68,15 @@ export default function BugReportsScreen() {
     void (async () => {
       try {
         const res = await apis.bugs.list();
-        if (active) setBugs(res.data ?? []);
+        if (active) {
+          setBugs(res.data ?? []);
+          setLoadError(false);
+        }
       } catch {
-        if (active) triggerToast('Failed to fetch bug reports', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to fetch bug reports', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -165,12 +174,41 @@ export default function BugReportsScreen() {
 
         {loading ? (
           <TableSkeleton rows={5} columns={3} />
-        ) : filteredBugs.length === 0 ? (
+        ) : loadError ? (
           <EmptyState
-            icon={CheckCircle2}
-            title="No bugs found"
-            description="No bug reports match the selected filter."
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load bug reports"
+            description="Check your connection and try again."
+            onRetry={() => void loadBugs()}
           />
+        ) : filteredBugs.length === 0 ? (
+          search.trim() || filter !== 'ALL' ? (
+            <EmptyState
+              icon={Search}
+              variant="no-results"
+              title="No bugs found"
+              description="No bug reports match the selected filter."
+              action={
+                <Button
+                  title="Clear search & filters"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    setSearch('');
+                    setFilter('ALL');
+                  }}
+                />
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={CheckCircle2}
+              variant="cleared"
+              title="All clear"
+              description="No bug reports have been filed. Nice work."
+            />
+          )
         ) : (
           <View>
             <View style={{ gap: theme.spacing[3] }}>

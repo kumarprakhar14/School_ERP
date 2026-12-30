@@ -11,7 +11,7 @@ import {
   type FeatureItem,
   type GlobalFeatureFlagItem,
 } from '@schoolchakra/shared';
-import { AlertTriangle, Archive, Power, Search, ShieldAlert } from 'lucide-react-native';
+import { AlertCircle, AlertTriangle, Archive, Power, Search, ShieldAlert } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -39,6 +39,7 @@ export default function GlobalFeatureFlagsScreen() {
   const [features, setFeatures] = useState<FeatureItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [isFlagsExpanded, setIsFlagsExpanded] = useState(false);
 
@@ -57,7 +58,9 @@ export default function GlobalFeatureFlagsScreen() {
       ]);
       setFlags(flagsRes ?? []);
       setFeatures(featuresRes ?? []);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load global flags', 'error');
     } finally {
       setLoading(false);
@@ -76,8 +79,12 @@ export default function GlobalFeatureFlagsScreen() {
         if (!active) return;
         setFlags(flagsRes ?? []);
         setFeatures(featuresRes ?? []);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load global flags', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load global flags', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -178,12 +185,38 @@ export default function GlobalFeatureFlagsScreen() {
 
         {loading ? (
           <TableSkeleton rows={5} columns={3} />
-        ) : filteredFlags.length === 0 ? (
+        ) : loadError ? (
           <EmptyState
-            icon={ShieldAlert}
-            title="No global feature flags"
-            description="Add a global flag to override module availability platform-wide."
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load global flags"
+            description="Check your connection and try again."
+            onRetry={() => void loadData()}
           />
+        ) : filteredFlags.length === 0 ? (
+          search.trim() ? (
+            <EmptyState
+              icon={Search}
+              variant="no-results"
+              title="No matching flags"
+              description="No global flags match your search."
+              action={
+                <Button
+                  title="Clear search"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setSearch('')}
+                />
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={ShieldAlert}
+              variant="first-use"
+              title="No global feature flags"
+              description="Add a global flag to override module availability platform-wide."
+            />
+          )
         ) : (
           <View>
             <View style={{ gap: theme.spacing[2.5] }}>

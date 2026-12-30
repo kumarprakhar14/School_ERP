@@ -93,10 +93,20 @@ export function ReportFilterBar({
         {preset === 'Custom Range' ? (
           <View style={styles.dateRow}>
             <View style={{ flex: 1 }}>
-              <DatePickerField label="Start Date" value={startDate} onChange={setStartDate} />
+              <DatePickerField
+                label="Start Date"
+                value={startDate}
+                onChange={setStartDate}
+                maxDate={endDate || undefined}
+              />
             </View>
             <View style={{ flex: 1 }}>
-              <DatePickerField label="End Date" value={endDate} onChange={setEndDate} />
+              <DatePickerField
+                label="End Date"
+                value={endDate}
+                onChange={setEndDate}
+                minDate={startDate || undefined}
+              />
             </View>
           </View>
         ) : null}

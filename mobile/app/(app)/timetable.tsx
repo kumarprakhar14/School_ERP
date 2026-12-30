@@ -19,6 +19,7 @@ import {
   type TimeTableEntryItem,
 } from '@schoolchakra/shared';
 import {
+  AlertCircle,
   BookOpen,
   Calendar,
   Clock,
@@ -102,6 +103,9 @@ export default function TimeTableScreen() {
   // Delete entry confirm
   const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
 
+  const [metaError, setMetaError] = useState(false);
+  const [gridError, setGridError] = useState(false);
+
   const loadMetadata = useCallback(async () => {
     if (!user) return;
     try {
@@ -120,7 +124,9 @@ export default function TimeTableScreen() {
         const pers = await apis.timetable.getPeriods();
         setPeriods(pers);
       }
+      setMetaError(false);
     } catch {
+      setMetaError(true);
       triggerToast('Failed to load timetable configuration', 'error');
     } finally {
       setLoading(false);
@@ -148,8 +154,12 @@ export default function TimeTableScreen() {
           const pers = await apis.timetable.getPeriods();
           if (active) setPeriods(pers);
         }
+        if (active) setMetaError(false);
       } catch {
-        if (active) triggerToast('Failed to load timetable configuration', 'error');
+        if (active) {
+          setMetaError(true);
+          triggerToast('Failed to load timetable configuration', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -184,7 +194,9 @@ export default function TimeTableScreen() {
               : { teacherId: selectedTeacherId };
         const entries = await apis.timetable.list(params);
         setTimetable(entries);
+        setGridError(false);
       } catch {
+        setGridError(true);
         triggerToast('Failed to load timetable', 'error');
       } finally {
         setRefreshing(false);
@@ -213,9 +225,15 @@ export default function TimeTableScreen() {
               ? { classId: selectedClassId, sectionId: selectedSectionId || undefined }
               : { teacherId: selectedTeacherId };
         const entries = await apis.timetable.list(params);
-        if (active) setTimetable(entries);
+        if (active) {
+          setTimetable(entries);
+          setGridError(false);
+        }
       } catch {
-        if (active) triggerToast('Failed to load timetable', 'error');
+        if (active) {
+          setGridError(true);
+          triggerToast('Failed to load timetable', 'error');
+        }
       }
     })();
     return () => {
@@ -537,6 +555,14 @@ export default function TimeTableScreen() {
 
         {loading ? (
           <TableSkeleton rows={6} columns={4} />
+        ) : metaError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load timetable configuration"
+            description="Check your connection and try again."
+            onRetry={() => void loadMetadata()}
+          />
         ) : !hasSelection && isAdmin ? (
           <EmptyState
             icon={Calendar}
@@ -547,9 +573,18 @@ export default function TimeTableScreen() {
                 : 'Choose a teacher above to inspect their weekly schedule.'
             }
           />
+        ) : gridError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load the timetable"
+            description="Check your connection and try again."
+            onRetry={() => void fetchTimetable()}
+          />
         ) : grid.periods.length === 0 ? (
           <EmptyState
             icon={Clock}
+            variant="first-use"
             title="No periods configured"
             description="Configure school periods to start building the weekly schedule."
           />

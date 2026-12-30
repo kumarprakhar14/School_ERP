@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { formatDateIST, toISTDateParts, toISTDateString } from '@schoolchakra/shared';
+import {
+  buildMonthGrid,
+  formatDateIST,
+  toISTDateParts,
+  toISTDateString,
+  type CalendarDayStatus,
+} from '@schoolchakra/shared';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Button, Modal, Text } from '@/components/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -21,7 +27,9 @@ const MONTHS = [
   'December',
 ] as const;
 
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+// Monday-first: matches the SchoolChakra school week convention
+// (Mon-Sat working, Sun holiday by default) and the web DatePicker/CalendarGrid.
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
 export interface DatePickerFieldProps {
   label?: string;
@@ -32,14 +40,14 @@ export interface DatePickerFieldProps {
   minDate?: string; // YYYY-MM-DD
   placeholder?: string;
   disabled?: boolean;
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function daysInMonth(year: number, month1To12: number): number {
-  return new Date(Date.UTC(year, month1To12, 0)).getUTCDate();
+  /** Show a Clear action in the footer (for optional dates). */
+  clearable?: boolean;
+  /**
+   * Optional per-day status provider for academic-calendar awareness:
+   * returns 'HOLIDAY' | 'VACATION' | 'WORKING' (override) or null/undefined
+   * for default days. Tints the day cell like the web DatePicker.
+   */
+  statusForDate?: (ymd: string) => CalendarDayStatus | null | undefined;
 }
 
 export function DatePickerField({
@@ -51,13 +59,17 @@ export function DatePickerField({
   minDate,
   placeholder = 'Select date',
   disabled = false,
+  clearable = false,
+  statusForDate,
 }: DatePickerFieldProps) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
 
+  const todayIST = useMemo(() => toISTDateString(), []);
+
   const initialParts = useMemo(() => {
-    return toISTDateParts(value || toISTDateString()) ?? { year: 2026, month: 1, day: 1 };
-  }, [value]);
+    return toISTDateParts(value || todayIST) ?? { year: 2026, month: 1, day: 1 };
+  }, [value, todayIST]);
 
   const [cursorYear, setCursorYear] = useState(initialParts.year);
   const [cursorMonth, setCursorMonth] = useState(initialParts.month);
@@ -87,15 +99,23 @@ export function DatePickerField({
     }
   };
 
-  const gridCells = useMemo(() => {
-    const firstWeekday = new Date(Date.UTC(cursorYear, cursorMonth - 1, 1)).getUTCDay();
-    const totalDays = daysInMonth(cursorYear, cursorMonth);
-    const cells: (number | null)[] = [];
-    for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
-    for (let d = 1; d <= totalDays; d += 1) cells.push(d);
-    while (cells.length % 7 !== 0) cells.push(null);
-    return cells;
-  }, [cursorMonth, cursorYear]);
+  // Monday-first grid including neighbour-month padding cells.
+  const gridCells = useMemo(
+    () => buildMonthGrid(cursorYear, cursorMonth),
+    [cursorYear, cursorMonth]
+  );
+
+  const statusTint = (status: CalendarDayStatus) => {
+    switch (status) {
+      case 'HOLIDAY':
+        return { bg: theme.colors.red[50], text: theme.colors.red[700], dot: theme.colors.red[500] };
+      case 'VACATION':
+        return { bg: theme.blue[50], text: theme.blue[800], dot: theme.blue[500] };
+      case 'WORKING':
+      default:
+        return { bg: theme.colors.emerald[50], text: theme.colors.emerald[800], dot: theme.colors.emerald[500] };
+    }
+  };
 
   return (
     <View>
@@ -114,6 +134,8 @@ export function DatePickerField({
       <Pressable
         onPress={handleOpen}
         disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label || placeholder}
         style={[
           styles.trigger,
           {
@@ -121,27 +143,39 @@ export function DatePickerField({
             borderColor: theme.semantic.border,
             borderRadius: theme.radii.lg,
           },
+          disabled && { opacity: 0.6 },
         ]}
       >
         <CalendarIcon size={16} color={theme.semantic.textSubtle} />
         <Text
           variant="bodySmall"
+          tabularNums
           color={value ? theme.semantic.textPrimary : theme.semantic.textSubtle}
           style={{ marginLeft: theme.spacing[2.5], flex: 1 }}
         >
-          {value ? `${formatDateIST(value, 'medium')} (${value})` : placeholder}
+          {value ? formatDateIST(value, 'medium') : placeholder}
         </Text>
       </Pressable>
 
       <Modal visible={open} onClose={() => setOpen(false)} title={label || 'Select Date'} maxWidth={380}>
         <View style={styles.monthBar}>
-          <Pressable onPress={prevMonth} style={[styles.navBtn, { borderColor: theme.semantic.border }]}>
+          <Pressable
+            onPress={prevMonth}
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+            style={[styles.navBtn, { borderColor: theme.semantic.border }]}
+          >
             <ChevronLeft size={18} color={theme.semantic.textSecondary} />
           </Pressable>
           <Text variant="body" weight="bold">
             {MONTHS[cursorMonth - 1]} {cursorYear}
           </Text>
-          <Pressable onPress={nextMonth} style={[styles.navBtn, { borderColor: theme.semantic.border }]}>
+          <Pressable
+            onPress={nextMonth}
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+            style={[styles.navBtn, { borderColor: theme.semantic.border }]}
+          >
             <ChevronRight size={18} color={theme.semantic.textSecondary} />
           </Pressable>
         </View>
@@ -157,50 +191,87 @@ export function DatePickerField({
         </View>
 
         <View style={styles.daysGrid}>
-          {gridCells.map((day, idx) => {
-            if (!day) return <View key={`empty-${idx}`} style={styles.dayCell} />;
-            const iso = `${cursorYear}-${pad2(cursorMonth)}-${pad2(day)}`;
+          {gridCells.map((cell) => {
             const isDisabled =
-              (Boolean(maxDate) && iso > (maxDate ?? '')) ||
-              (Boolean(minDate) && iso < (minDate ?? ''));
-            const isSelected = iso === value;
+              (Boolean(maxDate) && cell.ymd > (maxDate ?? '')) ||
+              (Boolean(minDate) && cell.ymd < (minDate ?? ''));
+            const isSelected = cell.ymd === value;
+            const isToday = cell.ymd === todayIST;
+            const status = statusForDate?.(cell.ymd) ?? null;
+
+            const cellBackground = isSelected
+              ? theme.blue[600]
+              : status
+                ? statusTint(status).bg
+                : undefined;
+            const cellText = isSelected
+              ? theme.colors.white
+              : status
+                ? statusTint(status).text
+                : isToday
+                  ? theme.blue[700]
+                  : theme.semantic.textPrimary;
 
             return (
               <Pressable
-                key={iso}
+                key={cell.ymd}
                 disabled={isDisabled}
+                accessibilityRole="button"
+                accessibilityLabel={formatDateIST(cell.ymd, 'medium')}
+                accessibilityState={{ selected: isSelected }}
                 onPress={() => {
-                  onChange(iso);
+                  onChange(cell.ymd);
                   setOpen(false);
                 }}
                 style={[
                   styles.dayCell,
                   styles.dayPressable,
-                  isSelected && { backgroundColor: theme.blue[600], borderRadius: theme.radii.md },
+                  { borderRadius: theme.radii.md },
+                  cellBackground ? { backgroundColor: cellBackground } : null,
                   isDisabled && { opacity: 0.3 },
+                  !cell.inMonth && !isSelected ? { opacity: isDisabled ? 0.2 : 0.4 } : null,
                 ]}
               >
                 <Text
                   variant="bodySmall"
-                  weight={isSelected ? 'bold' : 'medium'}
-                  color={isSelected ? theme.colors.white : theme.semantic.textPrimary}
+                  tabularNums
+                  weight={isSelected || isToday ? 'bold' : 'medium'}
+                  color={cellText}
                 >
-                  {day}
+                  {cell.day}
                 </Text>
+                {status && !isSelected ? (
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: statusTint(status).dot },
+                    ]}
+                  />
+                ) : null}
               </Pressable>
             );
           })}
         </View>
 
         <View style={styles.modalFooter}>
+          {clearable && value ? (
+            <Button
+              title="Clear"
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                onChange('');
+                setOpen(false);
+              }}
+            />
+          ) : null}
           <Button
             title="Today"
             size="sm"
             variant="outline"
             onPress={() => {
-              const today = toISTDateString();
-              if ((!maxDate || today <= maxDate) && (!minDate || today >= minDate)) {
-                onChange(today);
+              if ((!maxDate || todayIST <= maxDate) && (!minDate || todayIST >= minDate)) {
+                onChange(todayIST);
                 setOpen(false);
               }
             }}
@@ -222,8 +293,8 @@ const styles = StyleSheet.create({
   },
   monthBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing[3.5],
   },
   navBtn: {
@@ -249,11 +320,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayPressable: {
-    marginVertical: spacing[0.5],
+    marginBottom: spacing[0.5],
+  },
+  statusDot: {
+    position: 'absolute',
+    bottom: 4,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
   },
   modalFooter: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
+    gap: spacing[2],
     marginTop: spacing[3.5],
   },
 });

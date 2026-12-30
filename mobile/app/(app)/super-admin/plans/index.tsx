@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import type { SubscriptionPlanItem } from '@schoolchakra/shared';
-import { Edit2, Layers, Plus, Tag, Trash2, X } from 'lucide-react-native';
+import { AlertCircle, Edit2, Layers, Plus, Tag, Trash2, X } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -32,6 +32,7 @@ export default function SubscriptionPlansScreen() {
   const [plans, setPlans] = useState<SubscriptionPlanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [planModalOpen, setPlanModalOpen] = useState(false);
@@ -59,7 +60,9 @@ export default function SubscriptionPlansScreen() {
     try {
       const data = await apis.plans.list();
       setPlans(data ?? []);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load subscription plans', 'error');
     } finally {
       setLoading(false);
@@ -72,9 +75,15 @@ export default function SubscriptionPlansScreen() {
     void (async () => {
       try {
         const data = await apis.plans.list();
-        if (active) setPlans(data ?? []);
+        if (active) {
+          setPlans(data ?? []);
+          setLoadError(false);
+        }
       } catch {
-        if (active) triggerToast('Failed to load subscription plans', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load subscription plans', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -226,9 +235,18 @@ export default function SubscriptionPlansScreen() {
 
         {loading ? (
           <CardGridSkeleton count={3} />
+        ) : loadError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load subscription plans"
+            description="Check your connection and try again."
+            onRetry={() => void loadPlans()}
+          />
         ) : plans.length === 0 ? (
           <EmptyState
             icon={Layers}
+            variant="first-use"
             title="No subscription plans found"
             description="Create a base subscription plan to configure pricing intervals."
           />

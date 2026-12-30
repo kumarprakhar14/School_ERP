@@ -3,13 +3,13 @@
     "name": "SchoolChakra",
     "slug": "schoolchakra",
     "scheme": "schoolchakra",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/App_logo_light.png",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.schoolchakra.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/App_logo_light.png",
         "backgroundColor": "#ffffff"

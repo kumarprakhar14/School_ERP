@@ -12,7 +12,7 @@ import type {
   PlanFeatureMappingItem,
   SubscriptionPlanItem,
 } from '@schoolchakra/shared';
-import { Edit2, Plus, ShieldAlert, Trash2 } from 'lucide-react-native';
+import { AlertCircle, Edit2, Plus, ShieldAlert, Trash2 } from 'lucide-react-native';
 import {
   Badge,
   Button,
@@ -43,6 +43,7 @@ export default function PlanFeaturesScreen() {
   const [allFeatures, setAllFeatures] = useState<FeatureItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isPlanFeaturesExpanded, setIsPlanFeaturesExpanded] = useState(false);
 
@@ -65,7 +66,9 @@ export default function PlanFeaturesScreen() {
       setPlan(found);
       setAllFeatures(featuresRes ?? []);
       setPlanFeatures(pfRes ?? []);
+      setLoadError(false);
     } catch {
+      setLoadError(true);
       triggerToast('Failed to load plan features', 'error');
     } finally {
       setLoading(false);
@@ -87,8 +90,12 @@ export default function PlanFeaturesScreen() {
         setPlan((plansRes ?? []).find((p) => p.id === planId) ?? null);
         setAllFeatures(featuresRes ?? []);
         setPlanFeatures(pfRes ?? []);
+        setLoadError(false);
       } catch {
-        if (active) triggerToast('Failed to load plan features', 'error');
+        if (active) {
+          setLoadError(true);
+          triggerToast('Failed to load plan features', 'error');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -197,17 +204,27 @@ export default function PlanFeaturesScreen() {
   if (!plan) {
     return (
       <View style={styles.container}>
-        <Card>
-          <Text variant="body" color={theme.colors.red[600]}>
-            Plan not found.
-          </Text>
-          <Button
-            title="Back to Plans"
-            variant="secondary"
-            onPress={() => router.back()}
-            style={{ marginTop: theme.spacing[3] }}
+        {loadError ? (
+          <EmptyState
+            icon={AlertCircle}
+            variant="error"
+            title="Couldn't load plan features"
+            description="Check your connection and try again."
+            onRetry={() => void fetchData()}
           />
-        </Card>
+        ) : (
+          <Card>
+            <Text variant="body" color={theme.colors.red[600]}>
+              Plan not found.
+            </Text>
+            <Button
+              title="Back to Plans"
+              variant="secondary"
+              onPress={() => router.back()}
+              style={{ marginTop: theme.spacing[3] }}
+            />
+          </Card>
+        )}
       </View>
     );
   }
@@ -251,6 +268,7 @@ export default function PlanFeaturesScreen() {
         {planFeatures.length === 0 ? (
           <EmptyState
             icon={ShieldAlert}
+            variant="first-use"
             title="No features mapped yet"
             description="Tap Map Feature to assign module limits and entitlements to this plan."
           />
