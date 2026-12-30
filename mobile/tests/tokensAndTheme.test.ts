@@ -66,6 +66,24 @@ describe('mobile design tokens and navigation config', () => {
     expect(tokens.radii.authCard).toBe(22);
   });
 
+  it('keeps the frontend z-index layer tokens aligned with shared zIndex', () => {
+    const tokensCssPath = path.resolve(__dirname, '../../frontend/src/styles/tokens.css');
+    const css = fs.readFileSync(tokensCssPath, 'utf8');
+
+    // Every shared z-layer must exist in tokens.css with the same numeric value
+    // (--z-navbar, --z-popover, --z-modal, --z-dropdown, --z-confirm, ...).
+    for (const [layer, value] of Object.entries(designTokens.zIndex)) {
+      expect(css, `--z-${layer} missing or drifted in tokens.css`).toContain(
+        `--z-${layer}: ${value};`
+      );
+    }
+
+    // And the reverse: no extra --z-* custom properties in tokens.css that
+    // shared does not know about (strict lockstep, invariant #3).
+    const cssLayers = [...css.matchAll(/^\s*--z-([a-z-]+):\s*\d+;/gm)].map((m) => m[1]);
+    expect(cssLayers.sort()).toEqual(Object.keys(designTokens.zIndex).sort());
+  });
+
   it('computes full 50..950 shade scale for school theme switching', () => {
     const emerald = computeSchoolThemeVars('#10b981');
     const indigo = computeSchoolThemeVars('#4f46e5');
