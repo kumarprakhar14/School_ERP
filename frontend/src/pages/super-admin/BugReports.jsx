@@ -7,6 +7,19 @@ import FoldToggle from '../../components/ui/FoldToggle';
 import EmptyState from '../../components/ui/EmptyState';
 import Button from '../../components/ui/Button';
 import { PanelSpinner } from '../../components/ui/Spinner';
+import Select from '../../components/ui/Select';
+
+const BUG_STATUS_OPTIONS = [
+  { value: 'OPEN', label: 'OPEN' },
+  { value: 'IN_PROGRESS', label: 'IN PROGRESS' },
+  { value: 'CLOSED', label: 'CLOSED' },
+];
+
+const BUG_STATUS_TRIGGER = {
+  OPEN: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100',
+  IN_PROGRESS: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100',
+  CLOSED: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
+};
 
 export default function BugReports() {
   const BUG_FOLD_COUNT = 6;
@@ -192,19 +205,13 @@ export default function BugReports() {
                   <div className="flex flex-col gap-4 lg:w-64 shrink-0">
                     <div>
                       <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">Update Status</p>
-                      <select
+                      <Select
                         value={bug.status}
-                        onChange={(e) => updateStatus(bug.id, e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-xl text-sm font-medium outline-none transition-colors cursor-pointer
-                          ${bug.status === 'OPEN' ? 'border-red-200 bg-red-50 text-red-700' : ''}
-                          ${bug.status === 'IN_PROGRESS' ? 'border-amber-200 bg-amber-50 text-amber-700' : ''}
-                          ${bug.status === 'CLOSED' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : ''}
-                        `}
-                      >
-                        <option value="OPEN" className="text-ink bg-surface">OPEN</option>
-                        <option value="IN_PROGRESS" className="text-ink bg-surface">IN PROGRESS</option>
-                        <option value="CLOSED" className="text-ink bg-surface">CLOSED</option>
-                      </select>
+                        onChange={(val) => updateStatus(bug.id, val)}
+                        options={BUG_STATUS_OPTIONS}
+                        triggerClassName={`cursor-pointer focus:ring-2 focus:ring-blue-100 ${BUG_STATUS_TRIGGER[bug.status] || 'border-hairline bg-surface-subtle text-ink'}`}
+                        ariaLabel="Bug status"
+                      />
                     </div>
 
                     {bug.screenshots && bug.screenshots.length > 0 && (

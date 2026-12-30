@@ -10,11 +10,9 @@ import Button from '../components/ui/Button';
 import RoleGuideButton from '../components/ui/RoleGuideButton';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
-
-const getLocalTodayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+import Select from '../components/ui/Select';
+import DatePicker from '../components/ui/DatePicker';
+import { getLocalTodayStr } from '../lib/dateUtils';
 
 export default function Attendance() {
   const { user } = useAuthStore();
@@ -314,6 +312,37 @@ export default function Attendance() {
     );
   }
 
+  // Sections this teacher can mark attendance for: class-teacher assignments
+  // plus today's timetable entries (labelled with the period subject).
+  const assignedSectionOptions = (() => {
+    const dayName = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][new Date(date + 'T00:00:00').getDay()];
+    const todaysEntries = teacherTimetable.filter(t => t.dayOfWeek === dayName);
+
+    const optionsMap = new Map();
+
+    classes.forEach(c => {
+      (c.sections || []).forEach(s => {
+        if (s.teacherAssignments && s.teacherAssignments.some(ta => ta.teacher?.user?.id === user?.id)) {
+          optionsMap.set(s.id, `${c.name} - Section ${s.name} (Class Teacher)`);
+        }
+      });
+    });
+
+    todaysEntries.forEach(entry => {
+      if (!optionsMap.has(entry.sectionId)) {
+        const clsName = entry.class?.name || entry.section?.class?.name || 'Class';
+        const secName = entry.section?.name || '';
+        const subName = entry.subject?.name || '';
+        const label = secName
+          ? `${clsName} - Section ${secName}${subName ? ` (${subName})` : ''}`
+          : `${clsName}${subName ? ` (${subName})` : ''}`;
+        optionsMap.set(entry.sectionId, label);
+      }
+    });
+
+    return Array.from(optionsMap.entries()).map(([secId, label]) => ({ value: secId, label }));
+  })();
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <PageHeader
@@ -326,88 +355,52 @@ export default function Attendance() {
           <>
             <div className="w-full sm:flex-1 sm:min-w-filter-md">
               <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Class</label>
-              <select 
-                value={selectedClassId} 
-                onChange={e => { setSelectedClassId(e.target.value); setSelectedSectionId(''); clearFetchedAttendance(); }}
-                className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
-              >
-                <option value="">Select Class</option>
-                {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <Select
+                options={classes.map(c => ({ value: c.id, label: c.name }))}
+                value={selectedClassId}
+                onChange={val => { setSelectedClassId(val); setSelectedSectionId(''); clearFetchedAttendance(); }}
+                placeholder="Select Class"
+                ariaLabel="Class"
+              />
             </div>
-            
+
             <div className="w-full sm:flex-1 sm:min-w-filter-md">
               <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Section</label>
-              <select 
-                value={selectedSectionId} 
-                onChange={e => { setSelectedSectionId(e.target.value); clearFetchedAttendance(); }}
+              <Select
+                options={(classes.find(c => c.id === selectedClassId)?.sections || []).map(s => ({ value: s.id, label: s.name }))}
+                value={selectedSectionId}
+                onChange={val => { setSelectedSectionId(val); clearFetchedAttendance(); }}
                 disabled={!selectedClassId}
-                className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none disabled:opacity-50"
-              >
-                <option value="">Select Section</option>
-                {(classes.find(c => c.id === selectedClassId)?.sections || []).map(s => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
+                placeholder="Select Section"
+                ariaLabel="Section"
+              />
             </div>
           </>
         ) : user?.role === 'TEACHER' ? (
           <div className="w-full sm:flex-1 sm:min-w-filter-lg">
             <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Assigned Classes</label>
-            <select 
-              value={selectedSectionId} 
-              onChange={e => {
-                const sectionId = e.target.value;
+            <Select
+              options={assignedSectionOptions}
+              value={selectedSectionId}
+              onChange={sectionId => {
                 setSelectedSectionId(sectionId);
                 clearFetchedAttendance();
                 const cls = classes.find(c => c.sections?.some(s => s.id === sectionId));
                 setSelectedClassId(cls ? cls.id : '');
               }}
-              className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
-            >
-              <option value="">Select Assigned Section...</option>
-              {(() => {
-                const dayName = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][new Date(date + 'T00:00:00').getDay()];
-                const todaysEntries = teacherTimetable.filter(t => t.dayOfWeek === dayName);
-                
-                const optionsMap = new Map();
-                
-                classes.forEach(c => {
-                  (c.sections || []).forEach(s => {
-                    if (s.teacherAssignments && s.teacherAssignments.some(ta => ta.teacher?.user?.id === user?.id)) {
-                      optionsMap.set(s.id, `${c.name} - Section ${s.name} (Class Teacher)`);
-                    }
-                  });
-                });
-                
-                todaysEntries.forEach(entry => {
-                  if (!optionsMap.has(entry.sectionId)) {
-                    const clsName = entry.class?.name || entry.section?.class?.name || 'Class';
-                    const secName = entry.section?.name || '';
-                    const subName = entry.subject?.name || '';
-                    const label = secName
-                      ? `${clsName} - Section ${secName}${subName ? ` (${subName})` : ''}`
-                      : `${clsName}${subName ? ` (${subName})` : ''}`;
-                    optionsMap.set(entry.sectionId, label);
-                  }
-                });
-                
-                return Array.from(optionsMap.entries()).map(([secId, label]) => (
-                  <option key={secId} value={secId}>{label}</option>
-                ));
-              })()}
-            </select>
+              placeholder="Select Assigned Section..."
+              ariaLabel="Assigned Classes"
+            />
           </div>
         ) : null}
 
         <div className="w-full sm:flex-1 sm:min-w-filter-md">
           <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Date</label>
-          <input 
-            type="date" 
+          <DatePicker
+            value={date}
+            onChange={ymd => { setDate(ymd); clearFetchedAttendance(); }}
             max={getLocalTodayStr()}
-            value={date} 
-            onChange={e => { setDate(e.target.value); clearFetchedAttendance(); }}
-            className="w-full border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2.5 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
+            ariaLabel="Attendance date"
           />
         </div>
 

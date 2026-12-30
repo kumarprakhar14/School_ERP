@@ -12,6 +12,7 @@ import SegmentedTabs from '../components/ui/SegmentedTabs';
 import ModalShell from '../components/ui/ModalShell';
 import EmptyState from '../components/ui/EmptyState';
 import RoleGuideButton from '../components/ui/RoleGuideButton';
+import Select from '../components/ui/Select';
 import { PanelSpinner } from '../components/ui/Spinner';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { Plus, Clock, BookOpen, User, X, Check, Trash2, Edit3, Users, GraduationCap, Calendar, AlertTriangle } from 'lucide-react';
@@ -350,23 +351,23 @@ export default function TimeTable() {
           <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
             {viewMode === 'class' ? (
               <>
-                <select
+                <Select
                   value={selectedClassId}
-                  onChange={e => { setSelectedClassId(e.target.value); setSelectedSectionId(''); setEditingCell(null); }}
-                  className="border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-48"
-                >
-                  <option value="">Select Class...</option>
-                  {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-                <select
+                  onChange={val => { setSelectedClassId(val); setSelectedSectionId(''); setEditingCell(null); }}
+                  placeholder="Select Class..."
+                  options={classes.map(c => ({ value: c.id, label: c.name }))}
+                  ariaLabel="Class"
+                  className="w-full sm:w-48"
+                />
+                <Select
                   value={selectedSectionId}
-                  onChange={e => { setSelectedSectionId(e.target.value); setEditingCell(null); }}
+                  onChange={val => { setSelectedSectionId(val); setEditingCell(null); }}
                   disabled={!selectedClassId}
-                  className="border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-48 disabled:opacity-50"
-                >
-                  <option value="">Select Section...</option>
-                  {selectedClassId && classes.find(c => c.id === selectedClassId)?.sections?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                  placeholder="Select Section..."
+                  options={(classes.find(c => c.id === selectedClassId)?.sections || []).map(s => ({ value: s.id, label: s.name }))}
+                  ariaLabel="Section"
+                  className="w-full sm:w-48"
+                />
                 {canEdit && (
                   <Badge tone="primary" className="ml-auto">
                     <Edit3 className="w-3 h-3" /> Click any cell to edit
@@ -375,14 +376,14 @@ export default function TimeTable() {
               </>
             ) : (
               <>
-                <select
+                <Select
                   value={selectedTeacherId}
-                  onChange={e => { setSelectedTeacherId(e.target.value); setEditingCell(null); }}
-                  className="border border-hairline bg-surface-subtle rounded-xl px-3.5 py-2 text-sm text-ink focus:bg-surface focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-64"
-                >
-                  <option value="">Select Teacher...</option>
-                  {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
-                </select>
+                  onChange={val => { setSelectedTeacherId(val); setEditingCell(null); }}
+                  placeholder="Select Teacher..."
+                  options={teachers.filter(t => t.teacherProfile?.id).map(t => ({ value: t.teacherProfile.id, label: t.name }))}
+                  ariaLabel="Teacher"
+                  className="w-full sm:w-64"
+                />
                 {selectedTeacherName && (
                   <Badge tone="primary" className="ml-auto">
                     <User className="w-3 h-3" /> {selectedTeacherName}'s schedule
@@ -626,26 +627,23 @@ export default function TimeTable() {
               <div className="p-3.5 space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink-secondary mb-1">Subject</label>
-                  <select
+                  <Select
                     value={cellFormData.subjectId}
-                    onChange={e => setCellFormData({ ...cellFormData, subjectId: e.target.value })}
-                    className="w-full border border-hairline bg-surface-subtle rounded-xl p-2 text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
-                    autoFocus
-                  >
-                    <option value="">Select Subject...</option>
-                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                    onChange={val => setCellFormData({ ...cellFormData, subjectId: val })}
+                    placeholder="Select Subject..."
+                    options={subjects.map(s => ({ value: s.id, label: s.name }))}
+                    ariaLabel="Subject"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-ink-secondary mb-1">Teacher</label>
-                  <select
+                  <Select
                     value={cellFormData.teacherId}
-                    onChange={e => setCellFormData({ ...cellFormData, teacherId: e.target.value })}
-                    className="w-full border border-hairline bg-surface-subtle rounded-xl p-2 text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
-                  >
-                    <option value="">Select Teacher...</option>
-                    {teachers.filter(t => t.teacherProfile?.id).map(t => <option key={t.id} value={t.teacherProfile.id}>{t.name}</option>)}
-                  </select>
+                    onChange={val => setCellFormData({ ...cellFormData, teacherId: val })}
+                    placeholder="Select Teacher..."
+                    options={teachers.filter(t => t.teacherProfile?.id).map(t => ({ value: t.teacherProfile.id, label: t.name }))}
+                    ariaLabel="Teacher"
+                  />
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">

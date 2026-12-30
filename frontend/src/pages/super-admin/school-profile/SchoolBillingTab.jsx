@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import ResponsiveTable from '../../../components/ui/ResponsiveTable';
 import { PanelSpinner } from '../../../components/ui/Spinner';
+import Select from '../../../components/ui/Select';
 
 export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
   const [orders, setOrders] = useState([]);
@@ -56,6 +57,11 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
 
   const handleCreateOrder = async (e) => {
     e.preventDefault();
+    // Native `required` no longer applies to themed Select controls.
+    if (!formData.planPricingId) {
+      toast.error('Choose a plan and pricing to bill.');
+      return;
+    }
     try {
       await api.post('/billing/orders', { schoolId, ...formData });
       toast.success('Payment order created successfully');
@@ -182,25 +188,30 @@ export default function SchoolBillingTab({ schoolId, onBillingUpdated }) {
 
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Select Plan & Pricing</label>
-                <select required value={formData.planPricingId} onChange={e => setFormData({...formData, planPricingId: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-surface">
-                  <option value="">-- Choose Plan --</option>
-                  {plans.map(p => (
-                    <optgroup key={p.id} label={p.name}>
-                      {p.pricing?.map(pr => (
-                        <option key={pr.id} value={pr.id}>{p.name} - {pr.interval} ({pr.currency} {pr.price})</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <Select
+                  value={formData.planPricingId}
+                  onChange={val => setFormData({...formData, planPricingId: val})}
+                  placeholder="-- Choose Plan --"
+                  options={plans.flatMap(p => (p.pricing || []).map(pr => ({
+                    value: pr.id,
+                    label: `${p.name} - ${pr.interval} (${pr.currency} ${pr.price})`,
+                  })))}
+                  ariaLabel="Select Plan & Pricing"
+                />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Purpose</label>
-                <select required value={formData.purpose} onChange={e => setFormData({...formData, purpose: e.target.value})} className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-surface">
-                  <option value="SUBSCRIPTION_PURCHASE">Initial Purchase</option>
-                  <option value="SUBSCRIPTION_RENEWAL">Renewal</option>
-                  <option value="SUBSCRIPTION_UPGRADE">Upgrade</option>
-                </select>
+                <Select
+                  value={formData.purpose}
+                  onChange={val => setFormData({...formData, purpose: val})}
+                  options={[
+                    { value: 'SUBSCRIPTION_PURCHASE', label: 'Initial Purchase' },
+                    { value: 'SUBSCRIPTION_RENEWAL', label: 'Renewal' },
+                    { value: 'SUBSCRIPTION_UPGRADE', label: 'Upgrade' },
+                  ]}
+                  ariaLabel="Purpose"
+                />
               </div>
 
               <div className="pt-4 flex justify-end gap-2 border-t border-hairline">

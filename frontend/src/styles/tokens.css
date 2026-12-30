@@ -396,6 +396,7 @@
   --z-navbar: 60;
   --z-popover: 90;
   --z-modal: 100;
+  --z-dropdown: 110;
   --z-confirm: 200;
 
   /* -------------------------------------------------------------------------
@@ -543,6 +544,14 @@
 
 @utility z-confirm {
   z-index: var(--z-confirm);
+}
+
+/**
+ * Portal-rendered dropdown/date-picker layer: above modals (so popovers opened
+ * inside a modal are not covered) but below confirm dialogs.
+ */
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
 }
 
 @utility max-h-modal {

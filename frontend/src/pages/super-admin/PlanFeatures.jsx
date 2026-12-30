@@ -9,6 +9,7 @@ import FoldToggle from '../../components/ui/FoldToggle';
 import EmptyState from '../../components/ui/EmptyState';
 import Button from '../../components/ui/Button';
 import { PanelSpinner } from '../../components/ui/Spinner';
+import Select from '../../components/ui/Select';
 
 export default function PlanFeatures() {
   const PLAN_FEATURE_FOLD_COUNT = 8;
@@ -308,23 +309,21 @@ export default function PlanFeatures() {
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Select Feature</label>
-                <select 
-                  required 
-                  value={formData.featureId} 
-                  onChange={e => setFormData({...formData, featureId: e.target.value})}
+                <Select
+                  value={formData.featureId}
+                  onChange={val => setFormData({...formData, featureId: val})}
                   disabled={!!formData.featureId && planFeatures.some(pf => pf.featureId === formData.featureId)} // Disable if editing existing
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 disabled:bg-surface-subtle"
-                >
-                  <option value="">-- Choose Feature --</option>
-                  {/* Show already mapped feature if editing */}
-                  {formData.featureId && planFeatures.some(pf => pf.featureId === formData.featureId) && (
-                    <option value={formData.featureId}>{allFeatures.find(f => f.id === formData.featureId)?.name}</option>
-                  )}
-                  {/* Show unmapped features */}
-                  {unmappedFeatures.map(f => (
-                    <option key={f.id} value={f.id}>{f.name} ({f.category})</option>
-                  ))}
-                </select>
+                  placeholder="-- Choose Feature --"
+                  options={[
+                    // Show already mapped feature if editing
+                    ...(formData.featureId && planFeatures.some(pf => pf.featureId === formData.featureId)
+                      ? [{ value: formData.featureId, label: allFeatures.find(f => f.id === formData.featureId)?.name || '' }]
+                      : []),
+                    // Show unmapped features
+                    ...unmappedFeatures.map(f => ({ value: f.id, label: `${f.name} (${f.category})` })),
+                  ]}
+                  ariaLabel="Select Feature"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">

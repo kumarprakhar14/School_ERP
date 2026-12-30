@@ -7,6 +7,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FoldToggle from '../../components/ui/FoldToggle';
 import Button from '../../components/ui/Button';
 import { PanelSpinner } from '../../components/ui/Spinner';
+import Select from '../../components/ui/Select';
 
 export default function GlobalFeatureFlags() {
   const FLAG_FOLD_COUNT = 8;
@@ -49,6 +50,11 @@ export default function GlobalFeatureFlags() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Native `required` no longer applies to themed Select controls.
+    if (!formData.featureId) {
+      toast.error('Select a target feature.');
+      return;
+    }
     try {
       await api.post('/subscriptions/global-flags', formData);
       toast.success('Global flag set successfully');
@@ -211,11 +217,9 @@ export default function GlobalFeatureFlags() {
 
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Target Feature</label>
-                <select
-                  required
+                <Select
                   value={formData.featureId}
-                  onChange={e => {
-                    const featureId = e.target.value;
+                  onChange={featureId => {
                     const feat = features.find(f => f.id === featureId);
                     setFormData({
                       ...formData,
@@ -223,15 +227,13 @@ export default function GlobalFeatureFlags() {
                       ...(feat?.isCore ? { isEnabled: true } : {}),
                     });
                   }}
-                  className="w-full p-2.5 border border-hairline rounded-xl focus:ring-2 focus:ring-red-500 outline-none text-sm bg-surface"
-                >
-                  <option value="">-- Select Feature --</option>
-                  {features.filter(f => f.isActive).map(f => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.key}){f.isCore ? ' [Core]' : ''}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="-- Select Feature --"
+                  options={features.filter(f => f.isActive).map(f => ({
+                    value: f.id,
+                    label: `${f.name} (${f.key})${f.isCore ? ' [Core]' : ''}`,
+                  }))}
+                  ariaLabel="Target Feature"
+                />
               </div>
               
               {(() => {

@@ -7,6 +7,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import EmptyState from '../../components/ui/EmptyState';
 import { PanelSpinner } from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
+import Select from '../../components/ui/Select';
 
 export default function SubscriptionPlans() {
   const [plans, setPlans] = useState([]);
@@ -291,12 +292,17 @@ export default function SubscriptionPlans() {
             <form onSubmit={handlePricingSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-ink-secondary mb-1">Interval</label>
-                <select value={pricingData.interval} onChange={e => setPricingData({...pricingData, interval: e.target.value})} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                  <option value="MONTHLY">Monthly</option>
-                  <option value="QUARTERLY">Quarterly</option>
-                  <option value="YEARLY">Yearly</option>
-                  <option value="ONCE">Once</option>
-                </select>
+                <Select
+                  value={pricingData.interval}
+                  onChange={val => setPricingData({...pricingData, interval: val})}
+                  options={[
+                    { value: 'MONTHLY', label: 'Monthly' },
+                    { value: 'QUARTERLY', label: 'Quarterly' },
+                    { value: 'YEARLY', label: 'Yearly' },
+                    { value: 'ONCE', label: 'Once' },
+                  ]}
+                  ariaLabel="Interval"
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

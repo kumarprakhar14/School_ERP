@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Calendar, Users, Building, ChevronDown, Filter } from 'lucide-react';
+import { Calendar, Users, Building, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
 
 import Button from '../../../components/ui/Button';
+import Select from '../../../components/ui/Select';
+import DatePicker from '../../../components/ui/DatePicker';
 
 export default function ReportFilterBar({ onFilterChange, isLoading }) {
   const [preset, setPreset] = useState('This Month');
@@ -51,37 +53,35 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
     <div className="bg-surface border border-hairline rounded-2xl p-4 mb-6 flex flex-wrap gap-4 items-end">
       <div className="flex-1 min-w-filter-md">
         <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Date Range</label>
-        <div className="relative">
-          <select
-            value={preset}
-            onChange={(e) => setPreset(e.target.value)}
-            className="w-full appearance-none pl-10 pr-8 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
-          >
-            {presets.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
-          <Calendar className="absolute left-3 top-2.5 w-4 h-4 text-ink-muted" />
-          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-ink-muted pointer-events-none" />
-        </div>
+        <Select
+          icon={Calendar}
+          value={preset}
+          onChange={setPreset}
+          options={presets}
+          ariaLabel="Date range"
+        />
       </div>
 
       {preset === 'Custom Range' && (
         <>
           <div className="flex-1 min-w-filter-sm">
             <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Start Date</label>
-            <input
-              type="date"
+            <DatePicker
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
+              onChange={setStartDate}
+              max={endDate || undefined}
+              placeholder="Start date"
+              ariaLabel="Start date"
             />
           </div>
           <div className="flex-1 min-w-filter-sm">
             <label className="block text-xs font-semibold text-ink-secondary mb-1.5">End Date</label>
-            <input
-              type="date"
+            <DatePicker
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
+              onChange={setEndDate}
+              min={startDate || undefined}
+              placeholder="End date"
+              ariaLabel="End date"
             />
           </div>
         </>
@@ -90,38 +90,30 @@ export default function ReportFilterBar({ onFilterChange, isLoading }) {
       {/* Class & Section filtering via Dropdowns */}
       <div className="flex-1 min-w-filter-sm">
         <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Class (Optional)</label>
-        <div className="relative">
-          <select
-            value={classId}
-            onChange={(e) => {
-              setClassId(e.target.value);
-              setSectionId('');
-            }}
-            className="w-full appearance-none pl-10 pr-8 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors"
-          >
-            <option value="">All Classes</option>
-            {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <Building className="absolute left-3 top-2.5 w-4 h-4 text-ink-muted" />
-          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-ink-muted pointer-events-none" />
-        </div>
+        <Select
+          icon={Building}
+          value={classId}
+          onChange={(val) => {
+            setClassId(val);
+            setSectionId('');
+          }}
+          emptyLabel="All Classes"
+          options={classes.map(c => ({ value: c.id, label: c.name }))}
+          ariaLabel="Class"
+        />
       </div>
-      
+
       <div className="flex-1 min-w-filter-sm">
         <label className="block text-xs font-semibold text-ink-secondary mb-1.5">Section (Optional)</label>
-        <div className="relative">
-          <select
-            value={sectionId}
-            onChange={(e) => setSectionId(e.target.value)}
-            disabled={!classId || sections.length === 0}
-            className="w-full appearance-none pl-10 pr-8 py-2 bg-surface-subtle border border-hairline rounded-xl text-sm text-ink focus:bg-surface focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <option value="">All Sections</option>
-            {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <Users className="absolute left-3 top-2.5 w-4 h-4 text-ink-muted" />
-          <ChevronDown className="absolute right-3 top-2.5 w-4 h-4 text-ink-muted pointer-events-none" />
-        </div>
+        <Select
+          icon={Users}
+          value={sectionId}
+          onChange={setSectionId}
+          disabled={!classId || sections.length === 0}
+          emptyLabel="All Sections"
+          options={sections.map(s => ({ value: s.id, label: s.name }))}
+          ariaLabel="Section"
+        />
       </div>
 
       <Button onClick={handleApply} loading={isLoading}>

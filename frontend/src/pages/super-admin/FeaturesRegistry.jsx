@@ -6,6 +6,7 @@ import ResponsiveTable from '../../components/ui/ResponsiveTable';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FoldToggle from '../../components/ui/FoldToggle';
 import { PanelSpinner } from '../../components/ui/Spinner';
+import Select from '../../components/ui/Select';
 
 export default function FeaturesRegistry() {
   const FEATURE_FOLD_COUNT = 8;
@@ -112,15 +113,14 @@ export default function FeaturesRegistry() {
           <p className="text-ink-muted text-sm mt-1">Manage the master list of sellable modules and add-ons</p>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-48">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-subtle" />
-            <select 
-              value={filterCategory} 
-              onChange={e => setFilterCategory(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-surface border border-hairline rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-            >
-              {categories.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+          <div className="flex-1 sm:w-48">
+            <Select
+              icon={Filter}
+              value={filterCategory}
+              onChange={setFilterCategory}
+              options={categories}
+              ariaLabel="Filter by category"
+            />
           </div>
           <button
             onClick={() => openModal()}
